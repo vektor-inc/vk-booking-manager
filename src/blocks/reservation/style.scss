@@ -2103,6 +2103,31 @@ $vkbm-plan-summary-control-height: 44px;
 		}
 	}
 
+	// 完了画面の案内にも確認メール送信後と同じ文字組みを適用する。
+	.vkbm-confirm__guest-complete-help {
+		margin-top: 1rem;
+
+		.vkbm-confirm__guest-sent-subtitle {
+			margin: 1rem 0 0.625rem;
+			color: inherit;
+			padding: 0;
+			border: 0;
+			background: none;
+			font-size: 0.95rem;
+			font-weight: 600;
+			line-height: 1.4;
+		}
+
+		.vkbm-confirm__complete-message {
+			margin: 0.75rem 0 0;
+			overflow-wrap: anywhere;
+		}
+	}
+
+	.vkbm-confirm__complete--with-guest-help {
+		padding: 1.75rem;
+	}
+
 	// 「メールアドレスを修正して送り直す」は文字が長く、ボタンの nowrap のままだと狭い幅で
 	// 入れ物（flex の子）が縮まず親からはみ出し、フォーカス枠が欠ける。
 	// 入れ物を縮められるようにし、ボタンの文字は折り返す（高さ 44px 以上は保つ）。

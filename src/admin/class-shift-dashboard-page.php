@@ -1594,6 +1594,7 @@ class Shift_Dashboard_Page {
 
 					$date_format     = get_option( 'date_format' );
 					$time_format     = get_option( 'time_format' );
+					$review_warnings = get_post_meta( $post_id, '_vkbm_guest_review_warnings', true );
 					$notifications[] = array(
 						'id'               => (string) $post_id,
 						'time_label'       => sprintf(
@@ -1605,6 +1606,8 @@ class Shift_Dashboard_Page {
 						'attendee_summary' => $attendee_summary,
 						'staff'            => $resource_name,
 						'url'              => $edit_url,
+						'warnings'         => is_array( $review_warnings ) ? array_values( array_filter( $review_warnings, 'is_string' ) ) : array(),
+						'is_lodging'       => (int) get_post_meta( $post_id, '_vkbm_booking_nights', true ) > 0,
 						// 担当未定の予約は、確定ボタンではなく担当者の割り当てへ誘導する（#652）。
 						'needs_staff'      => $resource_id <= 0,
 					);
@@ -1913,13 +1916,42 @@ class Shift_Dashboard_Page {
 	}
 
 	/**
+	 * ゲスト仮予約の警告の表示文を返す。
+	 *
+	 * @param string $warning    警告コード。
+	 * @param bool   $is_lodging 宿泊の予約か。
+	 * @return string 表示文。
+	 */
+	private function get_guest_review_warning_label( string $warning, bool $is_lodging ): string {
+		switch ( $warning ) {
+			case 'customer_flag':
+				return __( 'Needs review: This contact has a customer flag that blocks reservations.', 'vk-booking-manager' );
+			case 'overlap':
+				return $is_lodging
+					? __( 'Needs review: Another stay overlaps for this email address.', 'vk-booking-manager' )
+					: __( 'Needs review: Another reservation overlaps for this email address.', 'vk-booking-manager' );
+			case 'booking_limit':
+				return __( 'Needs review: The per-customer reservation limit has been exceeded.', 'vk-booking-manager' );
+			default:
+				return '';
+		}
+	}
+
+	/**
 	 * Render the notifications panel shown alongside the dashboard views.
 	 *
 	 * @param array<int, array<string, string|bool>>                                      $notifications Pending booking data.
 	 * @param array{items:array<int, array<string, string>>,total:int,allow_overlap:bool} $staff_conflicts Staff conflict data.
 	 */
 	private function render_pending_notifications_panel( array $notifications, array $staff_conflicts = array() ): void {
-		$has_pending    = ! empty( $notifications );
+		$has_pending         = ! empty( $notifications );
+		$has_review_warnings = false;
+		foreach ( $notifications as $notification ) {
+			if ( ! empty( $notification['warnings'] ) ) {
+				$has_review_warnings = true;
+				break;
+			}
+		}
 		$conflict_items = $staff_conflicts['items'] ?? array();
 		$has_conflicts  = ! empty( $conflict_items );
 		$allow_overlap  = ! empty( $staff_conflicts['allow_overlap'] );
@@ -1927,6 +1959,9 @@ class Shift_Dashboard_Page {
 		<aside class="vkbm-shift-dashboard__panel vkbm-notification-panel" aria-label="<?php esc_attr_e( 'Booking notifications', 'vk-booking-manager' ); ?>">
 			<div class="vkbm-notification-panel__inner">
 				<h2 class="vkbm-notification-panel__title"><?php esc_html_e( 'Notice', 'vk-booking-manager' ); ?></h2>
+				<?php if ( $has_review_warnings ) : ?>
+					<p class="vkbm-alert vkbm-alert__warning" role="status"><?php esc_html_e( 'Open Detail and review bookings with warnings before confirming or cancelling them.', 'vk-booking-manager' ); ?></p>
+				<?php endif; ?>
 				<?php if ( $has_conflicts ) : ?>
 					<?php $conflict_resource_label = vkbm_get_resource_label_singular(); ?>
 					<section class="vkbm-notification-panel__section vkbm-alert vkbm-alert__<?php echo $allow_overlap ? 'warning' : 'danger'; ?>" role="<?php echo $allow_overlap ? 'status' : 'alert'; ?>">
@@ -2046,9 +2081,20 @@ class Shift_Dashboard_Page {
 											<?php if ( '' !== $attendee_summary ) : ?>
 												<div class="vkbm-notification-card__attendee"><?php /* translators: 1: Attendee name field label, 2: Attendee name. */ echo esc_html( sprintf( __( '%1$s: %2$s', 'vk-booking-manager' ), \VKBookingManager\Common\Attendee_Name::get_label(), $attendee_summary ) ); ?></div>
 											<?php endif; ?>
+											<?php if ( ! empty( $notification['warnings'] ) ) : ?>
+												<div class="vkbm-alert vkbm-alert__warning vkbm-alert--compact" role="status">
+													<ul>
+														<?php foreach ( $notification['warnings'] as $warning ) : ?>
+															<li><?php echo esc_html( $this->get_guest_review_warning_label( $warning, ! empty( $notification['is_lodging'] ) ) ); ?></li>
+														<?php endforeach; ?>
+													</ul>
+												</div>
+											<?php endif; ?>
 										</div>
 										<div class="vkbm-notification-card__actions">
-											<?php if ( ! empty( $notification['needs_staff'] ) ) : ?>
+											<?php if ( ! empty( $notification['warnings'] ) ) : ?>
+												<a class="button button-secondary button-small" href="<?php echo esc_url( $url ); ?>"><?php esc_html_e( 'Detail', 'vk-booking-manager' ); ?></a>
+											<?php elseif ( ! empty( $notification['needs_staff'] ) ) : ?>
 												<?php
 												// 担当未定の行は行き先を割り当てリンク1つにまとめる。URL が空でも編集画面へ誘導できるようにする。
 												$assign_url = '' !== $url ? $url : admin_url( sprintf( 'post.php?post=%d&action=edit', (int) ( $notification['id'] ?? 0 ) ) );
@@ -2076,7 +2122,7 @@ class Shift_Dashboard_Page {
 														<?php esc_html_e( 'Detail', 'vk-booking-manager' ); ?>
 													</a>
 												<?php endif; ?>
-												<?php if ( ! empty( $notification['id'] ) ) : ?>
+												<?php if ( ! empty( $notification['id'] ) && empty( $notification['warnings'] ) ) : ?>
 													<button
 														type="button"
 														class="button button-primary button-small js-vkbm-notification-confirm"

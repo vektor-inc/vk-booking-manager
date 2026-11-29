@@ -51,6 +51,9 @@ class Settings_Repository {
 	 */
 	public const KEY_BOOKING_STATUS_MODE = 'provider_booking_status_mode';
 
+	/** ゲスト予約でメールの確認リンクを必須にする設定。 */
+	public const KEY_GUEST_EMAIL_VERIFICATION_REQUIRED = 'guest_email_verification_required';
+
 	/**
 	 * 予約ステータス: 即時確定。
 	 */
@@ -162,6 +165,7 @@ class Settings_Repository {
 			'provider_slot_step_minutes'                 => 15,
 			'provider_service_menu_buffer_after_minutes' => 0,
 			'provider_booking_status_mode'               => self::BOOKING_STATUS_MODE_PENDING,
+			self::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED  => true,
 			'booking_customer_mode'                      => self::BOOKING_CUSTOMER_MODE_MEMBER,
 			// 仮予約の完了画面で見出しの下に表示する案内文。空文字のときは get_default_booking_complete_message_pending() の標準文を表示する。
 			'provider_booking_complete_message_pending'  => '',
@@ -357,9 +361,10 @@ Contact us: Please contact our store.",
 		$defaults = $this->get_default_settings();
 		$settings = array_merge( $defaults, $stored );
 
-		$settings[ self::KEY_SERVICE_MENU_DETAIL_DISPLAY_MODE ] = $this->resolve_service_menu_detail_display_mode( $stored, $has_saved_value );
-		$settings[ self::KEY_BOOKING_STATUS_MODE ]              = $this->resolve_booking_status_mode( $stored, $has_saved_value );
-		$settings[ self::KEY_BOOKING_CUSTOMER_MODE ]            = self::normalize_booking_customer_mode( $settings[ self::KEY_BOOKING_CUSTOMER_MODE ] ?? null );
+		$settings[ self::KEY_SERVICE_MENU_DETAIL_DISPLAY_MODE ]  = $this->resolve_service_menu_detail_display_mode( $stored, $has_saved_value );
+		$settings[ self::KEY_BOOKING_STATUS_MODE ]               = $this->resolve_booking_status_mode( $stored, $has_saved_value );
+		$settings[ self::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED ] = self::is_guest_email_verification_required( $settings );
+		$settings[ self::KEY_BOOKING_CUSTOMER_MODE ]             = self::normalize_booking_customer_mode( $settings[ self::KEY_BOOKING_CUSTOMER_MODE ] ?? null );
 		$settings = Industry_Presets::apply_effective_values( $settings, $defaults );
 
 		$settings['provider_business_hours_basic'] = $this->normalize_business_hours_basic(
@@ -371,6 +376,17 @@ Contact us: Please contact our store.",
 		);
 
 		return $settings;
+	}
+
+	/**
+	 * ゲスト予約で確認リンクが必要か、予約ステータスも含めて判定する。
+	 *
+	 * @param array<string,mixed> $settings 設定値。
+	 * @return bool 確認リンクが必要なら true。
+	 */
+	public static function is_guest_email_verification_required( array $settings ): bool {
+		return self::BOOKING_STATUS_MODE_CONFIRMED === ( $settings[ self::KEY_BOOKING_STATUS_MODE ] ?? '' )
+			|| ! in_array( $settings[ self::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED ] ?? true, array( false, 0, '0' ), true );
 	}
 
 	/**

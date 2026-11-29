@@ -378,6 +378,17 @@ test( '通常操作の空き状況API呼び出し回数を測る', async ( { pag
 		'button.vkbm-calendar__day--available:not(:disabled)'
 	);
 	await expect( days.first() ).toBeVisible();
+	// 月末日は今月の空き日が今日だけになり 2 日を交互に選べないため、
+	// 空き日が 2 日未満なら翌月（global-setup でシフト登録済み）へ送る。
+	if ( ( await days.count() ) < 2 ) {
+		const response = page.waitForResponse( calendarUrl );
+		await page.locator( '.vkbm-calendar__nav' ).nth( 1 ).click();
+		await response;
+		await expect( page.locator( '.vkbm-calendar__spinner' ) ).toHaveCount(
+			0
+		);
+	}
+	await expect( days.nth( 1 ) ).toBeVisible();
 	for ( let i = 0; i < 10; i++ ) {
 		const response = page.waitForResponse( dailyUrl );
 		await days.nth( i % 2 ).click();

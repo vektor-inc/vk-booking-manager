@@ -390,7 +390,9 @@ class Booking_Confirmation_Controller {
 	 * @return array{booking_id:int,status:string}|WP_Error 作成した予約 ID と初期ステータス。失敗時は WP_Error。
 	 */
 	public function create_booking_from_draft( array $draft, string $token, int $acting_user_id, bool $can_override_contact, WP_REST_Request $request, ?array $guest = null ) {
-		$is_guest = null !== $guest;
+		$is_guest         = null !== $guest;
+		$unverified_guest = $is_guest && ! empty( $guest['unverified'] );
+		$review_warnings  = array();
 		if ( $is_guest ) {
 			// ゲスト予約は代理予約の権限と両立しない（顧客フラグの判定・規約同意を省略させないため）。
 			$can_override_contact = false;
@@ -469,7 +471,11 @@ class Booking_Confirmation_Controller {
 			) : array();
 			$block_check   = apply_filters( 'vkbm_booking_block_check', null, $acting_user_id, $block_contact );
 			if ( is_wp_error( $block_check ) ) {
-				return $block_check;
+				if ( $unverified_guest ) {
+					$review_warnings[] = 'customer_flag';
+				} else {
+					return $block_check;
+				}
 			}
 		}
 
@@ -486,6 +492,12 @@ class Booking_Confirmation_Controller {
 		}
 		$user_exclusive = $exclusive['user_exclusive'];
 		$exclusive_fee  = $exclusive['exclusive_fee'];
+		$price_hidden   = Service_Menu_Post_Type::is_price_hidden( $menu_id );
+		if ( $price_hidden ) {
+			$exclusive_fee = 0;
+			// 料金を表示しないメニューの予約では支払い方法を現地払いに固定する。
+			$request->set_param( 'payment_method', 'onsite' );
+		}
 
 		$availability = $this->prepare_draft_availability( $draft, $guests, $guest_tiers );
 		if ( is_wp_error( $availability ) ) {
@@ -588,6 +600,9 @@ class Booking_Confirmation_Controller {
 		$requires_tos          = '' !== trim( (string) ( $settings['provider_terms_of_service'] ?? '' ) );
 		$status_mode           = sanitize_key( (string) ( $settings['provider_booking_status_mode'] ?? self::BOOKING_STATUS_PENDING ) );
 		$initial_status        = self::BOOKING_STATUS_PENDING === $status_mode ? self::BOOKING_STATUS_PENDING : self::BOOKING_STATUS_CONFIRMED;
+		if ( $unverified_guest ) {
+			$initial_status = self::BOOKING_STATUS_PENDING;
+		}
 
 		if ( $can_override_contact ) {
 			$requires_cancellation = false;
@@ -657,7 +672,11 @@ class Booking_Confirmation_Controller {
 
 		// ロック取得前の早期拒否。同時リクエスト対策の本判定は、ロック取得後に行う（下記）。
 		if ( $this->has_booking_user_conflict( $can_override_contact, $acting_id, $matched_user_id, $start_at, $end_at, $guest_email ) ) {
-			return $this->create_user_conflict_error( $is_guest );
+			if ( $unverified_guest ) {
+				$review_warnings[] = 'overlap';
+			} else {
+				return $this->create_user_conflict_error( $is_guest );
+			}
 		}
 
 		// #971: お客様1人あたりの予約数の上限。代理予約（予約管理権限）は止めない。
@@ -687,7 +706,11 @@ class Booking_Confirmation_Controller {
 				// ロックを取ってから数えるため、先に確定した同じ利用者の予約も数に入る。
 				$upcoming_count = $is_guest ? Customer_Booking_Limit::count_upcoming_for_guest( $guest_email ) : Customer_Booking_Limit::count_upcoming_for_member( $acting_id );
 				if ( Customer_Booking_Limit::is_reached( $booking_limit, $upcoming_count ) ) {
-					return Customer_Booking_Limit::create_error( $booking_limit );
+					if ( $unverified_guest ) {
+						$review_warnings[] = 'booking_limit';
+					} else {
+						return Customer_Booking_Limit::create_error( $booking_limit );
+					}
 				}
 			}
 
@@ -717,7 +740,11 @@ class Booking_Confirmation_Controller {
 				// 同じ利用者の同時リクエストが先に予約を確定している場合があるため、ロック取得後に重複予約をもう一度確認する（#692）。
 				// 上のロック前の確認だけでは、2件のリクエストが同時に確認を通り抜けて両方確定してしまう。
 				if ( $this->has_booking_user_conflict( $can_override_contact, $acting_id, $matched_user_id, $start_at, $end_at, $guest_email ) ) {
-					return $this->create_user_conflict_error( $is_guest );
+					if ( $unverified_guest ) {
+						$review_warnings[] = 'overlap';
+					} else {
+						return $this->create_user_conflict_error( $is_guest );
+					}
 				}
 
 				// 自動割当時はベストフィットで確定したスタッフIDを採用する。指名予約は渡した staff_id がそのまま返る。
@@ -748,7 +775,7 @@ class Booking_Confirmation_Controller {
 				}
 
 				// 決済プラグインの payment_check フィルター用に wp_insert_post() より前に料金を確定する。
-				$service_base_price = max( 0, (int) get_post_meta( $menu_id, '_vkbm_base_price', true ) );
+				$service_base_price = $price_hidden ? 0 : max( 0, (int) get_post_meta( $menu_id, '_vkbm_base_price', true ) );
 				$nomination_fee     = isset( $draft['nomination_fee'] ) ? (int) $draft['nomination_fee'] : 0;
 				// #391: サイト全体の判定からメニュー単位の判定へ置き換え。既存メニュー（新メタ未設定＝指名を使う）は
 				// サイト全体の設定と等価な結果になるため、この置き換えで既存メニューの挙動は変わらない。
@@ -757,7 +784,7 @@ class Booking_Confirmation_Controller {
 				}
 				$disable_nomination_fee = (string) get_post_meta( $menu_id, '_vkbm_disable_nomination_fee', true );
 				// 宿泊のサイトは時間枠のプランでも指名料を 0 円にする（下書きに残った金額も使わない）。
-				if ( '1' === $disable_nomination_fee || Lodging_Price::is_nomination_fee_disabled_for_site() ) {
+				if ( $price_hidden || '1' === $disable_nomination_fee || Lodging_Price::is_nomination_fee_disabled_for_site() ) {
 					$nomination_fee = 0;
 				} elseif ( $nomination_fee <= 0 && $is_staff_preferred && $staff_id > 0 ) {
 					$nomination_fee = $this->get_staff_nomination_fee( $menu_id, $staff_id );
@@ -766,11 +793,11 @@ class Booking_Confirmation_Controller {
 				// 区分未定義は従来どおり サービス基本料金 × 人数 + 指名料 + 貸し切り料金（完全後方互換）。
 				// 料金はクライアントから送られた金額を信用せず、サーバ保存メタを正として再計算する。
 				// 1ツアーあたりのメニューは人数を掛けず基本料金そのまま（#1002）。計算は Booking_Price に集約している。
-				$price_unit = Service_Menu_Post_Type::get_price_unit( $menu_id );
+				$price_unit = $price_hidden ? Booking_Price::UNIT_PER_GUEST : Service_Menu_Post_Type::get_price_unit( $menu_id );
 				// 1ツアーあたりで規定人数を超えた分の追加料金を使う予約は、基本料金に含まれる人数を超えた人数の内訳を求める（#1003）。
 				$extra_guest_tiers = array();
 				$included_guests   = Service_Menu_Post_Type::get_included_guests( $menu_id );
-				if ( Booking_Price::is_per_booking( $price_unit ) && array() !== $guest_tiers ) {
+				if ( ! $price_hidden && Booking_Price::is_per_booking( $price_unit ) && array() !== $guest_tiers ) {
 					$extra_guest_tiers = Booking_Price::resolve_extra_guest_tiers( $guest_tiers, $included_guests );
 				}
 				$base_total_price = Booking_Price::calculate_total(
@@ -778,7 +805,7 @@ class Booking_Confirmation_Controller {
 						'price_unit'        => $price_unit,
 						'base_price'        => $service_base_price,
 						'guests'            => $guests,
-						'guest_tiers'       => $guest_tiers,
+						'guest_tiers'       => $price_hidden ? array() : $guest_tiers,
 						'extra_guest_tiers' => $extra_guest_tiers,
 						'nomination_fee'    => $nomination_fee,
 						'exclusive_fee'     => $exclusive_fee,
@@ -916,12 +943,13 @@ class Booking_Confirmation_Controller {
 					delete_post_meta( $booking_id, self::META_EXCLUSIVE_FEE );
 				}
 				// 料金区分の人数内訳スナップショットを保存する（区分未定義なら削除する＝従来表示）。
-				if ( ! empty( $guest_tiers ) ) {
+				if ( ! $price_hidden && ! empty( $guest_tiers ) ) {
 					update_post_meta( $booking_id, self::META_GUEST_TIERS, $guest_tiers );
 				} else {
 					delete_post_meta( $booking_id, self::META_GUEST_TIERS );
 				}
 				update_post_meta( $booking_id, self::META_SERVICE_BASE_PRICE, $service_base_price );
+				update_post_meta( $booking_id, Booking_Price::META_BOOKING_PRICE_HIDDEN, $price_hidden ? '1' : '0' );
 				// 予約時点の料金の単位を保存する（1ツアーあたりのときだけ。後からメニューの設定を変えても予約時点の表示が崩れないようにする）。
 				if ( Booking_Price::is_per_booking( $price_unit ) ) {
 					update_post_meta( $booking_id, Booking_Price::META_BOOKING_PRICE_UNIT, Booking_Price::UNIT_PER_BOOKING );
@@ -961,6 +989,9 @@ class Booking_Confirmation_Controller {
 					delete_post_meta( $booking_id, self::META_CUSTOMER_TEL );
 				}
 				update_post_meta( $booking_id, Booking_Overlap::META_STATUS, $initial_status );
+				if ( $unverified_guest ) {
+					update_post_meta( $booking_id, '_vkbm_guest_review_warnings', array_values( array_unique( $review_warnings ) ) );
+				}
 				update_post_meta( $booking_id, self::META_IS_PREFERRED, $is_staff_preferred ? '1' : '' );
 				update_post_meta( $booking_id, '_vkbm_booking_agreed_cancellation_policy', $agree_cancellation ? '1' : '' );
 				update_post_meta( $booking_id, '_vkbm_booking_agreed_terms_of_service', $agree_tos ? '1' : '' );
@@ -982,7 +1013,9 @@ class Booking_Confirmation_Controller {
 				if ( $is_guest ) {
 					// ゲスト予約の印と、メールの持ち主が確認した日時（UTC）。
 					update_post_meta( $booking_id, Booking_Source::META_KEY, Booking_Source::VALUE_GUEST );
-					update_post_meta( $booking_id, Booking_Source::META_GUEST_VERIFIED_AT, $guest_verified_at );
+					if ( ! $unverified_guest ) {
+						update_post_meta( $booking_id, Booking_Source::META_GUEST_VERIFIED_AT, $guest_verified_at );
+					}
 					// キャンセル用リンクのトークン。ハッシュだけを予約に保存し、生の値は作成直後のお知らせメールの URL にだけ入れる
 					// （同じリクエストの間だけ覚えておき、お知らせメールを組み立てるときに受け取る）。
 					Guest_Cancel_Controller::issue_token( (int) $booking_id, true );
@@ -1425,7 +1458,7 @@ class Booking_Confirmation_Controller {
 
 		// 料金区分が定義されているメニューは、人数を区分ごとの内訳から確定する。
 		// ラベル・料金は必ずサーバ保存メタを正とし、下書きに保存済みの人数のみ突き合わせる（改竄防止）。
-		$menu_price_tiers = $this->resolve_menu_price_tiers( $menu_id );
+		$menu_price_tiers = Service_Menu_Post_Type::is_price_hidden( $menu_id ) ? array() : $this->resolve_menu_price_tiers( $menu_id );
 		$guest_tiers      = array();
 		if ( $is_lodging_draft ) {
 			// 泊の下書き: 人数と区分の内訳は Lodging_Booking::resolve_guests()（空き状況・下書きと同じ決め方）で、

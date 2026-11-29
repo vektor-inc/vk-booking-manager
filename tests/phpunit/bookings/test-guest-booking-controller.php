@@ -11,6 +11,7 @@ use VKBookingManager\Bookings\Booking_Confirmation_Controller;
 use VKBookingManager\Bookings\Booking_Source;
 use VKBookingManager\Bookings\Customer_Booking_Limit;
 use VKBookingManager\Bookings\Guest_Booking_Controller;
+use VKBookingManager\Bookings\Guest_Request_Record;
 use VKBookingManager\Customers\Customer_Flag_Booking_Guard;
 use VKBookingManager\Customers\Customer_Flag_Service;
 use VKBookingManager\Notifications\Booking_Notification_Service;
@@ -802,9 +803,9 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 				)
 			);
 			wp_set_current_user( $case['logged_in'] ? $this->factory()->user->create() : 0 );
-			$draft_token = $this->store_draft( $case['draft_menu_id'] ?? $menu_id, $case['draft_staff_id'] ?? $staff_id );
+			$draft_token                       = $this->store_draft( $case['draft_menu_id'] ?? $menu_id, $case['draft_staff_id'] ?? $staff_id );
 			list( $controller, $notification ) = $this->build_controller( $staff_id );
-			$before = $this->count_bookings();
+			$before                            = $this->count_bookings();
 
 			$response = $controller->create_guest_booking_request( $this->build_request( $draft_token, $case['params'] ) );
 
@@ -900,6 +901,16 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 				$statuses[] = $response->get_error_data()['status'];
 			}
 			$this->assertSame( $case['expected_statuses'], $statuses, $case['test_condition_name'] );
+			$this->assertSame(
+				array(),
+				get_posts(
+					array(
+						'post_type'      => Guest_Request_Record::POST_TYPE,
+						'posts_per_page' => 1,
+					)
+				),
+				$case['test_condition_name'] . '（拒否した申し込みの記録は無い）'
+			);
 		}
 		remove_all_filters( 'vkbm_rate_limit_enabled' );
 		add_filter( 'vkbm_rate_limit_enabled', '__return_false' );
@@ -974,10 +985,30 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 				set_transient( $email_key, $case['state'], DAY_IN_SECONDS );
 			}
 			$draft_token = $this->store_draft( $menu_id, $staff_id );
+			$before_ids  = get_posts(
+				array(
+					'post_type'      => Guest_Request_Record::POST_TYPE,
+					'posts_per_page' => -1,
+					'fields'         => 'ids',
+				)
+			);
 			$response    = $controller->create_guest_booking_request( $this->build_request( $draft_token ) );
 
 			$status = $response instanceof WP_Error ? $response->get_error_data()['status'] : 200;
 			$this->assertSame( $case['expected_status'], $status, $case['test_condition_name'] );
+			if ( 429 === $status ) {
+				$this->assertSame(
+					$before_ids,
+					get_posts(
+						array(
+							'post_type'      => Guest_Request_Record::POST_TYPE,
+							'posts_per_page' => -1,
+							'fields'         => 'ids',
+						)
+					),
+					$case['test_condition_name'] . '（拒否後に記録は増えない）'
+				);
+			}
 		}
 	}
 
@@ -1033,7 +1064,7 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 		$staff_id = $this->create_staff();
 		$this->save_settings( array( 'booking_customer_mode' => 'both' ) );
 		list( $controller, $notification ) = $this->build_controller( $staff_id );
-		$draft_token = $this->store_draft( $menu_id, $staff_id, self::START, self::END, array( 'memo' => '窓際の席を希望' ) );
+		$draft_token                       = $this->store_draft( $menu_id, $staff_id, self::START, self::END, array( 'memo' => '窓際の席を希望' ) );
 
 		$response = $controller->create_guest_booking_request( $this->build_request( $draft_token, array( 'customer_address_full' => str_repeat( '住', 256 ) ) ) );
 		$this->assertInstanceOf( WP_REST_Response::class, $response );
@@ -1044,7 +1075,11 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 
 		$raw_token = $this->request_token_from_notification( $notification );
 		$this->assertSame( 32, strlen( $raw_token ) );
-		$hash = hash( 'sha256', $raw_token );
+		$hash      = hash( 'sha256', $raw_token );
+		$record_id = Guest_Request_Record::find( $hash );
+		$this->assertGreaterThan( 0, $record_id, '送信成功時に申し込み記録を保存する' );
+		$this->assertSame( 'waiting', Guest_Request_Record::value( $record_id, 'status' ) );
+		$this->assertSame( '', (string) Guest_Request_Record::value( $record_id, 'memo' ), '備考は記録しない' );
 
 		$pending = get_transient( Guest_Booking_Controller::PENDING_PREFIX . $hash );
 		$this->assertIsArray( $pending, 'ハッシュの名前で確認待ちデータがある' );
@@ -1321,8 +1356,8 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 					'provider_name'                => 'テスト店',
 				)
 			);
-			$mails    = array();
-			$capture  = static function ( $pre, $atts ) use ( &$mails ) {
+			$mails   = array();
+			$capture = static function ( $pre, $atts ) use ( &$mails ) {
 				$mails[] = $atts;
 				return true;
 			};
@@ -1390,6 +1425,7 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 		$this->assertSame( 500, $response->get_error_data()['status'] );
 		$raw = $this->request_token_from_notification( $notification );
 		$this->assertFalse( get_transient( Guest_Booking_Controller::PENDING_PREFIX . hash( 'sha256', $raw ) ), '届かないリンクの確認待ちデータを残さない' );
+		$this->assertSame( 0, Guest_Request_Record::find( hash( 'sha256', $raw ) ), '送信失敗時に申し込み記録を残さない' );
 	}
 
 	/**
@@ -1530,6 +1566,8 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 			return get_transient( Guest_Booking_Controller::PENDING_PREFIX . hash( 'sha256', $raw ) );
 		};
 		$this->assertFalse( $pending( $first ), '同じ枠の前の確認待ちデータは置き換えられる' );
+		$this->assertSame( 0, Guest_Request_Record::find( hash( 'sha256', $first ) ), '同じ枠の前の記録を削除する' );
+		$this->assertGreaterThan( 0, Guest_Request_Record::find( hash( 'sha256', $second ) ), '最新の記録だけを残す' );
 		$this->assertIsArray( $pending( $second ), '新しい確認待ちデータが残る' );
 		$this->assertIsArray( $pending( $other_slot ), '別の枠の確認待ちデータは残る' );
 		$this->assertSame( 'expired', $controller->process_verification( $first )['result'], '置き換えられた前のリンクは期限切れ扱い' );
@@ -1622,6 +1660,7 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 			remove_action( 'vkbm_booking_post_created', $post_created, 10 );
 
 			$this->assertSame( $case['expected_result'], $result['result'], $case['test_condition_name'] . ' code=' . $result['code'] . ' ' . $result['message'] );
+			$this->assertSame( 0, Guest_Request_Record::find( hash( 'sha256', $raw_token ) ), $case['test_condition_name'] . '（予約後は申し込み記録を消す）' );
 			$this->assertFalse( $result['repeat'], $case['test_condition_name'] );
 			$booking_id = $result['booking_id'];
 			$this->assertGreaterThan( 0, $booking_id, $case['test_condition_name'] );
@@ -1695,7 +1734,17 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 			list( $controller, $notification ) = $this->build_controller( $staff_id );
 			$draft_token                       = $this->store_draft( $menu_id, $staff_id );
 			$email                             = 'nophone' . $index . '@example.com';
-			$raw_token                         = $this->request_and_get_token( $controller, $notification, $this->build_request( $draft_token, array( 'customer_email' => $email, 'customer_phone' => '' ) ) );
+			$raw_token                         = $this->request_and_get_token(
+				$controller,
+				$notification,
+				$this->build_request(
+					$draft_token,
+					array(
+						'customer_email' => $email,
+						'customer_phone' => '',
+					)
+				)
+			);
 
 			// 確認リンクを開くまでに、設定が変わりうる。
 			$this->save_settings( array( 'customer_phone_required' => $case['phone_required'] ) );
@@ -1843,6 +1892,10 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 		$this->assertSame( 'slot_unavailable', $result['code'] );
 		$this->assertSame( 0, $this->count_bookings() );
 		$this->assertFalse( get_transient( Guest_Booking_Controller::PENDING_PREFIX . hash( 'sha256', $raw_token ) ), '使ったら確認待ちデータを消す' );
+		$record_id = Guest_Request_Record::find( hash( 'sha256', $raw_token ) );
+		$this->assertGreaterThan( 0, $record_id, '恒久失敗の記録が残る' );
+		$this->assertSame( 'failed', Guest_Request_Record::value( $record_id, 'status' ) );
+		$this->assertSame( 'slot_unavailable', Guest_Request_Record::value( $record_id, 'reason' ) );
 
 		$again = $controller->process_verification( $raw_token );
 		$this->assertSame( 'slot_unavailable', $again['result'], '開き直しても「枠が埋まっていた」を返す' );
@@ -2025,6 +2078,12 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 			remove_filter( 'vkbm_booking_payment_check', $fail_payment );
 
 			$this->assertSame( $case['expected_first'], $first['result'], $case['test_condition_name'] );
+			$record_id = Guest_Request_Record::find( $token_hash );
+			$this->assertGreaterThan( 0, $record_id, $case['test_condition_name'] . '（記録は残る）' );
+			$this->assertSame( $case['expected_retry'] ? 'waiting' : 'failed', Guest_Request_Record::value( $record_id, 'status' ), $case['test_condition_name'] . '（記録の状態）' );
+			if ( ! $case['expected_retry'] ) {
+				$this->assertNotSame( '', Guest_Request_Record::value( $record_id, 'reason' ), $case['test_condition_name'] . '（失敗理由）' );
+			}
 			$this->assertSame( 0, $this->count_bookings(), $case['test_condition_name'] . '（予約は作られない）' );
 			$this->assertSame( $case['expected_retry'], false !== get_transient( Guest_Booking_Controller::PENDING_PREFIX . $token_hash ), $case['test_condition_name'] . '（確認待ちデータが残るか）' );
 			$this->assertSame( ! $case['expected_retry'], false !== get_transient( Guest_Booking_Controller::RESULT_PREFIX . $token_hash ), $case['test_condition_name'] . '（結果が保存されるか）' );
@@ -2290,13 +2349,27 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_create_guest_booking_request_requires_localized_policy(): void {
-		$this->save_settings( array( 'booking_customer_mode' => 'both', 'provider_cancellation_policy' => '' ) );
+		$this->save_settings(
+			array(
+				'booking_customer_mode'        => 'both',
+				'provider_cancellation_policy' => '',
+			)
+		);
 		update_option( \VKBookingManager\Multilingual\Multilingual_Labels::OPTION_KEY, array( 'en_US' => array( 'provider_cancellation_policy' => 'English policy' ) ) );
-		$menu_id  = $this->create_menu();
-		$staff_id = $this->create_staff();
-		$token    = $this->store_draft( $menu_id, $staff_id, self::START, self::END, array( 'locale' => 'en_US', 'agree_terms' => false ) );
+		$menu_id            = $this->create_menu();
+		$staff_id           = $this->create_staff();
+		$token              = $this->store_draft(
+			$menu_id,
+			$staff_id,
+			self::START,
+			self::END,
+			array(
+				'locale'      => 'en_US',
+				'agree_terms' => false,
+			)
+		);
 		list( $controller ) = $this->build_controller( $staff_id );
-		$response   = $controller->create_guest_booking_request( $this->build_request( $token, array( 'agree_terms' => false ) ) );
+		$response           = $controller->create_guest_booking_request( $this->build_request( $token, array( 'agree_terms' => false ) ) );
 		$this->assertWPError( $response );
 		$this->assertSame( 'cancellation_policy_required', $response->get_error_code() );
 		delete_option( \VKBookingManager\Multilingual\Multilingual_Labels::OPTION_KEY );
@@ -2524,10 +2597,10 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 				'provider_booking_status_mode' => 'confirmed',
 			)
 		);
-		$staff_id_2 = $this->create_staff();
-		list( $controller, $notification )  = $this->build_controller( $staff_id );
+		$staff_id_2                            = $this->create_staff();
+		list( $controller, $notification )     = $this->build_controller( $staff_id );
 		list( $controller_2, $notification_2 ) = $this->build_controller( $staff_id_2 );
-		$first_token                        = $this->request_and_get_token( $controller, $notification, $this->build_request( $this->store_draft( $menu_id, $staff_id ) ) );
+		$first_token                           = $this->request_and_get_token( $controller, $notification, $this->build_request( $this->store_draft( $menu_id, $staff_id ) ) );
 		$this->reset_email_limit( 'guest@example.com' );
 		// 別のスタッフの枠（空きはある）で、同じメールアドレスの重なる時間帯を申し込む。
 		$second_token = $this->request_and_get_token( $controller_2, $notification_2, $this->build_request( $this->store_draft( $menu_id, $staff_id_2, '2026-12-01T10:00:00+09:00', '2026-12-01T10:30:00+09:00' ) ) );
@@ -2789,14 +2862,32 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 				return null === $max ? $default : $max;
 			};
 			add_filter( 'vkbm_guest_booking_max_recipients_per_draft', $filter );
-			list( $controller )  = $this->build_controller( $staff_id );
-			$draft_token         = $this->store_draft( $menu_id, $staff_id );
-			$statuses            = array();
+			list( $controller ) = $this->build_controller( $staff_id );
+			$draft_token        = $this->store_draft( $menu_id, $staff_id );
+			$statuses           = array();
 			foreach ( $case['emails'] as $email ) {
 				$this->reset_email_limit( $email );
+				$before_ids = get_posts(
+					array(
+						'post_type'      => Guest_Request_Record::POST_TYPE,
+						'posts_per_page' => -1,
+						'fields'         => 'ids',
+					)
+				);
 				$response   = $controller->create_guest_booking_request( $this->build_request( $draft_token, array( 'customer_email' => $email ) ) );
 				$statuses[] = $response instanceof WP_Error ? $response->get_error_data()['status'] : 200;
 				if ( $response instanceof WP_Error ) {
+					$this->assertSame(
+						$before_ids,
+						get_posts(
+							array(
+								'post_type'      => Guest_Request_Record::POST_TYPE,
+								'posts_per_page' => -1,
+								'fields'         => 'ids',
+							)
+						),
+						$case['test_condition_name'] . '（宛先上限で記録は増えない）'
+					);
 					$this->assertSame( 'guest_booking_recipient_limit', $response->get_error_code(), $case['test_condition_name'] . '（エラーコード）' );
 					$this->assertSame( __( 'Confirmation emails cannot be sent to any more email addresses for this reservation. Please reload the reservation page and start again.', 'vk-booking-manager' ), $response->get_error_message(), $case['test_condition_name'] . '（宛先の上限の専用文言）' );
 					$this->assertNotSame( __( 'Too many requests. Please try again later.', 'vk-booking-manager' ), $response->get_error_message(), $case['test_condition_name'] . '（メールアドレス単位の文言とは別）' );
@@ -3068,9 +3159,9 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 		wp_set_current_user( $admin );
 		edit_post(
 			array(
-				'post_ID'     => $booking_id,
-				'post_type'   => Booking_Post_Type::POST_TYPE,
-				'post_title'  => 'クイック編集',
+				'post_ID'    => $booking_id,
+				'post_type'  => Booking_Post_Type::POST_TYPE,
+				'post_title' => 'クイック編集',
 			)
 		);
 		$this->assertSame( 0, (int) get_post_field( 'post_author', $booking_id ), 'クイック編集の保存でも投稿者は 0 のまま' );
@@ -3178,6 +3269,140 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 		} finally {
 			add_filter( 'wp_insert_post_data', array( Booking_Source::class, 'keep_authorless_booking_author' ), 10, 2 );
 		}
+	}
+
+	/**
+	 * リンク不要の申し込みは確認待ちを作らず、その場で仮予約を作る。
+	 */
+	public function test_create_guest_booking_request_without_verification(): void {
+		$this->save_settings(
+			array(
+				'booking_customer_mode' => 'guest',
+				'provider_booking_status_mode' => 'pending',
+				Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED => false,
+			)
+		);
+		$menu_id  = $this->create_menu();
+		$staff_id = $this->create_staff();
+		$token    = $this->store_draft( $menu_id, $staff_id );
+		list( $controller, $notification ) = $this->build_controller( $staff_id );
+
+		// 送信前は予約がなく、送信後は確認リンクなしで仮予約が存在する。
+		$this->assertSame( 0, $this->count_bookings() );
+		$response = $controller->create_guest_booking_request( $this->build_request( $token ) );
+		$this->assertInstanceOf( WP_REST_Response::class, $response, is_wp_error( $response ) ? $response->get_error_message() : '' );
+		$this->assertSame( array( 'status' => 'tentative_created', 'email' => 'guest@example.com' ), $response->get_data() );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( 1, $this->count_bookings() );
+		$this->assertSame(
+			array(),
+			get_posts( array( 'post_type' => Guest_Request_Record::POST_TYPE, 'post_status' => 'any', 'fields' => 'ids' ) ),
+			'リンク不要では未完了の申し込みを記録しない'
+		);
+		$this->assertSame( array(), $notification->verifications );
+		$this->assertSame( array( 'pending' ), $notification->creation_calls );
+		$this->assertNotEmpty( $notification->guest_cancel_tokens[0] );
+	}
+
+	/**
+	 * リンク不要の予約でも IP ごとの連続送信を制限する。
+	 */
+	public function test_unverified_guest_keeps_ip_send_limit(): void {
+		remove_all_filters( 'vkbm_rate_limit_enabled' );
+		add_filter( 'vkbm_rate_limit_enabled', '__return_true' );
+		$this->save_settings(
+			array(
+				'booking_customer_mode' => 'guest',
+				'provider_booking_status_mode' => 'pending',
+				Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED => false,
+				'auth_rate_limit_enabled' => true,
+				'auth_rate_limit_register_max' => 1,
+			)
+		);
+		$menu_id  = $this->create_menu();
+		$staff_id = $this->create_staff();
+		list( $controller ) = $this->build_controller( $staff_id );
+
+		try {
+			// 2回目は宛先を変え、IP 制限だけで止まることを確認する。
+			$first = $controller->create_guest_booking_request( $this->build_request( $this->store_draft( $menu_id, $staff_id ) ) );
+			$this->assertInstanceOf( WP_REST_Response::class, $first );
+			$second = $controller->create_guest_booking_request( $this->build_request( $this->store_draft( $menu_id, $staff_id ), array( 'customer_email' => 'other-ip-limit@example.com' ) ) );
+			$this->assertInstanceOf( WP_Error::class, $second );
+			$this->assertSame( 'rate_limited', $second->get_error_code() );
+			$this->assertSame( 1, $this->count_bookings() );
+		} finally {
+			remove_all_filters( 'vkbm_rate_limit_enabled' );
+			add_filter( 'vkbm_rate_limit_enabled', '__return_false' );
+		}
+	}
+
+	/**
+	 * 予約を止めるフラグがあっても、リンク不要なら同じ応答で仮予約を作り警告を保存する。
+	 */
+	public function test_unverified_guest_flag_creates_reviewable_booking(): void {
+		$this->save_settings(
+			array(
+				'booking_customer_mode' => 'guest',
+				'provider_booking_status_mode' => 'pending',
+				Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED => false,
+			)
+		);
+		$flag_service = new Customer_Flag_Service();
+		$flag_service->save_types(
+			array(
+				array(
+					'id' => 'blacklist',
+					'label' => 'ブラックリスト',
+					'blocks_booking' => true,
+					'block_message' => 'ご予約をお受けできません。',
+				),
+			)
+		);
+		$member = $this->factory()->user->create( array( 'user_email' => 'guest@example.com' ) );
+		$flag_service->set_flag( $member, 'blacklist', '無断キャンセル' );
+		$menu_id  = $this->create_menu();
+		$staff_id = $this->create_staff();
+		list( $controller, $notification ) = $this->build_controller( $staff_id );
+
+		// フラグの有無を REST 応答から識別できず、警告は事業者向けの予約にだけ残る。
+		$response = $controller->create_guest_booking_request( $this->build_request( $this->store_draft( $menu_id, $staff_id ) ) );
+		$this->assertInstanceOf( WP_REST_Response::class, $response );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array( 'status' => 'tentative_created', 'email' => 'guest@example.com' ), $response->get_data() );
+		$this->assertSame( 1, $this->count_bookings() );
+		$bookings = get_posts( array( 'post_type' => Booking_Post_Type::POST_TYPE, 'post_status' => 'any', 'fields' => 'ids' ) );
+		$this->assertContains( 'customer_flag', get_post_meta( (int) $bookings[0], '_vkbm_guest_review_warnings', true ) );
+		$this->assertSame( array(), $notification->verifications );
+	}
+
+	/**
+	 * 予約数上限に達した連絡先も同じ応答で受け付け、上限警告を保存する。
+	 */
+	public function test_unverified_guest_booking_limit_creates_reviewable_booking(): void {
+		$this->save_settings(
+			array(
+				'booking_customer_mode' => 'guest',
+				'provider_booking_status_mode' => 'pending',
+				Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED => false,
+				Customer_Booking_Limit::SETTINGS_KEY => 1,
+			)
+		);
+		$this->create_upcoming_bookings( 'guest@example.com', 1 );
+		$before   = get_posts( array( 'post_type' => Booking_Post_Type::POST_TYPE, 'post_status' => 'any', 'fields' => 'ids' ) );
+		$menu_id  = $this->create_menu();
+		$staff_id = $this->create_staff();
+		list( $controller ) = $this->build_controller( $staff_id );
+
+		// 上限の判定はお客様への応答に含めず、作成した予約に記録する。
+		$response = $controller->create_guest_booking_request( $this->build_request( $this->store_draft( $menu_id, $staff_id ) ) );
+		$this->assertInstanceOf( WP_REST_Response::class, $response );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( array( 'status' => 'tentative_created', 'email' => 'guest@example.com' ), $response->get_data() );
+		$after = get_posts( array( 'post_type' => Booking_Post_Type::POST_TYPE, 'post_status' => 'any', 'fields' => 'ids' ) );
+		$this->assertCount( count( $before ) + 1, $after );
+		$created = array_values( array_diff( $after, $before ) );
+		$this->assertContains( 'booking_limit', get_post_meta( (int) $created[0], '_vkbm_guest_review_warnings', true ) );
 	}
 
 	/**

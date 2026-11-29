@@ -147,20 +147,22 @@ const GuestField = ( {
  * 「お客様情報」欄（お名前・メールアドレス・電話番号と宿泊時の住所）。
  * 予約時に入力する情報の箱（.vkbm-confirm__inputs）の先頭に入れるため、見出しは付けない（#1173）。
  *
- * @param {Object}      props                  プロパティ。
- * @param {JSX.Element} props.addressField     宿泊時の住所欄。
- * @param {boolean}     props.phoneRequired    電話番号が必須か（設定 customer_phone_required）。
- * @param {Object}      props.values           name・email・phone の入力値。
- * @param {Object}      props.errors           name・email・phone のエラー文。
- * @param {Object}      props.inputRefs        name・email・phone の入力欄の ref。
- * @param {string}      props.honeypot         隠し入力欄の値。
- * @param {Function}    props.onChange         入力時の処理（欄の名前と値を受け取る）。
- * @param {Function}    props.onHoneypotChange 隠し入力欄の入力時の処理。
+ * @param {Object}      props                           プロパティ。
+ * @param {JSX.Element} props.addressField              宿泊時の住所欄。
+ * @param {boolean}     props.emailVerificationRequired メール確認リンクが必要か。
+ * @param {boolean}     props.phoneRequired             電話番号が必須か（設定 customer_phone_required）。
+ * @param {Object}      props.values                    name・email・phone の入力値。
+ * @param {Object}      props.errors                    name・email・phone のエラー文。
+ * @param {Object}      props.inputRefs                 name・email・phone の入力欄の ref。
+ * @param {string}      props.honeypot                  隠し入力欄の値。
+ * @param {Function}    props.onChange                  入力時の処理（欄の名前と値を受け取る）。
+ * @param {Function}    props.onHoneypotChange          隠し入力欄の入力時の処理。
  * @return {JSX.Element} お客様情報欄。
  */
 export const GuestContactFields = ( {
 	addressField,
 	phoneRequired = true,
+	emailVerificationRequired = true,
 	values,
 	errors,
 	inputRefs,
@@ -191,10 +193,17 @@ export const GuestContactFields = ( {
 			inputMode="email"
 			value={ values.email }
 			error={ errors.email }
-			help={ __(
-				'We will send the confirmation email and the cancellation link to this address.',
-				'vk-booking-manager'
-			) }
+			help={
+				emailVerificationRequired
+					? __(
+							'We will send the confirmation email and the cancellation link to this address.',
+							'vk-booking-manager'
+					  )
+					: __(
+							'We will send reservation details and a cancellation link to this address.',
+							'vk-booking-manager'
+					  )
+			}
 			inputRef={ inputRefs.email }
 			maxLength={ 254 }
 			onChange={ ( value ) => onChange( 'email', value ) }

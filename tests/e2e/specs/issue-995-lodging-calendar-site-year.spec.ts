@@ -241,11 +241,26 @@ test.describe
 	test( '月末チェックインの同月・翌月境界と429からの再取得', async ( {
 		page,
 	} ) => {
-		const month = `${ siteYear }-${ String( siteMonth ).padStart(
-			2,
-			'0'
-		) }`;
-		const last = new Date( siteYear, siteMonth, 0 ).getDate();
+		// サイト時刻の今日が月末日だと、月末の前日はもう過去の日付になり選べない。
+		// その日は翌月を対象月にして、翌月末をチェックイン・受付上限にする。
+		const today = Number( getTokyoDateParts( new Date() ).day );
+		const useNextMonth =
+			today >= new Date( siteYear, siteMonth, 0 ).getDate();
+		const targetDate = new Date(
+			siteYear,
+			useNextMonth ? siteMonth : siteMonth - 1,
+			1
+		);
+		const targetYear = targetDate.getFullYear();
+		const targetMonth = targetDate.getMonth() + 1;
+		if ( useNextMonth ) {
+			// 翌月の販売日を用意し、先に取得した空室キャッシュを消す。
+			createShiftForMonth( roomId, targetYear, targetMonth );
+			wpCliArgs( [ 'transient', 'delete', '--all' ] );
+		}
+		const pad = ( value: number ) => String( value ).padStart( 2, '0' );
+		const month = `${ targetYear }-${ pad( targetMonth ) }`;
+		const last = new Date( targetYear, targetMonth, 0 ).getDate();
 		let limited = false;
 		await page.route( /lodging-calendar-meta[?]/, async ( route ) => {
 			if ( limited ) {
@@ -260,10 +275,10 @@ test.describe
 			const checkout = new URL( route.request().url() ).searchParams.has(
 				'check_in_date'
 			);
-			// @step 受付上限を今月末にし、月末からの候補はサーバーの実応答を使う
+			// @step 受付上限を対象月（通常は今月、月末日は翌月）の末日にし、月末からの候補はサーバーの実応答を使う
 			if ( ! checkout ) {
 				body.booking_range = {
-					first_date: `${ month }-01`,
+					first_date: `${ siteYear }-${ pad( siteMonth ) }-01`,
 					last_date: `${ month }-${ last }`,
 					in_range: true,
 				};
@@ -272,19 +287,26 @@ test.describe
 		} );
 		await page.goto( `/booking/?menu_id=${ menuId }` );
 		const calendar = page.locator( '.vkbm-stay-calendar' );
+		if ( useNextMonth ) {
+			// 月末日は対象月（翌月）へ 1 か月進めておく。
+			await expect( calendar ).toBeVisible();
+			await page.waitForLoadState( 'networkidle' );
+			await calendar.locator( '.vkbm-calendar__nav' ).last().click();
+			await page.waitForLoadState( 'networkidle' );
+		}
 		await expect(
 			calendar.locator( '.vkbm-calendar__nav' ).last()
 		).toBeDisabled();
 		const day = ( value: number ) =>
 			calendar.locator(
-				`button[aria-label^="${ siteYear }年${ siteMonth }月${ value }日"]`
+				`button[aria-label^="${ targetYear }年${ targetMonth }月${ value }日"]`
 			);
 		// @check PageDownでも最後の受付月を越えない
 		await day( last ).focus();
 		await page.keyboard.press( 'PageDown' );
 		expect( await readHeading( page ) ).toEqual( {
-			year: siteYear,
-			month: siteMonth,
+			year: targetYear,
+			month: targetMonth,
 		} );
 		await Promise.all( [
 			page.waitForResponse(

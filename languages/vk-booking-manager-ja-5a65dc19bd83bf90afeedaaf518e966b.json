@@ -628,11 +628,20 @@
 			"We will send the confirmation email and the cancellation link to this address.": [
 				"確認メールとキャンセル用のリンクをこのアドレスにお送りします。"
 			],
+			"We will send reservation details and a cancellation link to this address.": [
+				"予約内容のお知らせとキャンセル用のリンクを、このアドレスにお送りします。"
+			],
 			"Phone number (required)": [
 				"電話番号（必須）"
 			],
 			"Phone number (optional)": [
 				"電話番号（任意）"
+			],
+			"If the email does not arrive": [
+				"メールが届かない場合"
+			],
+			"Please check your spam folder.": [
+				"迷惑メールフォルダをご確認ください。"
 			],
 			"We have sent you a confirmation email": [
 				"確認メールをお送りしました"
@@ -645,12 +654,6 @@
 			],
 			"Your reservation is not confirmed until you open the link.": [
 				"リンクを開くまで予約は確定していません。"
-			],
-			"If the email does not arrive": [
-				"メールが届かない場合"
-			],
-			"Please check your spam folder.": [
-				"迷惑メールフォルダをご確認ください。"
 			],
 			"Correct the email address and send again": [
 				"メールアドレスを修正して送り直す"
@@ -1063,6 +1066,9 @@
 			"We will send you a confirmation email after you submit. Your reservation will be completed when you open the link in the email.": [
 				"送信後に確認メールをお送りします。メールのリンクを開くと予約が完了します。"
 			],
+			"Your tentative reservation will be received when you submit. We will email you once it is confirmed. Please check your email address before submitting.": [
+				"送信すると仮予約として受け付けます。お店が内容を確認して予約が確定したら、メールでお知らせします。メールアドレスに間違いがないか、送信前にご確認ください。"
+			],
 			"Send confirmation email": [
 				"確認メールを送信する"
 			],
@@ -1071,6 +1077,12 @@
 			],
 			"Reselect date and time": [
 				"日時を選び直す"
+			],
+			"We sent your reservation details to %s.": [
+				"予約内容のお知らせを%sにお送りしました。"
+			],
+			"If you entered the wrong email address, please contact the store.": [
+				"メールアドレスを間違えた場合は、お手数ですがお店へご連絡ください。"
 			],
 			"Added to favorites.": [
 				"お気に入りに登録しました。"

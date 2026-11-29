@@ -110,6 +110,38 @@ class Booking_Confirmation_Controller_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * 料金を表示しないメニューの予約では支払い方法を現地払いに固定する。
+	 */
+	public function test_hidden_price_forces_onsite_payment(): void {
+		$this->disable_nomination();
+		$menu_id  = $this->create_menu();
+		$staff_id = $this->create_staff();
+		update_post_meta( $menu_id, Service_Menu_Post_Type::META_HIDE_PRICE, '1' );
+		wp_set_current_user( $this->create_admin_user() );
+		$start   = '2026-08-01T10:00:00+09:00';
+		$end     = '2026-08-01T10:30:00+09:00';
+		$token   = $this->store_temporary_reservation_data( $menu_id, $staff_id, $start, $end );
+		$request = new WP_REST_Request( 'POST', '/vkbm/v1/bookings' );
+		$request->set_param( 'token', $token );
+		$request->set_param( 'payment_method', 'card' );
+		$request->set_param( 'customer_name', 'テスト利用者' );
+		$seen_method   = null;
+		$payment_check = static function ( $result, $checked_request ) use ( &$seen_method ) {
+			$seen_method = $checked_request->get_param( 'payment_method' );
+			return $result;
+		};
+		add_filter( 'vkbm_booking_payment_check', $payment_check, 10, 2 );
+		try {
+			$response = $this->build_controller( $staff_id, $start, $end )->create_booking( $request );
+			$this->assertInstanceOf( WP_REST_Response::class, $response );
+			$this->assertSame( 'onsite', $seen_method );
+			$this->assertSame( 'onsite', $request->get_param( 'payment_method' ) );
+		} finally {
+			remove_filter( 'vkbm_booking_payment_check', $payment_check );
+		}
+	}
+
+	/**
 	 * 代理予約の名前未入力は、予約作成・ロック取得・決済確認より前に拒否する。
 	 */
 	public function test_create_booking_requires_proxy_customer_name(): void {

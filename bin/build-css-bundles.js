@@ -54,6 +54,7 @@ const BUNDLES = {
 		'admin-order.scss',
 		'admin-style-guide.scss',
 		'admin-email-log.scss',
+		'admin-guest-requests.scss',
 		'admin-customer-flag.scss',
 		'admin-core.scss',
 		'common.scss',

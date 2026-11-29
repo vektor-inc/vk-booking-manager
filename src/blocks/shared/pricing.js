@@ -31,16 +31,8 @@ const resolveDefaultCurrencySymbol = () => {
 		return '$';
 	}
 
-	const locale = window?.vkbmCurrentUserBootstrap?.locale;
-	if (
-		typeof locale === 'string' &&
-		locale.trim() !== '' &&
-		locale.toLowerCase().startsWith( 'ja' )
-	) {
-		return '¥';
-	}
-
-	return '$';
+	// ページの言語は通貨記号に使わず、PHP がサイト設定から解決した値を受け取る。
+	return window?.vkbmReservationConfig?.defaultCurrencySymbol || '$';
 };
 
 export const formatCurrency = ( value, currencySymbol = null ) => {

@@ -20,6 +20,7 @@ use VKBookingManager\Bookings\Guest_Booking_Controller;
 use VKBookingManager\Bookings\Guest_Cancel_Controller;
 use VKBookingManager\Capabilities\Capabilities;
 use VKBookingManager\Common\Site_Url;
+use VKBookingManager\Common\VKBM_Helper;
 use VKBookingManager\PostTypes\Service_Menu_Detail_Link;
 use VKBookingManager\ProviderSettings\Industry_Presets;
 use VKBookingManager\ProviderSettings\Settings_Repository;
@@ -350,15 +351,17 @@ class Reservation_Block {
 		}
 
 		$config = array(
-			'isLodging'            => Industry_Presets::supports( 'lodging' ),
+			// REST が届く前も、サイトの言語で決めた通貨記号を表示する。
+			'defaultCurrencySymbol' => VKBM_Helper::get_currency_symbol(),
+			'isLodging'             => Industry_Presets::supports( 'lodging' ),
 			// memo textarea の maxlength。`vkbm_draft_memo_max_length` フィルタを反映する。
 			// memo textarea maxlength, reflecting the vkbm_draft_memo_max_length filter result.
-			'memoMaxLength'        => Booking_Draft_Controller::resolve_memo_max_length(),
+			'memoMaxLength'         => Booking_Draft_Controller::resolve_memo_max_length(),
 			// 通常の REST ルート URL（get_rest_url()）。パーマリンク構造が空なら、
 			// この時点で既に ?rest_route= 形式になっている。
 			// The regular REST root URL (get_rest_url()). Already ?rest_route= style
 			// when the permalink structure is empty.
-			'restRoot'             => get_rest_url(),
+			'restRoot'              => get_rest_url(),
 			// パーマリンク設定（DB）はあるのに、サーバー側（.htaccess 等）へ書き換えルールが
 			// 反映されていない環境で REST 通信が 404 になる問題（issue #489）を避けるための
 			// フォールバック用ルート URL。コアの get_rest_url() の非パーマリンク分岐と
@@ -371,25 +374,25 @@ class Reservation_Block {
 			// missing despite a permalink structure being configured in the DB (issue #489).
 			// When it equals restRoot (plain permalinks already), the front-end is expected to
 			// skip the fallback, but both values are always passed as-is.
-			'restFallbackRoot'     => $this->get_rest_fallback_root(),
+			'restFallbackRoot'      => $this->get_rest_fallback_root(),
 			// invalid_json エラー時、管理者向けメッセージに添えるパーマリンク設定画面へのリンク先。
 			// フロント側は dangerouslySetInnerHTML を使わず、React 要素として <a href> を描画する
 			// （植草レビュー指摘）。
 			// Permalink settings screen URL, linked from the admin-facing invalid_json error
 			// message. The front-end renders it as a real <a> element (not dangerouslySetInnerHTML).
-			'permalinkSettingsUrl' => esc_url_raw( admin_url( 'options-permalink.php' ) ),
+			'permalinkSettingsUrl'  => esc_url_raw( admin_url( 'options-permalink.php' ) ),
 			// 予約の受付方法（member / guest / both）と、ユーザー登録を受け付けているか（#1121）。
 			// 未ログインのお客様のヘッダーナビ（ログイン・新規登録）を初回描画から出し分けるため、REST ではなくページに埋め込む。
-			'bookingCustomerMode'  => $this->get_booking_customer_mode(),
-			'usersCanRegister'     => (bool) get_option( 'users_can_register' ),
+			'bookingCustomerMode'   => $this->get_booking_customer_mode(),
+			'usersCanRegister'      => (bool) get_option( 'users_can_register' ),
 			// メニューの呼び方（#1128）。REST の応答を待つ間に「メニュー」と出てから切り替わらないよう、ページに埋め込む。
-			'menuLabel'            => vkbm_get_menu_label(),
-			'menuLabelPlural'      => vkbm_get_menu_label_plural(),
+			'menuLabel'             => vkbm_get_menu_label(),
+			'menuLabelPlural'       => vkbm_get_menu_label_plural(),
 			// ページの言語（#1186）。REST の通信先にはページの言語が含まれないため、REST に添えて同じ言語の呼び方を受け取る（src/blocks/shared/rest-locale.js）。
-			'locale'               => determine_locale(),
+			'locale'                => determine_locale(),
 			// 事業者の電話番号（#1154）。お客様の通信がセキュリティ系プラグインに止められたときの案内に添える。
 			// 止められると provider-settings の REST も読めないため、REST ではなくページに埋め込む。
-			'providerPhone'        => $this->get_provider_phone(),
+			'providerPhone'         => $this->get_provider_phone(),
 		);
 
 		// 会員登録なしの予約の確認リンクを開いたリクエストでは、結果画面に出す値を渡す（code・message は含めない）。

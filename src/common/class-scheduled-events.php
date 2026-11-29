@@ -27,6 +27,7 @@ class Scheduled_Events {
 	 * 値をそろえる必要がある。新しい予定処理を登録したら、ここにも足すこと（足さないと無効化・削除時に残る）。
 	 */
 	public const HOOKS = array(
+		'vkbm_guest_request_cleanup_daily',
 		// 予約の個人情報の自動匿名化（毎日）。
 		'vkbm_booking_auto_anonymize_daily',
 		// シフトの自動登録（毎日）。

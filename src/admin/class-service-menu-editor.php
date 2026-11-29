@@ -2243,8 +2243,9 @@ class Service_Menu_Editor {
 	 *                                      （render_price_tiers_field() に渡す $show_field と同じ値）。
 	 */
 	private function render_base_price_field( WP_Post $post, bool $price_tiers_visible ): void {
-		$base_price = get_post_meta( $post->ID, '_vkbm_base_price', true );
-		$tax_label  = VKBM_Helper::get_tax_included_label();
+		$base_price   = get_post_meta( $post->ID, '_vkbm_base_price', true );
+		$price_hidden = Service_Menu_Post_Type::is_price_hidden( $post->ID );
+		$tax_label    = VKBM_Helper::get_tax_included_label();
 
 		// 有効な区分（区分名が空でない行）が1件以上あるかどうかを Price_Tiers::sanitize_tiers() と
 		// 同じ基準で判定する。normalize_tiers() は空ラベル行を既に除外して返すため、
@@ -2367,6 +2368,25 @@ class Service_Menu_Editor {
 						<?php endforeach; ?>
 					<?php endif; ?>
 				</div>
+				<p class="description" id="<?php echo esc_attr( $description_id ); ?>" <?php echo $has_active_tier ? '' : 'hidden'; ?>>
+					<?php
+					// 料金区分の説明を基本料金の入力欄に隣接させ、非表示設定の説明と混同させない。
+					esc_html_e( 'Price categories are set, so the basic price is not used.', 'vk-booking-manager' );
+					?>
+				</p>
+				<p class="vkbm-hide-price-control" id="vkbm-hide-price-control" <?php echo $is_night_unit ? 'hidden' : ''; ?>>
+					<label><input type="checkbox" id="vkbm-hide-price" name="vkbm_service_menu[hide_price]" value="1" aria-describedby="vkbm-hide-price-description vkbm-hide-price-fees" <?php checked( $price_hidden ); ?> /> <?php esc_html_e( 'Do not show prices to customers on screens and in emails', 'vk-booking-manager' ); ?></label>
+				</p>
+				<p class="description vkbm-hide-price-guidance" id="vkbm-hide-price-description" <?php echo $is_night_unit ? 'hidden' : ''; ?>>
+				<?php
+					$hide_price_intro = __( 'Use this for insurance treatments or monthly plans where prices should not appear when booking.', 'vk-booking-manager' );
+					$hide_price_next  = __( 'When checked, prices are hidden from menu lists, booking screens, and confirmation emails.', 'vk-booking-manager' );
+					// 英文の文間だけ空け、日本語の句点の後には空白を入れない。
+					echo esc_html( $hide_price_intro . ( preg_match( '/[.!?]$/', $hide_price_intro ) ? ' ' : '' ) . $hide_price_next );
+				?>
+				</p>
+				<p class="description" id="vkbm-hide-price-fees" <?php echo $is_night_unit ? 'hidden' : ''; ?>><?php esc_html_e( 'Nomination and exclusive fees are not added to menus with hidden prices.', 'vk-booking-manager' ); ?></p>
+				<p class="description" id="vkbm-hide-price-editing" <?php echo ( $is_night_unit || ! $price_hidden ) ? 'hidden' : ''; ?>><?php esc_html_e( 'While hiding prices is enabled, saved prices are kept but cannot be edited. Uncheck the box to edit them.', 'vk-booking-manager' ); ?></p>
 				<?php if ( $supports_lodging ) : ?>
 					<p class="description vkbm-booking-unit-night-only" <?php echo $is_night_unit ? '' : 'hidden'; ?>>
 						<?php
@@ -2382,13 +2402,6 @@ class Service_Menu_Editor {
 						?>
 					</p>
 				<?php endif; ?>
-				<p class="description" id="<?php echo esc_attr( $description_id ); ?>" <?php echo $has_active_tier ? '' : 'hidden'; ?>>
-					<?php
-					// #514 レビュー対応（植草・中）: 料金区分欄側の説明文（render_price_tiers_field()）と
-					// 同一文言が並んで表示されると重複に見えるため、基本料金側は専用の短い文言にする。
-					esc_html_e( 'Price categories are set, so the basic price is not used.', 'vk-booking-manager' );
-					?>
-				</p>
 			</td>
 		</tr>
 		<?php
@@ -2817,6 +2830,10 @@ class Service_Menu_Editor {
 		$this->update_meta_value( $post_id, '_vkbm_internal_memo', $internal_memo );
 		$this->update_meta_value( $post_id, self::META_OTHER_CONDITIONS, $other_conditions );
 		$this->update_meta_value( $post_id, '_vkbm_base_price', $base_price );
+		// 泊単位は非表示設定を許可しない。ほかの料金設定値はそのまま保存する。
+		$is_night_unit = isset( $data['booking_unit'] ) ? Service_Menu_Post_Type::BOOKING_UNIT_NIGHT === $data['booking_unit'] : Service_Menu_Post_Type::is_night_unit( $post_id );
+		$hide_price    = ! $is_night_unit && ! empty( $data['hide_price'] );
+		update_post_meta( $post_id, Service_Menu_Post_Type::META_HIDE_PRICE, $hide_price ? '1' : '0' );
 		$this->update_meta_value( $post_id, '_vkbm_duration_minutes', $duration );
 		$this->update_meta_value( $post_id, '_vkbm_buffer_after_minutes', $buffer_after );
 		$this->update_meta_value( $post_id, '_vkbm_reservation_deadline_hours', $deadline );

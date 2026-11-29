@@ -572,12 +572,109 @@ class Booking_Admin {
 	}
 
 	/**
+	 * 同じメールアドレスで予約時間が重なる予約番号を取得する。
+	 *
+	 * @param int $booking_id 表示中の予約 ID。
+	 * @return int[] 重なる予約 ID。
+	 */
+	private function find_overlapping_guest_booking_ids( int $booking_id ): array {
+		$email = (string) get_post_meta( $booking_id, '_vkbm_booking_customer_email', true );
+		$start = (string) get_post_meta( $booking_id, Booking_Overlap::META_START, true );
+		$end   = (string) get_post_meta( $booking_id, Booking_Overlap::META_TOTAL_END, true );
+		if ( '' === $end ) {
+			$end = (string) get_post_meta( $booking_id, Booking_Overlap::META_END, true );
+		}
+		if ( '' === $email || '' === $start || '' === $end ) {
+			return array();
+		}
+		$query = new WP_Query(
+			array(
+				'post_type'      => Booking_Post_Type::POST_TYPE,
+				'post_status'    => 'publish',
+				'posts_per_page' => 20,
+				'fields'         => 'ids',
+				'post__not_in'   => array( $booking_id ),
+				'meta_query'     => array(
+					'relation' => 'AND',
+					array(
+						'key'   => '_vkbm_booking_customer_email',
+						'value' => $email,
+					),
+					array(
+						'relation' => 'OR',
+						array(
+							'key'     => Booking_Overlap::META_STATUS,
+							'compare' => 'NOT EXISTS',
+						),
+						array(
+							'key'     => Booking_Overlap::META_STATUS,
+							'value'   => array( Booking_Overlap::STATUS_CANCELLED, Booking_Overlap::STATUS_NO_SHOW ),
+							'compare' => 'NOT IN',
+						),
+					),
+					array(
+						'key'     => Booking_Overlap::META_START,
+						'value'   => $end,
+						'compare' => '<',
+						'type'    => 'DATETIME',
+					),
+					array(
+						'relation' => 'OR',
+						array(
+							'key'     => Booking_Overlap::META_TOTAL_END,
+							'value'   => $start,
+							'compare' => '>',
+							'type'    => 'DATETIME',
+						),
+						array(
+							'key'     => Booking_Overlap::META_END,
+							'value'   => $start,
+							'compare' => '>',
+							'type'    => 'DATETIME',
+						),
+					),
+				),
+			)
+		);
+		return array_map( 'intval', $query->posts );
+	}
+
+	/**
 	 * Render booking meta box form.
 	 *
 	 * @param WP_Post $post Post.
 	 */
 	public function render_meta_box( WP_Post $post ): void {
 		wp_nonce_field( self::NONCE_ACTION, self::NONCE_NAME );
+		$review_warnings = get_post_meta( $post->ID, '_vkbm_guest_review_warnings', true );
+		if ( 'pending' === (string) get_post_meta( $post->ID, '_vkbm_booking_status', true ) && is_array( $review_warnings ) && $review_warnings ) {
+			$warning_labels = array(
+				'customer_flag' => __( 'This contact has a customer flag that blocks reservations.', 'vk-booking-manager' ),
+				'overlap'       => (int) get_post_meta( $post->ID, '_vkbm_booking_nights', true ) > 0
+					? __( 'Another stay overlaps for this email address.', 'vk-booking-manager' )
+					: __( 'Another reservation overlaps for this email address.', 'vk-booking-manager' ),
+				'booking_limit' => __( 'The per-customer reservation limit has been exceeded.', 'vk-booking-manager' ),
+			);
+			echo '<div class="vkbm-alert vkbm-alert__warning" role="status"><strong>' . esc_html__( 'Needs review', 'vk-booking-manager' ) . '</strong><ul>';
+			foreach ( $review_warnings as $warning ) {
+				if ( isset( $warning_labels[ $warning ] ) ) {
+					if ( 'customer_flag' === $warning ) {
+						$flag_link = current_user_can( Capabilities::MANAGE_RESERVATIONS ) ? '#vkbm-customer-flag' : '';
+						echo '<li>' . esc_html( $warning_labels[ $warning ] ) . ( $flag_link ? ' <a href="' . esc_url( $flag_link ) . '">' . esc_html__( 'Customer flag', 'vk-booking-manager' ) . '</a>' : '' ) . '</li>';
+					} elseif ( 'overlap' === $warning ) {
+						echo '<li>' . esc_html( $warning_labels[ $warning ] );
+						foreach ( $this->find_overlapping_guest_booking_ids( $post->ID ) as $overlap_id ) {
+							echo ' <a href="' . esc_url( get_edit_post_link( $overlap_id ) ) . '">' . esc_html( (string) $overlap_id ) . '</a>';
+						}
+						echo '</li>';
+					} else {
+						echo '<li>' . esc_html( $warning_labels[ $warning ] ) . '</li>';
+					}
+				}
+			}
+			echo '</ul><p>' . esc_html__( 'Review the details, then set the status to Confirmed or Cancelled and update.', 'vk-booking-manager' ) . '</p>';
+			echo '<p>' . esc_html__( 'Changing the status to Cancelled will not email the customer. Contact them by email or phone if needed.', 'vk-booking-manager' ) . '</p></div>';
+		}
 
 		$is_anonymized = Booking_Anonymizer::is_anonymized( $post->ID );
 		// issue #870: 個人情報を匿名化済みの予約は、上部に注記を出し、個人情報の欄を表示のみにする。
@@ -681,18 +778,19 @@ class Booking_Admin {
 
 		$resources        = $this->get_resources();
 		$services         = $this->get_service_menus();
+		$price_hidden     = Booking_Price::is_booking_price_hidden( $post->ID );
 		$base_price_label = '—';
-		if ( $has_base_price_snapshot || $service_id > 0 ) {
+		if ( ! $price_hidden && ( $has_base_price_snapshot || $service_id > 0 ) ) {
 			$base_price_label = VKBM_Helper::format_currency( (int) $service_base_price );
 		}
 		$tax_label        = VKBM_Helper::get_tax_included_label();
 		$base_total_label = '—';
-		if ( $has_base_price_snapshot || $service_id > 0 ) {
+		if ( ! $price_hidden && ( $has_base_price_snapshot || $service_id > 0 ) ) {
 			$base_total_label = VKBM_Helper::format_currency( (int) $base_total_price );
 		}
 		$effective_billed_total_price = $has_billed_total_price ? max( 0, (int) $billed_total_price ) : max( 0, (int) $base_total_price );
 		$effective_billed_total_label = '—';
-		if ( $has_base_price_snapshot || $service_id > 0 ) {
+		if ( ! $price_hidden && ( $has_base_price_snapshot || $service_id > 0 ) ) {
 			$effective_billed_total_label = VKBM_Helper::format_currency( (int) $effective_billed_total_price );
 		}
 		?>
@@ -1045,11 +1143,11 @@ class Booking_Admin {
 						<td>
 							<span class="vkbm-booking-meta__value">
 								<?php
-								echo esc_html( VKBM_Helper::format_currency( (int) $nomination_fee ) );
+								echo esc_html( $price_hidden ? '—' : VKBM_Helper::format_currency( (int) $nomination_fee ) );
 								?>
 							</span>
 							<?php
-							if ( '' !== $tax_label ) {
+							if ( ! $price_hidden && '' !== $tax_label ) {
 								echo ' ' . esc_html( $tax_label );
 							}
 							?>
@@ -1077,7 +1175,7 @@ class Booking_Admin {
 							</p>
 						</td>
 					</tr>
-					<?php if ( empty( $guest_tiers ) || Booking_Price::is_per_booking( $booking_price_unit ) ) : ?>
+					<?php if ( $price_hidden || empty( $guest_tiers ) || Booking_Price::is_per_booking( $booking_price_unit ) ) : ?>
 						<?php // 料金区分メニューでは区分ごとの小計が別途表示され、この「サービス基本料金」行は常に0円で冗長になるため非表示にする（区分なしの単一料金メニューのときのみ出力する / #338）。1ツアーあたりは区分が追加料金の単価でツアー料金は基本料金のため、区分があっても出力する（#1003）。 ?>
 						<tr>
 							<th scope="row"><?php esc_html_e( 'Service basic fee', 'vk-booking-manager' ); ?></th>
@@ -1085,7 +1183,7 @@ class Booking_Admin {
 								<?php // 1ツアーあたりの予約は、基本料金が人数を掛けない金額だと分かるよう単位を添え、金額と単位を折り返さない塊にする。 ?>
 								<span class="vkbm-booking-meta__value">
 									<?php
-									if ( Booking_Price::is_per_booking( $booking_price_unit ) && ( $has_base_price_snapshot || $service_id > 0 ) ) {
+									if ( ! $price_hidden && Booking_Price::is_per_booking( $booking_price_unit ) && ( $has_base_price_snapshot || $service_id > 0 ) ) {
 										echo wp_kses_post( Booking_Price_Display::format_price_with_unit_html( (int) $service_base_price ) );
 									} else {
 										echo esc_html( $base_price_label );
@@ -1093,7 +1191,7 @@ class Booking_Admin {
 									?>
 								</span>
 								<?php
-								if ( '' !== $tax_label ) {
+								if ( ! $price_hidden && '' !== $tax_label ) {
 									echo ' ' . esc_html( $tax_label );
 								}
 								?>
@@ -1110,12 +1208,12 @@ class Booking_Admin {
 							<td>
 								<ul class="vkbm-booking-extra-guests">
 									<?php foreach ( $extra_guests['tiers'] as $extra_tier ) : ?>
-										<li><?php echo esc_html( Booking_Price_Display::format_extra_guest_tier_text( $extra_tier ) ); ?></li>
+										<li><?php echo esc_html( $price_hidden ? (string) $extra_tier['label'] . ' × ' . vkbm_format_guests_count( (int) $extra_tier['count'] ) : Booking_Price_Display::format_extra_guest_tier_text( $extra_tier ) ); ?></li>
 									<?php endforeach; ?>
 								</ul>
-								<span class="vkbm-booking-meta__value"><?php echo esc_html( VKBM_Helper::format_currency( Price_Tiers::total_price( $extra_guests['tiers'] ) ) ); ?></span>
+								<span class="vkbm-booking-meta__value"><?php echo esc_html( $price_hidden ? '—' : VKBM_Helper::format_currency( Price_Tiers::total_price( $extra_guests['tiers'] ) ) ); ?></span>
 								<?php
-								if ( '' !== $tax_label ) {
+								if ( ! $price_hidden && '' !== $tax_label ) {
 									echo ' ' . esc_html( $tax_label );
 								}
 								?>
@@ -1135,8 +1233,11 @@ class Booking_Admin {
 						<th scope="row"><?php esc_html_e( 'Total basic fee', 'vk-booking-manager' ); ?></th>
 						<td>
 							<span class="vkbm-booking-meta__value"><?php echo esc_html( $base_total_label ); ?></span>
+							<?php if ( $price_hidden ) : ?>
+								<p class="description"><?php esc_html_e( 'Prices are not shown to customers for this menu.', 'vk-booking-manager' ); ?></p>
+							<?php endif; ?>
 							<?php
-							if ( '' !== $tax_label ) {
+							if ( ! $price_hidden && '' !== $tax_label ) {
 								echo ' ' . esc_html( $tax_label );
 							}
 							?>
@@ -1166,13 +1267,14 @@ class Booking_Admin {
 								min="0"
 								step="1"
 								value="<?php echo esc_attr( '' === $billed_total_price ? '' : (string) max( 0, (int) $billed_total_price ) ); ?>"
-								placeholder="<?php echo esc_attr( (string) max( 0, (int) $base_total_price ) ); ?>"
+								placeholder="<?php echo esc_attr( $price_hidden ? '' : (string) max( 0, (int) $base_total_price ) ); ?>"
 							/>
 							<?php
 							if ( '' !== $tax_label ) {
 								echo ' ' . esc_html( $tax_label );
 							}
 							?>
+							<?php if ( ! $price_hidden ) : ?>
 							<p class="description">
 								<?php
 								if ( $show_nomination_fee_row ) {
@@ -1186,6 +1288,8 @@ class Booking_Admin {
 								}
 								?>
 							</p>
+							<?php endif; ?>
+							<?php if ( ! $price_hidden ) : ?>
 							<p class="description">
 								<?php
 								printf(
@@ -1195,6 +1299,7 @@ class Booking_Admin {
 								);
 								?>
 							</p>
+							<?php endif; ?>
 						</td>
 					</tr>
 					<?php if ( $show_attendee_name ) : ?>
@@ -1860,8 +1965,12 @@ class Booking_Admin {
 				}
 
 				$has_billed_total = metadata_exists( 'post', $post_id, self::META_BILLED_TOTAL_PRICE );
-				$amount           = $has_billed_total ? (int) get_post_meta( $post_id, self::META_BILLED_TOTAL_PRICE, true ) : $base_total;
-				$amount           = max( 0, (int) $amount );
+				if ( ! $has_billed_total && Booking_Price::is_booking_price_hidden( $post_id ) ) {
+					echo '—';
+					break;
+				}
+				$amount = $has_billed_total ? (int) get_post_meta( $post_id, self::META_BILLED_TOTAL_PRICE, true ) : $base_total;
+				$amount = max( 0, (int) $amount );
 
 				echo esc_html( VKBM_Helper::format_currency( (int) $amount ) );
 				break;

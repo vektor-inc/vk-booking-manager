@@ -203,8 +203,9 @@ class My_Bookings_Controller {
 				continue;
 			}
 
-			$menu_id     = (int) get_post_meta( $booking_id, self::META_SERVICE_ID, true );
-			$resource_id = (int) get_post_meta( $booking_id, self::META_RESOURCE_ID, true );
+			$menu_id      = (int) get_post_meta( $booking_id, self::META_SERVICE_ID, true );
+			$price_hidden = Booking_Price::is_booking_price_hidden( $booking_id );
+			$resource_id  = (int) get_post_meta( $booking_id, self::META_RESOURCE_ID, true );
 
 			$menu_name     = $menu_id > 0 ? Service_Menu_Texts::get_title( $menu_id ) : '';
 			$resource_name = $resource_id > 0 ? vkbm_get_resource_display_name( $resource_id, true ) : vkbm_get_no_nomination_label();
@@ -285,15 +286,16 @@ class My_Bookings_Controller {
 				'resource_name'           => $resource_name,
 				'attendee_name'           => 'disabled' !== \VKBookingManager\Common\Attendee_Name::get_mode( $settings ) ? \VKBookingManager\Common\Attendee_Name::sanitize( get_post_meta( $booking_id, \VKBookingManager\Common\Attendee_Name::META_KEY, true ) ) : '',
 				'attendee_name_label'     => \VKBookingManager\Common\Attendee_Name::get_label( $settings ),
-				'base_price'              => $base_price,
+				'base_price'              => $price_hidden ? 0 : $base_price,
+				'price_hidden'            => $price_hidden,
 				'guests'                  => $guests,
-				'guest_tiers'             => $guest_tiers,
+				'guest_tiers'             => $price_hidden ? array() : $guest_tiers,
 				// 予約時点の料金の単位。1ツアーあたりの予約は、区分ごとの人数を人数の行の構成として出す（#1003）。
 				'price_unit'              => $price_unit,
 				// 1ツアーあたりで規定人数を超えた分の追加料金の内訳（超過した人がいない予約は空配列。#1003）。画面はツアー料金（base_price）と分けて出す。
-				'extra_guests'            => Booking_Price::normalize_extra_guests( get_post_meta( $booking_id, Booking_Price::META_BOOKING_EXTRA_GUESTS, true ) ),
-				'nomination_fee'          => $nomination_fee,
-				'total_price'             => max( 0, $base_total ),
+				'extra_guests'            => $price_hidden ? array() : Booking_Price::normalize_extra_guests( get_post_meta( $booking_id, Booking_Price::META_BOOKING_EXTRA_GUESTS, true ) ),
+				'nomination_fee'          => $price_hidden ? 0 : $nomination_fee,
+				'total_price'             => $price_hidden ? 0 : max( 0, $base_total ),
 				'status'                  => $status,
 				'start_ts'                => $start_timestamp,
 			);

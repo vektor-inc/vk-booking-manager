@@ -289,6 +289,19 @@
 	gap: 6px;
 }
 
+.vkbm-notification-card__details .vkbm-alert ul {
+	margin: 0;
+	padding: 0;
+}
+
+.vkbm-notification-card__details .vkbm-alert li {
+	margin: 0;
+
+	+ li {
+		margin-top: 0.5rem;
+	}
+}
+
 .vkbm-notification-card__time {
 	font-size: var(--vkbm--admin--font-size--md);
 	color: var(--vkbm--admin--color--text);

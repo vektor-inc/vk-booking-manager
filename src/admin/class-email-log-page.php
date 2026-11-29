@@ -195,6 +195,7 @@ class Email_Log_Page {
 		?>
 		<div class="wrap">
 			<h1><?php echo esc_html__( 'Email Log', 'vk-booking-manager' ); ?></h1>
+			<p><a href="<?php echo esc_url( admin_url( 'admin.php?page=vkbm-guest-requests' ) ); ?>"><?php echo esc_html__( 'View incomplete requests', 'vk-booking-manager' ); ?></a></p>
 
 			<?php // #510: このログが何を示す/示さないかを常に案内する（見出し直下）。 ?>
 			<p class="description">

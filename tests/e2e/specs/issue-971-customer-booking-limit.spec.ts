@@ -282,6 +282,10 @@ test.describe( 'Issue #971: customer booking limit', () => {
 			page.locator( '.vkbm-confirm__summary' ).first()
 		).toBeVisible( { timeout: 15000 } );
 		await checkConfirmConsents( page );
+		// 名簿の取得中は確定ボタンが無効なので、同意欄に続いて取得完了も待つ。
+		await expect(
+			page.locator( '.vkbm-confirm__attendee-status' )
+		).toBeEmpty( { timeout: 15000 } );
 
 		// @step 確認画面を開いたまま、別の画面で 3 件目の予約が入った状態にする
 		seedUpcomingBookings( 1 );

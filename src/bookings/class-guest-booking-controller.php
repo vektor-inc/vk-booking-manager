@@ -620,6 +620,39 @@ class Guest_Booking_Controller {
 			return $limit_error;
 		}
 
+		// リンク不要では同じ予約作成処理に直行し、確認待ちの記録を作らない。
+		if ( ! Settings_Repository::is_guest_email_verification_required( $settings ) ) {
+			$booking_request = new WP_REST_Request( 'POST', '/' . self::REST_NAMESPACE . '/guest-bookings' );
+			foreach ( array( 'memo', 'agree_terms', 'agree_cancellation_policy', 'agree_terms_of_service', 'attendee_name', 'customer_address_full', Booking_Custom_Fields::REQUEST_PARAM ) as $key ) {
+				if ( array_key_exists( $key, $form ) ) {
+					$booking_request->set_param( $key, $form[ $key ] );
+				}
+			}
+			$result = $this->confirmation_controller->create_booking_from_draft(
+				$draft,
+				$token,
+				0,
+				false,
+				$booking_request,
+				array(
+					'name'       => $name,
+					'email'      => $email,
+					'phone'      => $phone,
+					'unverified' => true,
+				)
+			);
+			if ( is_wp_error( $result ) ) {
+				$this->release_send_slot( $token, $email, $reservation );
+				return $result;
+			}
+			return new WP_REST_Response(
+				array(
+					'status' => 'tentative_created',
+					'email'  => $email,
+				)
+			);
+		}
+
 		// 確認待ちデータを一時保存に置く。保存するのはトークンの SHA-256 だけ。生のトークンはメールの URL にだけ入れる。
 		$raw_token  = wp_generate_password( 32, false, false );
 		$token_hash = self::hash_token( $raw_token );
@@ -644,9 +677,15 @@ class Guest_Booking_Controller {
 		$previous_hash  = get_transient( $slot_index_key );
 		if ( is_string( $previous_hash ) && '' !== $previous_hash ) {
 			delete_transient( self::PENDING_PREFIX . $previous_hash );
+			$previous_id = Guest_Request_Record::find( $previous_hash );
+			if ( $previous_id ) {
+				Guest_Request_Record::delete( $previous_id );
+			}
 		}
 		set_transient( self::PENDING_PREFIX . $token_hash, $pending, $ttl );
 		set_transient( $slot_index_key, $token_hash, $ttl );
+		// 送信中にリンクが処理されても状態が復活しないよう、先に記録を作る。
+		$request_id = Guest_Request_Record::prepare( $token_hash, $pending, hash( 'sha256', $email . '|' . $this->build_slot_key( $draft ) ) );
 
 		$status_mode = sanitize_key( (string) ( $settings['provider_booking_status_mode'] ?? 'pending' ) );
 		$sent        = $this->notification_service->send_guest_verification(
@@ -661,6 +700,9 @@ class Guest_Booking_Controller {
 			)
 		);
 		if ( ! $sent ) {
+			if ( $request_id ) {
+				Guest_Request_Record::delete( $request_id );
+			}
 			// 送れなかったときは確認待ちデータを残さない（届かないリンクのデータを置いておかない）。
 			delete_transient( self::PENDING_PREFIX . $token_hash );
 			delete_transient( $slot_index_key );
@@ -673,6 +715,7 @@ class Guest_Booking_Controller {
 				array( 'status' => 500 )
 			);
 		}
+		Guest_Request_Record::mark_sent( $token_hash );
 
 		return new WP_REST_Response(
 			array(
@@ -772,6 +815,7 @@ class Guest_Booking_Controller {
 			}
 
 			$record = $this->create_booking_from_pending( $pending );
+			Guest_Request_Record::complete( $token_hash, $record );
 
 			// 一時的な失敗は、確認待ちデータを残し結果も保存しない（リンクを開き直せば、予約の作成をやり直せる）。
 			if ( self::OUTCOME_RETRY === $record['outcome'] ) {

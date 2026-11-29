@@ -6,6 +6,7 @@ import {
 	wpEvalPhp,
 	getServiceMenuId,
 	getStaffId,
+	loginAsAdmin,
 } from '../utils/helpers';
 import { checkConfirmConsents } from '../utils/consent-helpers';
 
@@ -993,6 +994,82 @@ test.describe( 'Issue #961: guest booking form on the reservation screen', () =>
 		await expect(
 			unavailable.locator( '.vkbm-confirm__complete-title' )
 		).toHaveText( '現在、会員登録なしのご予約は受け付けていません' );
+	} );
+
+	// @title リンク不要のゲスト申し込みは送信時点で仮予約になる
+	test( 'guest booking without verification shows the tentative completion', async ( {
+		page,
+	} ) => {
+		// @step リンク不要と仮予約を設定し、ゲストとして予約画面を開く
+		updateSettings( {
+			booking_customer_mode: 'guest',
+			provider_booking_status_mode: 'pending',
+			guest_email_verification_required: false,
+		} );
+		try {
+			await gotoConfirmScreen( page );
+			await checkConfirmConsents( page );
+			const email = newGuestEmail();
+			await fillGuestContact( page, '山田 花子', email, '090-1234-5678' );
+			// @check 送信前に仮予約の受付とメールアドレスの確認が案内される
+			await expect(
+				page.locator( '.vkbm-confirm__guest-fields' )
+			).toContainText( 'キャンセル用のリンク' );
+			await expect( page.locator( '.vkbm-confirm__button' ) ).toHaveText(
+				'この内容で予約する'
+			);
+			await page.locator( '.vkbm-confirm__button' ).click();
+			// @check 確認リンクの案内を経ず、仮予約の完了と送信先が表示される
+			const complete = page.locator( '.vkbm-confirm__complete' );
+			await expect( complete ).toBeVisible( { timeout: 15000 } );
+			await expect( complete ).toContainText( '仮予約を受け付けました' );
+			await expect(
+				page.locator( '.vkbm-confirm__guest-complete-help' )
+			).toContainText( email );
+			await expect(
+				page.locator( '.vkbm-confirm__guest-sent' )
+			).toHaveCount( 0 );
+			// @step 作成した仮予約に警告を付け、管理画面のお知らせ欄を開く
+			const bookingId = Number(
+				wpEvalPhp(
+					`echo (int) get_posts( array( "post_type" => "vkbm_booking", "post_status" => "any", "fields" => "ids", "numberposts" => 1, "meta_key" => "_vkbm_booking_customer_email", "meta_value" => "${ email }" ) )[0];`
+				)
+			);
+			expect( bookingId ).toBeGreaterThan( 0 );
+			await loginAsAdmin( page );
+			await page.goto( '/wp-admin/admin.php?page=vkbm-shift-dashboard' );
+			const normalCard = page
+				.locator( '.vkbm-notification-panel__item' )
+				.filter( {
+					has: page.locator( `a[href*="post=${ bookingId }"]` ),
+				} );
+			await expect(
+				normalCard.first().locator( '.js-vkbm-notification-confirm' )
+			).toBeVisible();
+			await expect(
+				normalCard.first().locator( '.vkbm-alert__warning' )
+			).toHaveCount( 0 );
+			wpEvalPhp(
+				`update_post_meta( ${ bookingId }, "_vkbm_guest_review_warnings", array( "customer_flag" ) );`
+			);
+			await loginAsAdmin( page );
+			await page.goto( '/wp-admin/admin.php?page=vkbm-shift-dashboard' );
+			// @check 警告付きカードは詳細だけで、即時確定ボタンが無い
+			const card = page
+				.locator( '.vkbm-notification-panel__item' )
+				.filter( {
+					has: page.locator( `a[href*="post=${ bookingId }"]` ),
+				} );
+			await expect( card.first() ).toContainText( '要確認' );
+			await expect(
+				card.first().getByRole( 'link', { name: '詳細' } )
+			).toBeVisible();
+			await expect(
+				card.first().locator( '.js-vkbm-notification-confirm' )
+			).toHaveCount( 0 );
+		} finally {
+			updateSettings( { guest_email_verification_required: true } );
+		}
 	} );
 
 	// @title 確認リンクを開いた結果は、受付方法が「会員のみ」でも今までの予約画面を壊さない

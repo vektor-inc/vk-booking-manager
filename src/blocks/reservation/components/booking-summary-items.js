@@ -181,7 +181,7 @@ export const BookingSummaryItems = ( {
 					</dd>
 				</dl>
 			) }
-			{ tourFeeRow && (
+			{ ! booking?.price_hidden && tourFeeRow && (
 				<dl className="vkbm-confirm__summary-item">
 					<dt className="vkbm-confirm__summary-item-title">
 						<PricingRowLabel
@@ -194,33 +194,39 @@ export const BookingSummaryItems = ( {
 					</dd>
 				</dl>
 			) }
-			{ extraGuestRows.map( ( extraRow, index ) => (
-				<dl
-					key={ `extra-guest-${ index }` }
-					className="vkbm-confirm__summary-item"
-				>
+			{ ! booking?.price_hidden &&
+				extraGuestRows.map( ( extraRow, index ) => (
+					<dl
+						key={ `extra-guest-${ index }` }
+						className="vkbm-confirm__summary-item"
+					>
+						<dt className="vkbm-confirm__summary-item-title">
+							<PricingRowLabel
+								label={ extraRow.label }
+								labelParts={ extraRow.labelParts }
+							/>
+						</dt>
+						<dd className="vkbm-confirm__summary-item-value">
+							{ formatCurrency(
+								extraRow.amount,
+								currencySymbol
+							) }
+						</dd>
+					</dl>
+				) ) }
+			{ ! booking?.price_hidden && (
+				<dl className="vkbm-confirm__summary-item">
 					<dt className="vkbm-confirm__summary-item-title">
-						<PricingRowLabel
-							label={ extraRow.label }
-							labelParts={ extraRow.labelParts }
-						/>
+						{ __( 'Total basic fee', 'vk-booking-manager' ) }
 					</dt>
-					<dd className="vkbm-confirm__summary-item-value">
-						{ formatCurrency( extraRow.amount, currencySymbol ) }
+					<dd className="vkbm-confirm__summary-item-value vkbm-confirm__summary-item-value--price">
+						{ formatCurrency(
+							booking?.total_price || 0,
+							currencySymbol
+						) }
 					</dd>
 				</dl>
-			) ) }
-			<dl className="vkbm-confirm__summary-item">
-				<dt className="vkbm-confirm__summary-item-title">
-					{ __( 'Total basic fee', 'vk-booking-manager' ) }
-				</dt>
-				<dd className="vkbm-confirm__summary-item-value vkbm-confirm__summary-item-value--price">
-					{ formatCurrency(
-						booking?.total_price || 0,
-						currencySymbol
-					) }
-				</dd>
-			</dl>
+			) }
 			{ typeof booking?.other_conditions === 'string' &&
 				booking.other_conditions.trim() !== '' && (
 					<dl className="vkbm-confirm__summary-item vkbm-confirm__summary-item--other-conditions">

@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace VKBookingManager\Tests\Bookings;
 
 use VKBookingManager\Bookings\Booking_Admin;
+use VKBookingManager\Bookings\Booking_Overlap;
 use VKBookingManager\Bookings\Booking_Source;
 use VKBookingManager\Bookings\Guest_Booking_Admin;
 use VKBookingManager\PostTypes\Booking_Post_Type;
@@ -315,6 +316,48 @@ class Guest_Booking_Admin_Test extends WP_UnitTestCase {
 				$this->assertStringNotContainsString( $needle, $html, $case['test_condition_name'] . ' / 含まない: ' . $needle );
 			}
 		}
+	}
+
+	/**
+	 * 状態メタのない古い重複予約も、編集画面の警告に番号リンクを表示すること。
+	 */
+	public function test_overlap_warning_links_booking_without_status_meta(): void {
+		$email = 'legacy-overlap@example.com';
+		$base_meta = array(
+			'_vkbm_booking_customer_email' => $email,
+			Booking_Overlap::META_START => '2026-12-01 10:00:00',
+			Booking_Overlap::META_END   => '2026-12-01 11:00:00',
+		);
+		$current_id = $this->create_booking( true, 0, $base_meta );
+		update_post_meta( $current_id, Booking_Overlap::META_STATUS, 'pending' );
+		update_post_meta( $current_id, '_vkbm_guest_review_warnings', array( 'overlap' ) );
+
+		// 状態を記録していない旧予約を、重なる時間で作る。
+		$legacy_id = $this->create_booking( true, 0, $base_meta );
+		$this->assertFalse( metadata_exists( 'post', $legacy_id, Booking_Overlap::META_STATUS ) );
+
+		ob_start();
+		( new Booking_Admin() )->render_meta_box( get_post( $current_id ) );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'href="' . esc_url( get_edit_post_link( $legacy_id ) ) . '">' . $legacy_id . '</a>', $html );
+	}
+
+	/**
+	 * 宿泊の重複警告には、時間ではなく宿泊日が重なる文言を使う。
+	 */
+	public function test_lodging_overlap_warning_uses_stay_label(): void {
+		$booking_id = $this->create_booking( true );
+		update_post_meta( $booking_id, '_vkbm_booking_status', 'pending' );
+		update_post_meta( $booking_id, '_vkbm_booking_nights', 1 );
+		update_post_meta( $booking_id, '_vkbm_guest_review_warnings', array( 'overlap' ) );
+
+		ob_start();
+		( new Booking_Admin() )->render_meta_box( get_post( $booking_id ) );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( esc_html__( 'Another stay overlaps for this email address.', 'vk-booking-manager' ), $html );
+		$this->assertStringNotContainsString( esc_html__( 'Another reservation overlaps for this email address.', 'vk-booking-manager' ), $html );
 	}
 
 	/**

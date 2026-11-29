@@ -4,7 +4,7 @@ Tags: booking, reservations, appointment, salon, beauty
 Requires at least: 6.8
 Tested up to: 7.1
 Requires PHP: 8.3
-Stable tag: 3.19.0
+Stable tag: 3.20.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,12 @@ Do not add `wp/v2` to the exclusion list: it also opens the list of user names t
 5. Provider settings - Configure business hours, notifications, and policies
 
 == Changelog ==
+
+= 3.20.0 =
+* [ 機能追加 ][ ゲスト予約 ] メール確認リンクなしで申し込み時に仮予約を受け付け、要確認の予約を管理画面で確認できるよう対応
+* [ 機能追加 ][ ゲスト予約 ] 確認メールを送った未完了の申し込みを30日間保存し、管理画面の「BM 予約」→「未完了の申し込み」から確認・削除できるよう対応
+* [ 機能追加 ][ サービスメニュー ] 料金を表示しないメニューを設定し、予約画面や通知メールの料金表示を省略できるよう対応
+* [ 不具合修正 ][ 予約ブロック / BM 設定 ] サイトの言語が日本語で通貨記号が未入力のとき、英語の予約ページ・通知メール・メニュー一覧・管理画面の入力見本にドル記号が表示される不具合を修正
 
 = 3.19.0 =
 * [ 機能追加 ][ 予約ブロック ] リソースの呼び方と名前を言語ごとに登録し、英語などのページに合わせて表示できるよう対応

@@ -1,0 +1,81 @@
+/* ==========================================================================
+   未完了の申し込み一覧
+   ========================================================================== */
+
+/* 絞り込み
+   ========================================================================== */
+.vkbm-guest-requests__filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: 12px 20px;
+	margin-top: 16px;
+
+	label {
+		display: flex;
+		flex-direction: column;
+		gap: 4px;
+		min-width: 0;
+		max-width: 100%;
+		white-space: nowrap;
+	}
+
+	input,
+	select {
+		box-sizing: border-box;
+		height: 40px;
+		margin: 0;
+	}
+
+	select {
+		min-width: 140px;
+		max-width: 100%;
+	}
+
+	.button {
+		min-height: 40px;
+		margin: 0;
+	}
+}
+
+/* 一覧と詳細
+   ========================================================================== */
+.vkbm-guest-requests__table-wrap {
+	max-width: 100%;
+	overflow-x: auto;
+
+	/* Chromium で表の幅が管理画面全体の横スクロール幅に反映されるのを防ぐ。 */
+	contain: paint;
+}
+
+.vkbm-guest-requests__table {
+	min-width: 900px;
+	line-break: strict;
+
+	th,
+	td:first-child,
+	td:nth-child(3),
+	summary {
+		white-space: nowrap;
+	}
+
+	td:last-child {
+		min-width: 180px;
+	}
+
+	td:nth-child(4) {
+		min-width: 220px;
+	}
+
+	.vkbm-guest-requests__datetime {
+		white-space: nowrap;
+	}
+
+	details p {
+		margin: 4px 0;
+	}
+
+	details form {
+		margin-top: 16px;
+	}
+}

@@ -73,4 +73,27 @@ class Provider_Settings_Controller_Booking_Customer_Mode_Test extends WP_UnitTes
 			$this->assertSame( $case['expected'], $data['booking_customer_mode'], $case['test_condition_name'] );
 		}
 	}
+
+	/**
+	 * 予約フォームへ返すメール確認の実効値は即時確定を優先する。
+	 */
+	public function test_get_settings_exposes_guest_email_verification_mode(): void {
+		foreach (
+			array(
+				array( 'pending', false, false ),
+				array( 'pending', true, true ),
+				array( 'confirmed', false, true ),
+			) as $case
+		) {
+			update_option(
+				Settings_Repository::OPTION_KEY,
+				array(
+					'provider_booking_status_mode' => $case[0],
+					Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED => $case[1],
+				)
+			);
+			$data = ( new Provider_Settings_Controller( new Settings_Repository() ) )->get_settings()->get_data();
+			$this->assertSame( $case[2], $data['guest_email_verification_required'] );
+		}
+	}
 }

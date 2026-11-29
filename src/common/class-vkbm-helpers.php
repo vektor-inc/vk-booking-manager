@@ -39,9 +39,7 @@ class VKBM_Helper {
 	}
 
 	/**
-	 * Resolve currency symbol from settings or locale.
-	 *
-	 * 設定値またはロケールから通貨記号を取得します。
+	 * 設定値またはサイトの言語から通貨記号を取得します。
 	 *
 	 * @return string
 	 */
@@ -53,12 +51,44 @@ class VKBM_Helper {
 			return $currency_symbol;
 		}
 
-		$locale = function_exists( 'get_locale' ) ? (string) get_locale() : '';
+		return self::get_default_currency_symbol();
+	}
+
+	/**
+	 * 通貨記号が未設定の場合に、サイトの言語に応じた既定値を返します。
+	 *
+	 * @return string 既定の通貨記号。
+	 */
+	public static function get_default_currency_symbol(): string {
+		// 保存済みのサイト設定、ネットワーク設定、定数の順に解決する。
+		$constant_locale = defined( 'WPLANG' ) ? WPLANG : false;
+		$option_locale   = is_multisite() && wp_installing() ? false : get_option( 'WPLANG', false );
+		$network_locale  = is_multisite() ? get_site_option( 'WPLANG', false ) : false;
+		$locale          = self::resolve_site_locale( $constant_locale, $option_locale, $network_locale, is_multisite() );
 		if ( '' !== $locale && 0 === strpos( $locale, 'ja' ) ) {
 			return '¥';
 		}
 
 		return '$';
+	}
+
+	/**
+	 * サイトの言語を保存済みのサイト設定、ネットワーク設定、定数の順に解決します。
+	 *
+	 * @param mixed $constant_locale WPLANG 定数。未定義なら false。
+	 * @param mixed $option_locale サイトの WPLANG 設定。未保存なら false。
+	 * @param mixed $network_locale ネットワークの WPLANG 設定。未保存なら false。
+	 * @param bool  $multisite マルチサイトかどうか。
+	 * @return string サイトの言語。
+	 */
+	private static function resolve_site_locale( $constant_locale, $option_locale, $network_locale, bool $multisite ): string {
+		if ( false !== $option_locale ) {
+			return (string) $option_locale;
+		}
+		if ( $multisite && false !== $network_locale ) {
+			return (string) $network_locale;
+		}
+		return false !== $constant_locale ? (string) $constant_locale : '';
 	}
 
 	/**

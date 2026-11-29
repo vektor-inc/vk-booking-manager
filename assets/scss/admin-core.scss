@@ -169,6 +169,25 @@ input[type="number"].vkbm-price-input.vkbm-base-price-overridden {
 	cursor: not-allowed;
 }
 
+/* 料金非表示中の保存値を残す入力欄と指名料の操作状態。 */
+input[type="number"].vkbm-price-hidden-readonly,
+input[type="text"].vkbm-price-hidden-readonly {
+	background-color: var(--vkbm--admin--color--border-medium, #e0e4e8);
+	border-color: var(--vkbm--admin--color--text-tertiary, #646970);
+	color: var(--vkbm--admin--color--text-secondary, #50575e);
+	cursor: not-allowed;
+}
+
+label.vkbm-price-hidden-readonly {
+	color: var(--vkbm--admin--color--text-secondary, #50575e);
+	cursor: not-allowed;
+
+	input {
+		accent-color: var(--vkbm--admin--color--text-secondary, #50575e);
+		cursor: not-allowed;
+	}
+}
+
 .vkbm-service-menu-field {
 	margin-bottom: 1em;
 
@@ -376,6 +395,16 @@ input[type="number"].vkbm-price-input.vkbm-base-price-overridden {
 	flex-wrap: wrap;
 	align-items: flex-end;
 	gap: 8px 12px;
+}
+
+/* 基本料金の入力欄・補足文と、料金非表示チェックを別のまとまりとして見せる。 */
+// WordPress 管理画面の #poststuff .inside p より優先し、チェックを入力欄に接近させない。
+#vkbm-base-price-field p.vkbm-hide-price-control {
+	margin: 18px 0 0;
+}
+
+.vkbm-hide-price-guidance {
+	margin-top: 4px;
 }
 
 .vkbm-night-rate-field {

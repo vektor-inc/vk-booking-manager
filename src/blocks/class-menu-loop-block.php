@@ -755,8 +755,11 @@ class Menu_Loop_Block {
 
 		$price_markup = '';
 		$price        = get_post_meta( $post->ID, '_vkbm_base_price', true );
+		$price_hidden = Service_Menu_Post_Type::is_price_hidden( $post->ID );
 		$lodging_rows = Lodging_Price_Display::get_menu_price_rows( $post->ID );
-		if ( array() !== $lodging_rows ) {
+		if ( $price_hidden ) {
+			$price_markup = '';
+		} elseif ( array() !== $lodging_rows ) {
 			// 日によって料金が変わる泊のプランは、最安＋「〜」で表記する（料金区分があれば区分ごとに並べる）。
 			$price_markup = sprintf(
 				'<div class="vkbm-menu-loop__text-price">%s</div>',
@@ -1726,7 +1729,9 @@ class Menu_Loop_Block {
 		// と同じ判定を使う。
 		$price_tiers_raw = get_post_meta( $post->ID, '_vkbm_price_tiers', true );
 		$lodging_rows    = Lodging_Price_Display::get_menu_price_rows( $post->ID );
-		if ( array() !== $lodging_rows ) {
+		if ( Service_Menu_Post_Type::is_price_hidden( $post->ID ) ) {
+			$price_markup = '';
+		} elseif ( array() !== $lodging_rows ) {
 			// 日によって料金が変わる泊のプランは、最安＋「〜」で表記する（料金区分があれば区分ごとに並べる）。
 			$price_markup = $this->render_lodging_price_card( $post->ID, $lodging_rows );
 		} elseif ( Price_Tiers::is_menu_using_price_tiers( $post->ID ) ) {

@@ -124,6 +124,7 @@ class Uninstaller_Test extends WP_UnitTestCase {
 		$this->assertSame( \VKBookingManager\PostTypes\Resource_Post_Type::POST_TYPE, Uninstaller::POST_TYPES[1] );
 		$this->assertSame( \VKBookingManager\PostTypes\Shift_Post_Type::POST_TYPE, Uninstaller::POST_TYPES[2] );
 		$this->assertSame( \VKBookingManager\PostTypes\Service_Menu_Post_Type::POST_TYPE, Uninstaller::POST_TYPES[3] );
+		$this->assertSame( \VKBookingManager\Bookings\Guest_Request_Record::POST_TYPE, Uninstaller::POST_TYPES[4] );
 		$this->assertContains( \VKBookingManager\PostTypes\Service_Menu_Post_Type::TAXONOMY, Uninstaller::TAXONOMIES );
 		$this->assertContains( \VKBookingManager\PostTypes\Service_Menu_Post_Type::TAXONOMY_GROUP, Uninstaller::TAXONOMIES );
 		$this->assertContains( \VKBookingManager\Resources\Resource_Tag_Taxonomy::TAXONOMY, Uninstaller::TAXONOMIES );

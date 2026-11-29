@@ -86,7 +86,7 @@ class Provider_Settings_Controller {
 	 * @return WP_REST_Response
 	 */
 	public function get_settings(): WP_REST_Response {
-		$settings = $this->settings_repository->get_settings();
+		$settings                = $this->settings_repository->get_settings();
 		$resource_label_singular = vkbm_get_resource_label_singular();
 		$resource_label_plural   = vkbm_get_resource_label_plural();
 
@@ -191,6 +191,7 @@ class Provider_Settings_Controller {
 			'payment_method'                     => $payment_method,
 			// 仮予約の完了画面の案内文（実効値。設定が空なら標準文に解決済み）。
 			'booking_complete_message_pending'   => Multilingual_Labels::resolve_text( 'provider_booking_complete_message_pending', (string) ( $settings['provider_booking_complete_message_pending'] ?? '' ), $this->settings_repository->get_default_booking_complete_message_pending() ),
+			'guest_email_verification_required'  => Settings_Repository::is_guest_email_verification_required( $settings ),
 			'no_nomination_label'                => $no_nomination_label,
 			'nomination_fee_label'               => $nomination_fee_label,
 			'closed_day_label'                   => $closed_day_label,

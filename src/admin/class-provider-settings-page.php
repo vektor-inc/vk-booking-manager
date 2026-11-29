@@ -25,6 +25,7 @@ use VKBookingManager\Common\Nomination_Min_Guests_Message;
 use VKBookingManager\Common\Lodging_Rate;
 use VKBookingManager\Common\Mail_From;
 use VKBookingManager\Common\Weekday_Rule;
+use VKBookingManager\Common\VKBM_Helper;
 use VKBookingManager\Multilingual\Multilingual_Labels;
 use VKBookingManager\Multilingual\Multilingual_Settings_Panel;
 use VKBookingManager\PostTypes\Service_Menu_Post_Type;
@@ -982,6 +983,7 @@ class Provider_Settings_Page {
 		$slot_step_minutes                 = isset( $settings['provider_slot_step_minutes'] ) ? (int) $settings['provider_slot_step_minutes'] : 15;
 		$service_menu_buffer_after_minutes = isset( $settings['provider_service_menu_buffer_after_minutes'] ) ? (int) $settings['provider_service_menu_buffer_after_minutes'] : 0;
 		$booking_status_mode               = isset( $settings['provider_booking_status_mode'] ) ? (string) $settings['provider_booking_status_mode'] : Settings_Repository::BOOKING_STATUS_MODE_PENDING;
+		$guest_email_verification_required = ! empty( $settings[ Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED ] );
 		$booking_customer_mode             = Settings_Repository::normalize_booking_customer_mode( $settings['booking_customer_mode'] ?? null );
 		$booking_attendee_name_mode        = isset( $settings['booking_attendee_name_mode'] ) ? (string) $settings['booking_attendee_name_mode'] : 'disabled';
 		$booking_attendee_name_label       = isset( $settings['booking_attendee_name_label'] ) ? (string) $settings['booking_attendee_name_label'] : '';
@@ -1048,7 +1050,7 @@ class Provider_Settings_Page {
 		$design_radius_md                    = self::clamp_design_radius_md_for_display( $settings );
 		$currency_symbol                     = isset( $settings['currency_symbol'] ) ? (string) $settings['currency_symbol'] : '';
 		$tax_label_text                      = isset( $settings['tax_label_text'] ) ? (string) $settings['tax_label_text'] : '';
-		$currency_placeholder                = ( '' !== $locale && 0 === strpos( $locale, 'ja' ) ) ? '¥' : '$';
+		$currency_placeholder                = VKBM_Helper::get_default_currency_symbol();
 		$has_saved_license_key               = '' !== (string) get_option( 'vk-booking-manager-pro-license-key', '' );
 		$is_pro_edition                      = class_exists( 'Free_Version_Deactivator' ) && \Free_Version_Deactivator::is_pro_edition( VKBM_PLUGIN_FILE );
 		$show_license_tab                    = $is_pro_edition && current_user_can( 'manage_options' );
@@ -2086,7 +2088,7 @@ class Provider_Settings_Page {
 									<?php esc_html_e( 'Choose whether customers can make reservations without registering as a user.', 'vk-booking-manager' ); ?>
 								</p>
 								<p class="description">
-									<?php esc_html_e( 'A guest reservation is accepted when the customer opens the link in the confirmation email.', 'vk-booking-manager' ); ?>
+									<?php esc_html_e( 'You can choose when guest reservations are accepted under Guest reservation email verification.', 'vk-booking-manager' ); ?>
 									<?php esc_html_e( 'If "Reservation status" is set to "Make a tentative reservation", it is received as a tentative reservation.', 'vk-booking-manager' ); ?>
 								</p>
 								<p class="description">
@@ -2112,7 +2114,7 @@ class Provider_Settings_Page {
 
 							<tr class="vkbm-provider-settings__tab-system">
 								<th scope="row">
-									<label for="vkbm-provider-booking-status-mode"><?php esc_html_e( 'Reservation status', 'vk-booking-manager' ); ?></label>
+									<label for="vkbm-provider-booking-status-mode" id="vkbm-provider-booking-status-label"><?php esc_html_e( 'Reservation status', 'vk-booking-manager' ); ?></label>
 								</th>
 							<td>
 								<select
@@ -2160,6 +2162,30 @@ class Provider_Settings_Page {
 							</td>
 						</tr>
 
+							<tr class="vkbm-provider-settings__tab-system" id="vkbm-guest-email-verification-row" <?php echo Settings_Repository::BOOKING_CUSTOMER_MODE_MEMBER === $booking_customer_mode ? 'hidden' : ''; ?>>
+								<th scope="row"><?php esc_html_e( 'Guest reservation email verification', 'vk-booking-manager' ); ?></th>
+								<td>
+									<div class="vkbm-guest-email-verification-options">
+										<label><input type="radio" name="vkbm_provider_settings[guest_email_verification_required]" value="1" <?php checked( $guest_email_verification_required ); ?> /><span><?php esc_html_e( 'Accept when the confirmation email link is opened', 'vk-booking-manager' ); ?><span class="vkbm-guest-email-verification-recommended"><?php esc_html_e( '(recommended)', 'vk-booking-manager' ); ?></span></span></label>
+										<label><input type="radio" name="vkbm_provider_settings[guest_email_verification_required]" value="0" <?php checked( ! $guest_email_verification_required ); ?> /><span><?php esc_html_e( 'Accept as a tentative reservation when submitted', 'vk-booking-manager' ); ?></span></label>
+									</div>
+									<p class="description"><?php esc_html_e( 'Choose whether customers booking without registration must verify their email address.', 'vk-booking-manager' ); ?></p>
+									<p class="description"><?php esc_html_e( 'Without verification, a reservation can fill a slot even when the email address was entered incorrectly or belongs to someone else.', 'vk-booking-manager' ); ?></p>
+									<p class="description"><?php esc_html_e( 'Reservations with a blocking customer flag or an overlapping booking are accepted with a warning. Check them before confirming and cancel requests you cannot accept.', 'vk-booking-manager' ); ?></p>
+									<p class="description" id="vkbm-guest-email-verification-disabled" <?php echo Settings_Repository::BOOKING_STATUS_MODE_CONFIRMED === $booking_status_mode ? '' : 'hidden'; ?>>
+										<?php
+										echo wp_kses(
+											sprintf(
+												/* translators: %1$s: Link to the reservation status setting. */
+												__( '"%1$s" is set to "Instant confirmation", so these options cannot be selected. To accept on submission, set "%1$s" to "Make a tentative reservation".', 'vk-booking-manager' ),
+												'<a href="#vkbm-provider-booking-status-label">' . esc_html__( 'Reservation status', 'vk-booking-manager' ) . '</a>'
+											),
+											array( 'a' => array( 'href' => array() ) )
+										);
+										?>
+									</p>
+								</td>
+							</tr>
 							<tr class="vkbm-provider-settings__tab-system">
 								<th scope="row">
 									<label for="vkbm-provider-booking-cancel-mode"><?php esc_html_e( 'Reservation cancellation', 'vk-booking-manager' ); ?></label>
@@ -4581,39 +4607,40 @@ class Provider_Settings_Page {
 			$output['provider_max_advance_booking_days']          = absint( $input['provider_max_advance_booking_days'] ?? Settings_Repository::DEFAULT_MAX_ADVANCE_BOOKING_DAYS );
 			$output['provider_service_menu_buffer_after_minutes'] = absint( $input['provider_service_menu_buffer_after_minutes'] ?? 0 );
 			$output['provider_booking_status_mode']               = sanitize_key( (string) ( $input['provider_booking_status_mode'] ?? Settings_Repository::BOOKING_STATUS_MODE_PENDING ) );
-		$output['provider_booking_complete_message_pending']      = Settings_Sanitizer::sanitize_booking_complete_message( $input['provider_booking_complete_message_pending'] ?? '' );
-		$output['provider_booking_cancel_mode']                   = sanitize_key( (string) ( $input['provider_booking_cancel_mode'] ?? 'hours' ) );
-		$output['provider_booking_cancel_deadline_hours']         = absint( $input['provider_booking_cancel_deadline_hours'] ?? 24 );
-		$output['provider_website_url']                           = sanitize_text_field( $input['provider_website_url'] ?? '' );
-		$output['reservation_page_url']                           = $this->restore_reservation_page_url( $input );
-		$output['reservation_page_id']                            = $this->restore_selected_page_id( $input, 'reservation_page_id' );
-		$output['provider_privacy_policy_page_id']                = $this->restore_selected_page_id( $input, 'provider_privacy_policy_page_id' );
-		$output['reservation_show_menu_search']                   = ! empty( $input['reservation_show_menu_search'] );
-		$output['reservation_show_menu_list']                     = ! empty( $input['reservation_show_menu_list'] );
-		$output['reservation_menu_list_image_aspect_ratio']       = Settings_Sanitizer::resolve_reservation_menu_list_image_aspect_ratio( $input );
-		$output['reservation_menu_list_display_mode']             = sanitize_key( (string) ( $input['reservation_menu_list_display_mode'] ?? 'card' ) );
-		$output['reservation_show_provider_logo']                 = ! empty( $input['reservation_show_provider_logo'] );
-		$output['reservation_show_provider_name']                 = ! empty( $input['reservation_show_provider_name'] );
-		$output['reservation_show_footer']                        = ! empty( $input['reservation_show_footer'] );
-		$output['currency_symbol']                                = sanitize_text_field( $input['currency_symbol'] ?? '' );
-		$output['provider_email']                                 = sanitize_text_field( $input['provider_email'] ?? '' );
-		$output['mail_from_email']                                = is_string( $input['mail_from_email'] ?? null ) ? sanitize_text_field( $input['mail_from_email'] ) : '';
-		$output['provider_logo_id']                               = isset( $input['provider_logo_id'] ) ? absint( $input['provider_logo_id'] ) : 0;
-		$output['provider_cancellation_policy']                   = sanitize_textarea_field( $input['provider_cancellation_policy'] ?? '' );
-		$output['provider_terms_of_service']                      = sanitize_textarea_field( $input['provider_terms_of_service'] ?? '' );
-		$output['membership_redirect_wp_login']                   = ! empty( $input['membership_redirect_wp_login'] );
-		$output['email_log_enabled']                              = ! empty( $input['email_log_enabled'] );
-		$output['email_log_retention_days']                       = max( 1, absint( $input['email_log_retention_days'] ?? 1 ) );
-		$output['booking_reminder_hours']                         = $this->sanitize_reminder_hours_input( $input['booking_reminder_hours'] ?? array() );
-		$output['provider_regular_holidays_disabled']             = ! empty( $input['provider_regular_holidays_disabled'] );
-		$output['provider_regular_holidays']                      = $output['provider_regular_holidays_disabled']
+			$output[ Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED ] = '0' !== (string) ( $input[ Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED ] ?? '1' );
+		$output['provider_booking_complete_message_pending']                      = Settings_Sanitizer::sanitize_booking_complete_message( $input['provider_booking_complete_message_pending'] ?? '' );
+		$output['provider_booking_cancel_mode']                                   = sanitize_key( (string) ( $input['provider_booking_cancel_mode'] ?? 'hours' ) );
+		$output['provider_booking_cancel_deadline_hours']                         = absint( $input['provider_booking_cancel_deadline_hours'] ?? 24 );
+		$output['provider_website_url']                     = sanitize_text_field( $input['provider_website_url'] ?? '' );
+		$output['reservation_page_url']                     = $this->restore_reservation_page_url( $input );
+		$output['reservation_page_id']                      = $this->restore_selected_page_id( $input, 'reservation_page_id' );
+		$output['provider_privacy_policy_page_id']          = $this->restore_selected_page_id( $input, 'provider_privacy_policy_page_id' );
+		$output['reservation_show_menu_search']             = ! empty( $input['reservation_show_menu_search'] );
+		$output['reservation_show_menu_list']               = ! empty( $input['reservation_show_menu_list'] );
+		$output['reservation_menu_list_image_aspect_ratio'] = Settings_Sanitizer::resolve_reservation_menu_list_image_aspect_ratio( $input );
+		$output['reservation_menu_list_display_mode']       = sanitize_key( (string) ( $input['reservation_menu_list_display_mode'] ?? 'card' ) );
+		$output['reservation_show_provider_logo']           = ! empty( $input['reservation_show_provider_logo'] );
+		$output['reservation_show_provider_name']           = ! empty( $input['reservation_show_provider_name'] );
+		$output['reservation_show_footer']                  = ! empty( $input['reservation_show_footer'] );
+		$output['currency_symbol']                          = sanitize_text_field( $input['currency_symbol'] ?? '' );
+		$output['provider_email']                           = sanitize_text_field( $input['provider_email'] ?? '' );
+		$output['mail_from_email']                          = is_string( $input['mail_from_email'] ?? null ) ? sanitize_text_field( $input['mail_from_email'] ) : '';
+		$output['provider_logo_id']                         = isset( $input['provider_logo_id'] ) ? absint( $input['provider_logo_id'] ) : 0;
+		$output['provider_cancellation_policy']             = sanitize_textarea_field( $input['provider_cancellation_policy'] ?? '' );
+		$output['provider_terms_of_service']                = sanitize_textarea_field( $input['provider_terms_of_service'] ?? '' );
+		$output['membership_redirect_wp_login']             = ! empty( $input['membership_redirect_wp_login'] );
+		$output['email_log_enabled']                        = ! empty( $input['email_log_enabled'] );
+		$output['email_log_retention_days']                 = max( 1, absint( $input['email_log_retention_days'] ?? 1 ) );
+		$output['booking_reminder_hours']                   = $this->sanitize_reminder_hours_input( $input['booking_reminder_hours'] ?? array() );
+		$output['provider_regular_holidays_disabled']       = ! empty( $input['provider_regular_holidays_disabled'] );
+		$output['provider_regular_holidays']                = $output['provider_regular_holidays_disabled']
 			? array()
 			: $this->sanitize_regular_holidays_input( $input['provider_regular_holidays'] ?? array() );
-		$output['provider_business_hours_basic']                  = $this->sanitize_basic_posted_slots( $input['provider_business_hours_basic'] ?? array() );
-		$output['provider_business_hours_weekly']                 = $this->sanitize_weekly_posted_slots( $input['provider_business_hours_weekly'] ?? array() );
-		$output['menu_loop_reserve_button_label']                 = sanitize_text_field( $input['menu_loop_reserve_button_label'] ?? '' );
-		$output['menu_loop_detail_button_label']                  = sanitize_text_field( $input['menu_loop_detail_button_label'] ?? '' );
-		$output['closed_day_label']                               = sanitize_text_field( $input['closed_day_label'] ?? '' );
+		$output['provider_business_hours_basic']            = $this->sanitize_basic_posted_slots( $input['provider_business_hours_basic'] ?? array() );
+		$output['provider_business_hours_weekly']           = $this->sanitize_weekly_posted_slots( $input['provider_business_hours_weekly'] ?? array() );
+		$output['menu_loop_reserve_button_label']           = sanitize_text_field( $input['menu_loop_reserve_button_label'] ?? '' );
+		$output['menu_loop_detail_button_label']            = sanitize_text_field( $input['menu_loop_detail_button_label'] ?? '' );
+		$output['closed_day_label']                         = sanitize_text_field( $input['closed_day_label'] ?? '' );
 		// 宿泊プランの休前日の曜日・特定日（#737）。欄が送られた保存だけ、直前の入力を復元する（送られなければ保存済みの値の表示に任せる）。
 		if ( array_key_exists( 'lodging_pre_holiday_weekdays', $input ) ) {
 			$output['lodging_pre_holiday_weekdays'] = Lodging_Rate::normalize_weekdays( $input['lodging_pre_holiday_weekdays'] );

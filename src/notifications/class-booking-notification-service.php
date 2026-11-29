@@ -273,6 +273,7 @@ class Booking_Notification_Service {
 		// 無効になった区分のメタが残っていても、全区分0名で基本料金を上書きしない。
 		$guest_tiers        = Price_Tiers::total_count( $resolved_tiers ) > 0 ? $resolved_tiers : array();
 		$nomination_enabled = Staff_Editor::is_nomination_enabled_for_menu( $menu_id );
+		$price_hidden       = Service_Menu_Post_Type::is_price_hidden( $menu_id );
 		$nomination_fee     = $nomination_enabled ? max( 0, isset( $draft['nomination_fee'] ) ? (int) $draft['nomination_fee'] : 0 ) : 0;
 		$lodging            = isset( $draft['lodging'] ) && is_array( $draft['lodging'] ) ? $draft['lodging'] : array();
 		$slot               = isset( $draft['slot'] ) && is_array( $draft['slot'] ) ? $draft['slot'] : array();
@@ -323,7 +324,7 @@ class Booking_Notification_Service {
 		// 料金は、泊の予約では確定時に計算するため出さない。料金区分があれば区分の合計、無ければ基本料金×人数。
 		$price_label           = '';
 		$price_breakdown_lines = array();
-		if ( 0 === $nights ) {
+		if ( 0 === $nights && ! $price_hidden ) {
 			// 料金の単位が「1ツアーあたり」のメニューは人数を掛けない（下書きの計算と同じ Booking_Price で求める）。
 			$price_unit        = Service_Menu_Post_Type::get_price_unit( $menu_id );
 			$base_price        = max( 0, (int) get_post_meta( $menu_id, '_vkbm_base_price', true ) );
@@ -363,9 +364,10 @@ class Booking_Notification_Service {
 			'guests'                  => $guests,
 			// #1126: 複数人予約を受け付けるメニューは、1 名でも人数の行を出す。
 			'multi_guest_enabled'     => $this->is_multi_guest_booking_accepted( $menu_id ),
-			'guest_tiers'             => $guest_tiers,
-			'guest_composition'       => Booking_Price::is_per_booking( Service_Menu_Post_Type::get_price_unit( $menu_id ) ) ? Booking_Price_Display::format_guest_composition( $guests, $guest_tiers ) : '',
+			'guest_tiers'             => $price_hidden ? array() : $guest_tiers,
+			'guest_composition'       => ! $price_hidden && Booking_Price::is_per_booking( Service_Menu_Post_Type::get_price_unit( $menu_id ) ) ? Booking_Price_Display::format_guest_composition( $guests, $guest_tiers ) : '',
 			'price_label'             => $price_label,
+			'price_hidden'            => $price_hidden,
 			'price_breakdown_lines'   => $price_breakdown_lines,
 			'provider_email'          => sanitize_email( (string) ( $settings['provider_email'] ?? '' ) ),
 			'provider_name'           => isset( $settings['provider_name'] ) && '' !== $settings['provider_name'] ? $settings['provider_name'] : wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES ),
@@ -419,6 +421,9 @@ class Booking_Notification_Service {
 	 * @param string $new_status   Updated status.
 	 */
 	public function handle_status_transition( int $booking_id, string $old_status, string $new_status ): void {
+		if ( in_array( $new_status, array( 'confirmed', 'cancelled' ), true ) ) {
+			delete_post_meta( $booking_id, '_vkbm_guest_review_warnings' );
+		}
 		if ( 'confirmed' === $new_status && 'confirmed' !== $old_status ) {
 			$this->dispatch_notification( self::TYPE_CONFIRMED_CUSTOMER, $booking_id, 1 );
 		}
@@ -1200,7 +1205,8 @@ class Booking_Notification_Service {
 	/**
 	 * Build booking data used within notifications.
 	 *
-	 * @param int $booking_id Booking ID.
+	 * @param int  $booking_id Booking ID.
+	 * @param bool $localized  言語別の表示名を使うか。
 	 * @return array<string,mixed>
 	 */
 	private function build_booking_payload( int $booking_id, bool $localized = false ): array {
@@ -1235,7 +1241,8 @@ class Booking_Notification_Service {
 		// 予約人数（複数人予約）。未設定の既存予約は1名として扱う。
 		$guests = $this->get_booking_guests( $booking_id );
 		// 料金区分の人数内訳スナップショット。未設定の既存予約は空配列（従来表示）。
-		$guest_tiers = Price_Tiers::normalize_guest_tiers( get_post_meta( $booking_id, self::META_GUEST_TIERS, true ) );
+		$guest_tiers  = Price_Tiers::normalize_guest_tiers( get_post_meta( $booking_id, self::META_GUEST_TIERS, true ) );
+		$price_hidden = Booking_Price::is_booking_price_hidden( $booking_id );
 
 		$menu_title  = $menu_id > 0 ? Service_Menu_Texts::get_title( $menu_id ) : '';
 		$staff_title = '';
@@ -1315,6 +1322,8 @@ class Booking_Notification_Service {
 
 		return array(
 			'booking_id'                   => $booking_id,
+			'unverified_guest'             => 'guest' === (string) get_post_meta( $booking_id, \VKBookingManager\Bookings\Booking_Source::META_KEY, true ) && ! get_post_meta( $booking_id, \VKBookingManager\Bookings\Booking_Source::META_GUEST_VERIFIED_AT, true ),
+			'guest_review_warnings'        => get_post_meta( $booking_id, '_vkbm_guest_review_warnings', true ),
 			'menu_title'                   => '' !== $menu_title ? $menu_title : __( 'Not set', 'vk-booking-manager' ),
 			'staff_title'                  => '' !== $staff_title ? $staff_title : __( 'TBD', 'vk-booking-manager' ),
 			'estimated_check_in_time'      => Lodging_Booking::get_booking_estimated_check_in_time( $booking_id ),
@@ -1326,9 +1335,10 @@ class Booking_Notification_Service {
 			'guests'                       => $guests,
 			// #1126: 複数人予約を受け付けるメニューは、1 名でも人数の行を出す。
 			'multi_guest_enabled'          => $this->is_multi_guest_booking_accepted( $menu_id ),
-			'guest_tiers'                  => $guest_tiers,
-			'guest_composition'            => Booking_Price::is_per_booking( $price_unit ) ? Booking_Price_Display::format_guest_composition( $guests, $guest_tiers ) : '',
+			'guest_tiers'                  => $price_hidden ? array() : $guest_tiers,
+			'guest_composition'            => ! $price_hidden && Booking_Price::is_per_booking( $price_unit ) ? Booking_Price_Display::format_guest_composition( $guests, $guest_tiers ) : '',
 			'price_label'                  => $price_label,
+			'price_hidden'                 => $price_hidden,
 			'price_breakdown_lines'        => $price_breakdown_lines,
 			'customer_name'                => '' !== $customer_name ? $customer_name : __( 'Customer', 'vk-booking-manager' ),
 			'booking_author_name'          => $booking_author_name,
@@ -1535,12 +1545,12 @@ class Booking_Notification_Service {
 				$payload['duration_label']
 			);
 		}
-		if ( $payload['price_label'] ) {
+		if ( empty( $payload['price_hidden'] ) && $payload['price_label'] ) {
 			/* translators: %s: Price label. */
 			$lines[] = sprintf( __( 'Price: %s', 'vk-booking-manager' ), $payload['price_label'] );
 		}
 		// 1ツアーあたりで規定人数を超えた分の追加料金がある予約は、ツアー料金と追加料金の内訳を料金の下に出す。
-		if ( ! empty( $payload['price_breakdown_lines'] ) && is_array( $payload['price_breakdown_lines'] ) ) {
+		if ( empty( $payload['price_hidden'] ) && ! empty( $payload['price_breakdown_lines'] ) && is_array( $payload['price_breakdown_lines'] ) ) {
 			foreach ( $payload['price_breakdown_lines'] as $breakdown_line ) {
 				$lines[] = (string) $breakdown_line;
 			}
@@ -1566,6 +1576,12 @@ class Booking_Notification_Service {
 		$lines[] = $lead;
 		if ( 'pending' === (string) ( $payload['status'] ?? '' ) ) {
 			$lines[] = __( 'This reservation is a provisional reservation. The administrator will review and confirm it.', 'vk-booking-manager' );
+		}
+		if ( ! empty( $payload['unverified_guest'] ) && 'pending' === (string) ( $payload['status'] ?? '' ) ) {
+			$lines[] = __( 'Your reservation is not yet confirmed. We will send another email when the store confirms it.', 'vk-booking-manager' );
+			$lines[] = ! empty( $payload['guest_cancel_url'] )
+				? __( 'If you do not recognize this email, please cancel from the link under About cancellation below.', 'vk-booking-manager' )
+				: __( 'If you do not recognize this email, please contact the store.', 'vk-booking-manager' );
 		}
 		$lines[]      = __( 'Please check the following information.', 'vk-booking-manager' );
 		$lines[]      = '';
@@ -1625,7 +1641,9 @@ class Booking_Notification_Service {
 		if ( $payload['provider_site'] ) {
 			$lines[] = $payload['provider_site'];
 		}
-		$lines[] = __( 'If you do not recognize this email, please discard it.', 'vk-booking-manager' );
+		if ( empty( $payload['unverified_guest'] ) || 'pending' !== (string) ( $payload['status'] ?? '' ) ) {
+			$lines[] = __( 'If you do not recognize this email, please discard it.', 'vk-booking-manager' );
+		}
 
 		return implode( "\n", $lines );
 	}
@@ -1666,6 +1684,9 @@ class Booking_Notification_Service {
 		$lines   = array_merge( $lines, \VKBookingManager\Common\Booking_Custom_Fields::build_email_lines( is_array( $payload['custom_fields'] ?? null ) ? $payload['custom_fields'] : array() ) );
 		$lines[] = __( 'Note:', 'vk-booking-manager' );
 		$lines[] = $payload['memo'];
+		if ( 'pending' === (string) ( $payload['status'] ?? '' ) && ! empty( $payload['guest_review_warnings'] ) ) {
+			$lines[] = __( 'Needs review: This request requires your attention. Check the details in the admin screen before confirming.', 'vk-booking-manager' );
+		}
 		if ( '' !== $cancellation_policy ) {
 			$lines[] = '';
 			$lines[] = __( '--- Cancellation Policy ---', 'vk-booking-manager' );

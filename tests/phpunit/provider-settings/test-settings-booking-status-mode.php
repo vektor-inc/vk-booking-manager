@@ -162,4 +162,30 @@ class Settings_Booking_Status_Mode_Test extends WP_UnitTestCase {
 			);
 		}
 	}
+	/**
+	 * ゲストのメール確認設定は、既定値と即時確定時の実効値を守る。
+	 */
+	public function test_guest_email_verification_required(): void {
+		$repository = new Settings_Repository();
+		$defaults   = $repository->get_default_settings();
+		$this->assertTrue( $defaults[ Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED ] );
+
+		$test_cases = array(
+			array( 'mode' => 'pending', 'required' => false, 'expected' => false ),
+			array( 'mode' => 'confirmed', 'required' => false, 'expected' => true ),
+			array( 'mode' => 'pending', 'required' => true, 'expected' => true ),
+		);
+		foreach ( $test_cases as $case ) {
+			// 保存時と読み出し時の両方で同じ実効値にそろえる。
+			$input = array(
+				'provider_booking_status_mode' => $case['mode'],
+				Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED => $case['required'],
+			);
+			$sanitized = ( new Settings_Sanitizer() )->sanitize( $input, $defaults );
+			$this->assertSame( $case['expected'], $sanitized[ Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED ] );
+			update_option( Settings_Repository::OPTION_KEY, $input );
+			$this->assertSame( $case['expected'], $repository->get_settings()[ Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED ] );
+		}
+	}
+
 }

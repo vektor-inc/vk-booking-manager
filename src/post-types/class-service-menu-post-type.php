@@ -105,6 +105,8 @@ class Service_Menu_Post_Type {
 	 * 宿泊プランの料金の単位（META_NIGHT_PRICE_UNIT）とは別の保存項目で、流用しない。
 	 */
 	public const META_PRICE_UNIT = '_vkbm_price_unit';
+	/** 時間枠メニューの料金をお客様に表示しない設定のメタキー。 */
+	public const META_HIDE_PRICE = '_vkbm_hide_price';
 
 	/**
 	 * 「1ツアーあたり」のメニューで、規定人数を超えた人数分の追加料金を使うかのメタキー（#1003）。
@@ -526,6 +528,11 @@ class Service_Menu_Post_Type {
 
 		switch ( $column ) {
 			case 'vkbm_price':
+				if ( self::is_price_hidden( $post_id ) ) {
+					echo esc_html__( 'Hidden', 'vk-booking-manager' );
+					$this->render_quick_edit_data_span( $quick_edit_data );
+					break;
+				}
 				// 日によって料金が変わる泊のプランは、公開側のメニューカードと同じ「¥7,000〜 / 1名・1泊」の表記にする。
 				$lodging_price_rows = Lodging_Price_Display::get_menu_price_rows( $post_id );
 				if ( array() !== $lodging_price_rows ) {
@@ -2005,6 +2012,20 @@ class Service_Menu_Post_Type {
 			)
 		);
 
+		register_post_meta(
+			self::POST_TYPE,
+			self::META_HIDE_PRICE,
+			array(
+				'type'          => 'boolean',
+				'single'        => true,
+				'default'       => false,
+				'show_in_rest'  => true,
+				'auth_callback' => static function ( $allowed, $meta_key, $post_id ) {
+					return current_user_can( 'edit_post', $post_id );
+				},
+			)
+		);
+
 		// 時間枠のメニューの料金の単位（#1002）。「1ツアーあたり」のときだけ per_booking を保存する。
 		// 業種プリセットが「アクティビティ・ツアー」のサイト（Pro 版）以外では REST からも書き込めない。
 		register_post_meta(
@@ -2591,6 +2612,16 @@ class Service_Menu_Post_Type {
 	}
 
 	/**
+	 * メニューの料金を予約時に表示しないか判定する。
+	 *
+	 * @param int $menu_id サービスメニューの投稿 ID。
+	 * @return bool 料金を表示しない場合 true。
+	 */
+	public static function is_price_hidden( int $menu_id ): bool {
+		return $menu_id > 0 && ! self::is_night_unit( $menu_id ) && (bool) get_post_meta( $menu_id, self::META_HIDE_PRICE, true );
+	}
+
+	/**
 	 * 泊単位のメニューの料金の単位を返す（#572）。
 	 *
 	 * 宿泊が有効でない、または泊単位でないメニューでは、メタが残っていても常に1名1泊あたりを返す。
@@ -3000,6 +3031,7 @@ class Service_Menu_Post_Type {
 			self::META_EXCLUSIVE_FEE_PER_PERSON,
 			self::META_EXCLUSIVE_FEE_EXEMPT_GUESTS,
 			self::META_PRICE_TIERS,
+			self::META_HIDE_PRICE,
 			self::META_STAFF_IDS,
 			self::META_STAFF_ALL,
 			self::META_GALLERY_IDS,
@@ -3057,6 +3089,20 @@ class Service_Menu_Post_Type {
 	 * Register REST-exposed fields for menu group ordering.
 	 */
 	public function register_rest_fields(): void {
+		// 公開側はメタの生値ではなく、泊単位の例外を含む共通判定を読む。
+		register_rest_field(
+			self::POST_TYPE,
+			'price_hidden',
+			array(
+				'get_callback' => static function ( $object ): bool {
+					return self::is_price_hidden( (int) $object['id'] );
+				},
+				'schema'       => array(
+					'type'    => 'boolean',
+					'context' => array( 'view', 'edit' ),
+				),
+			)
+		);
 		register_rest_field(
 			self::POST_TYPE,
 			'vkbm_menu_group',

@@ -3,7 +3,7 @@
  * Plugin Name: VK Booking Manager
  * Plugin URI:  https://vk-booking-manager.com/
  * Description: This is a booking plugin that supports complex service formats such as beauty, chiropractic, and private lessons. It can be used not only on websites but also as a standalone booking system.
- * Version:     3.19.0
+ * Version:     3.20.0
  * Requires at least: 6.8
  * Requires PHP: 8.3
  * Author:      Vektor,Inc.
@@ -65,6 +65,8 @@ require_once __DIR__ . '/src/bookings/class-reserver-search.php';
 require_once __DIR__ . '/src/bookings/class-booking-anonymizer.php';
 require_once __DIR__ . '/src/bookings/class-booking-user-deletion.php';
 require_once __DIR__ . '/src/bookings/class-booking-privacy-eraser.php';
+require_once __DIR__ . '/src/bookings/class-guest-request-record.php';
+require_once __DIR__ . '/src/admin/class-guest-request-page.php';
 require_once __DIR__ . '/src/bookings/class-booking-anonymize-bulk-action.php';
 require_once __DIR__ . '/src/bookings/class-booking-admin.php';
 require_once __DIR__ . '/src/bookings/class-booking-cancellation-policy.php';
@@ -453,6 +455,8 @@ if ( ! function_exists( 'vkbm_plugin' ) ) {
 		// 更新前に URL で保存されていたプライバシーポリシーのページを、固定ページの選択へ一度だけ切り替える（#1168）。
 		( new Privacy_Policy_Page_Migration() )->register();
 		$email_log_page->register();
+		( new \VKBookingManager\Bookings\Guest_Request_Record() )->register();
+		( new \VKBookingManager\Admin\Guest_Request_Page() )->register();
 		$attendee_roster_profile->register();
 
 		// 顧客フラグ機能（種別定義ページ・予約編集メタボックス・ユーザー編集画面の編集欄・予約ブロック連携）を登録する。

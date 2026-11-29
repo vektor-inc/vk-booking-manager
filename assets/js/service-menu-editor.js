@@ -210,6 +210,7 @@
 	$( document ).on( 'click', '#vkbm-price-tier-add', function () {
 		$( '#vkbm-price-tiers-list' ).append( buildPriceTierRow() );
 		syncBasePriceOverride();
+		syncHidePriceFields();
 	} );
 
 	$( document ).on( 'click', '.vkbm-price-tier-remove', function () {
@@ -356,12 +357,21 @@
 			hasActiveTier &&
 			! isPerRoomNightSelected() &&
 			! isPerBookingSelected();
-		$input.prop( 'readonly', overridden );
-		$input.toggleClass( 'vkbm-base-price-overridden', overridden );
+		const hidePrice =
+			$( '#vkbm-hide-price' ).prop( 'checked' ) &&
+			! isNightUnitSelected();
+		$input.prop( 'readonly', overridden || hidePrice );
+		$input.toggleClass(
+			'vkbm-base-price-overridden',
+			overridden || hidePrice
+		);
 		// 休前日・特定日の基本料金も、料金区分があるときは使われないため同じ見た目にする（#737）。
 		$( '.vkbm-night-base-price-extra' )
-			.prop( 'readonly', overridden )
-			.toggleClass( 'vkbm-base-price-overridden', overridden );
+			.prop( 'readonly', overridden || hidePrice )
+			.toggleClass(
+				'vkbm-base-price-overridden',
+				overridden || hidePrice
+			);
 		// #514レビュー対応（安藤 LOW）: aria-describedby はグレーアウト中（＝説明文が実際に
 		// 表示されている）ときだけ付与する。常時付与すると、非表示の説明文を支援技術に
 		// 関連付けてしまう。PHP側（render_base_price_field()）の初期出力とも合わせている。
@@ -378,6 +388,9 @@
 		}
 		if ( overridden ) {
 			describedBy.push( BASE_PRICE_OVERRIDDEN_DESCRIPTION_ID );
+		}
+		if ( hidePrice ) {
+			describedBy.push( 'vkbm-hide-price-editing' );
 		}
 		if ( describedBy.length > 0 ) {
 			$input.attr( 'aria-describedby', describedBy.join( ' ' ) );
@@ -1226,11 +1239,86 @@
 		'input[name="vkbm_service_menu[booking_unit]"]',
 		function () {
 			syncBookingUnitFields();
+			syncHidePriceFields();
 			syncResourceSelectionField();
 			syncResourceSelectionCopy();
 			syncMultipleGuestsDependentFields();
 		}
 	);
+	// 料金を隠す間も値を送信できるよう、入力欄は readonly と見た目のグレー表示を使う。
+	function syncHidePriceFields() {
+		const night = isNightUnitSelected();
+		const $checkbox = $( '#vkbm-hide-price' );
+		$(
+			'#vkbm-hide-price-control, #vkbm-hide-price-description, #vkbm-hide-price-fees'
+		).prop( 'hidden', night );
+		$checkbox.prop( 'disabled', night );
+		const hidden = ! night && $checkbox.prop( 'checked' );
+		$( '#vkbm-hide-price-editing' ).prop( 'hidden', ! hidden );
+		$(
+			'#vkbm-price-tiers-field input[type="number"], #vkbm-price-tiers-field input[type="text"], input[name="vkbm_service_menu[exclusive_fee_per_person]"], input[name="vkbm_service_menu[exclusive_fee_exempt_guests]"]'
+		)
+			.prop( 'readonly', hidden )
+			.toggleClass( 'vkbm-price-hidden-readonly', hidden )
+			.each( function () {
+				const $input = $( this );
+				const descriptions = ( $input.attr( 'aria-describedby' ) || '' )
+					.split( /\s+/ )
+					.filter(
+						( id ) =>
+							id &&
+							id !== 'vkbm-hide-price-fees' &&
+							id !== 'vkbm-hide-price-editing'
+					);
+				if ( hidden ) {
+					descriptions.push( 'vkbm-hide-price-editing' );
+				}
+				$input.attr(
+					'aria-describedby',
+					descriptions.join( ' ' ) || null
+				);
+			} );
+		$( '#vkbm-price-tier-add, .vkbm-price-tier-remove' ).prop(
+			'disabled',
+			hidden
+		);
+		const $nominationFee = $(
+			'input[name="vkbm_service_menu[disable_nomination_fee]"]'
+		);
+		const nominationDescriptions = (
+			$nominationFee.attr( 'aria-describedby' ) || ''
+		)
+			.split( /\s+/ )
+			.filter(
+				( id ) =>
+					id &&
+					id !== 'vkbm-hide-price-fees' &&
+					id !== 'vkbm-hide-price-editing'
+			);
+		if ( hidden ) {
+			nominationDescriptions.push( 'vkbm-hide-price-editing' );
+		}
+		$nominationFee
+			.attr( 'aria-disabled', hidden ? 'true' : null )
+			.attr(
+				'aria-describedby',
+				nominationDescriptions.join( ' ' ) || null
+			)
+			.closest( 'label' )
+			.toggleClass( 'vkbm-price-hidden-readonly', hidden );
+		syncBasePriceOverride();
+	}
+	$( document ).on(
+		'click',
+		'input[name="vkbm_service_menu[disable_nomination_fee]"]',
+		function ( event ) {
+			if ( $( this ).attr( 'aria-disabled' ) === 'true' ) {
+				event.preventDefault();
+			}
+		}
+	);
+	$( document ).on( 'change', '#vkbm-hide-price', syncHidePriceFields );
+	$( syncHidePriceFields );
 	$( document ).on(
 		'change',
 		'input[name="vkbm_service_menu[night_price_unit]"], #vkbm_service_menu_night_extra_guest_enabled, #vkbm_service_menu_extra_guest_enabled',

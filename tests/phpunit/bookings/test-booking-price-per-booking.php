@@ -404,6 +404,36 @@ class Booking_Price_Per_Booking_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * 料金非表示では見積・確定・照合フックの金額を 0 にする。
+	 */
+	public function test_hidden_price_confirmation_and_payment_check(): void {
+		$menu  = $this->create_menu_with_staff(
+			array(
+				'_vkbm_hide_price'               => '1',
+				'_vkbm_allow_multiple_guests'    => true,
+				'_vkbm_exclusive_fee_per_person' => 500,
+			)
+		);
+		$draft = $this->save_and_read_draft( $menu['menu_id'], 3 );
+		$this->assertSame( 0, (int) $draft['total_price'] );
+		$hook_amount = null;
+		$callback    = static function ( $result, $request, $draft_data, $amount ) use ( &$hook_amount ) {
+			$hook_amount = $amount;
+			return $result;
+		};
+		add_filter( 'vkbm_booking_payment_check', $callback, 10, 4 );
+		try {
+			$booking_id = $this->confirm_booking( $menu, 3, '2026-12-15' );
+		} finally {
+			remove_filter( 'vkbm_booking_payment_check', $callback, 10 );
+		}
+		$this->assertSame( 0, $hook_amount );
+		$this->assertSame( 0, (int) get_post_meta( $booking_id, '_vkbm_booking_service_base_price', true ) );
+		$this->assertSame( 0, (int) get_post_meta( $booking_id, '_vkbm_booking_base_total_price', true ) );
+		$this->assertSame( '1', get_post_meta( $booking_id, '_vkbm_booking_price_hidden', true ) );
+	}
+
+	/**
 	 * 確定後メールの料金: 1ツアーあたりの予約は人数倍にならず、保存済みの合計を使う（人数掛けの計算し直しをしない）。
 	 */
 	public function test_notification_price_label(): void {

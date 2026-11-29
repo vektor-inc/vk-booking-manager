@@ -46,6 +46,25 @@ class Booking_Price {
 	 * 後からメニューの設定を変えても、予約時点の金額表示が崩れないようにするためのスナップショット。
 	 */
 	public const META_BOOKING_PRICE_UNIT = '_vkbm_booking_price_unit';
+	/** 予約時点で料金を表示しない設定だったことを保存するメタキー。 */
+	public const META_BOOKING_PRICE_HIDDEN = '_vkbm_booking_price_hidden';
+
+	/**
+	 * 予約時に料金を表示しない設定だったかを返す。
+	 *
+	 * 印がない旧予約と管理画面で作った予約は現在のメニュー設定を使う。
+	 *
+	 * @param int $booking_id 予約投稿 ID。
+	 * @return bool 料金を表示しない場合 true。
+	 */
+	public static function is_booking_price_hidden( int $booking_id ): bool {
+		if ( metadata_exists( 'post', $booking_id, self::META_BOOKING_PRICE_HIDDEN ) ) {
+			return (bool) get_post_meta( $booking_id, self::META_BOOKING_PRICE_HIDDEN, true );
+		}
+
+		$menu_id = (int) get_post_meta( $booking_id, '_vkbm_booking_service_id', true );
+		return \VKBookingManager\PostTypes\Service_Menu_Post_Type::is_price_hidden( $menu_id );
+	}
 
 	/**
 	 * 予約に保存する、規定人数を超えた分の追加料金の内訳のメタキー（#1003）。

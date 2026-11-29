@@ -99,6 +99,7 @@ class Uninstaller {
 		'vkbm_resource',
 		'vkbm_shift',
 		'vkbm_service_menu',
+		'vkbm_guest_request',
 	);
 
 	/**
@@ -289,6 +290,8 @@ class Uninstaller {
 		wp_unschedule_hook( self::UPDATE_CHECKER_CRON_HOOK );
 		self::delete_transients();
 		delete_option( self::FREE_VERSION_NOTICE_OPTION );
+		// プラグイン削除後は日次処理が動かないため、保存設定に関わらず短期記録を消す。
+		self::delete_guest_requests();
 
 		if ( self::MODE_DELETE_ALL === $mode ) {
 			self::delete_posts();
@@ -303,6 +306,28 @@ class Uninstaller {
 		}
 
 		return $mode;
+	}
+
+	/** 申し込み記録を完全削除する。 */
+	private static function delete_guest_requests(): void {
+		do {
+			$ids     = get_posts(
+				array(
+					'post_type'        => 'vkbm_guest_request',
+					'post_status'      => array_keys( get_post_stati() ),
+					'numberposts'      => self::BATCH_SIZE,
+					'fields'           => 'ids',
+					'suppress_filters' => true,
+				)
+			);
+			$deleted = 0;
+			$fetched = count( $ids );
+			foreach ( $ids as $id ) {
+				if ( false !== wp_delete_post( (int) $id, true ) ) {
+					++$deleted;
+				}
+			}
+		} while ( $deleted > 0 && self::BATCH_SIZE === $fetched );
 	}
 
 	/**

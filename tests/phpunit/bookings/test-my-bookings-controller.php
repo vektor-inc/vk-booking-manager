@@ -1,4 +1,9 @@
 <?php
+/**
+ * マイ予約 REST コントローラのテスト。
+ *
+ * @package VKBookingManager
+ */
 
 declare( strict_types=1 );
 
@@ -32,8 +37,16 @@ class My_Bookings_Controller_Test extends WP_UnitTestCase {
 		$settings   = $repository->get_settings();
 
 		$test_cases = array(
-			array( 'test_condition_name' => '任意 => 値がある予約だけ返す', 'mode' => 'optional', 'expected' => '利用者花子' ),
-			array( 'test_condition_name' => '無効 => 保存値を返さない', 'mode' => 'disabled', 'expected' => '' ),
+			array(
+				'test_condition_name' => '任意 => 値がある予約だけ返す',
+				'mode'                => 'optional',
+				'expected'            => '利用者花子',
+			),
+			array(
+				'test_condition_name' => '無効 => 保存値を返さない',
+				'mode'                => 'disabled',
+				'expected'            => '',
+			),
 		);
 		foreach ( $test_cases as $case ) {
 			$settings['booking_attendee_name_mode'] = $case['mode'];
@@ -46,6 +59,21 @@ class My_Bookings_Controller_Test extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * 料金非表示の印を API に返す。
+	 */
+	public function test_get_bookings_price_hidden(): void {
+		$user_id = $this->factory()->user->create();
+		wp_set_current_user( $user_id );
+		$booking_id = $this->create_booking_post( $user_id, '+2 days' );
+		update_post_meta( $booking_id, '_vkbm_booking_price_hidden', '1' );
+		$items = ( new My_Bookings_Controller() )->get_bookings( new WP_REST_Request( 'GET', '/vkbm/v1/my-bookings' ) )->get_data();
+		$this->assertTrue( $items[0]['price_hidden'] );
+	}
+
+	/**
+	 * テスト後にログイン状態を戻す。
+	 */
 	protected function tearDown(): void {
 		wp_set_current_user( 0 );
 		parent::tearDown();

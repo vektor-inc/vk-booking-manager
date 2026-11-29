@@ -283,6 +283,10 @@ export const BookingConfirmApp = ( {
 	// 仮予約の完了画面で見出しの下に出す案内文（REST の実効値。空のままなら標準文を使う）。
 	const [ pendingCompleteMessage, setPendingCompleteMessage ] =
 		useState( '' );
+	const [
+		guestEmailVerificationRequired,
+		setGuestEmailVerificationRequired,
+	] = useState( true );
 	const [ providerName, setProviderName ] = useState( '' );
 	// 予約画面と同じフッター（#796）。キャンセルポリシー・利用規約の本文は上の state と同じ値。
 	const [ footerSettings, setFooterSettings ] = useState( null );
@@ -707,6 +711,9 @@ export const BookingConfirmApp = ( {
 						: ''
 				);
 				setFooterSettings( extractFooterSettings( response ) );
+				setGuestEmailVerificationRequired(
+					response?.guest_email_verification_required !== false
+				);
 				setProviderPaymentMethod(
 					typeof response?.payment_method === 'string'
 						? response.payment_method
@@ -1515,10 +1522,16 @@ export const BookingConfirmApp = ( {
 					...agreement,
 				} )
 			);
-			setGuestSent( {
-				email: response?.email || guestContact.email.trim(),
-				expiresAt: response?.expires_at || '',
-			} );
+			if ( response?.status === 'tentative_created' ) {
+				setGuestEmailVerificationRequired( false );
+				setCreatedStatus( 'pending' );
+				setSuccess( true );
+			} else {
+				setGuestSent( {
+					email: response?.email || guestContact.email.trim(),
+					expiresAt: response?.expires_at || '',
+				} );
+			}
 			try {
 				clearConfirmFields( window.sessionStorage, draftToken );
 			} catch ( error ) {
@@ -1728,7 +1741,9 @@ export const BookingConfirmApp = ( {
 			payload.internal_note = providerNote;
 		}
 		if ( window.vkbmPaymentConfig?.payment_enabled ) {
-			payload.payment_method = paymentMethod;
+			payload.payment_method = draft?.price_hidden
+				? 'onsite'
+				: paymentMethod;
 		}
 
 		// 決済プラグインが window.vkbmOnBeforeConfirm を設定している場合に呼び出す。
@@ -2303,6 +2318,7 @@ export const BookingConfirmApp = ( {
 			{ showGuestForm && ! guestSent && (
 				<GuestContactFields
 					phoneRequired={ phoneRequired }
+					emailVerificationRequired={ guestEmailVerificationRequired }
 					addressField={ renderCustomerAddressField( true ) }
 					values={ guestContact }
 					errors={ guestErrors }
@@ -2439,51 +2455,57 @@ export const BookingConfirmApp = ( {
 			{ /* スタッフだけが使う欄（決済方法・管理用メモ）は、お客様から聞く欄の後に置く */ }
 			{ canManageReservations && (
 				<div className="vkbm-confirm__admin-staff-fields">
-					{ window.vkbmPaymentConfig?.payment_enabled && (
-						<div className="vkbm-confirm__admin-field">
-							<span id="vkbm-payment-method-label">
-								{ __( 'Payment method', 'vk-booking-manager' ) }
-							</span>
-							<div
-								className="vkbm-confirm__payment-method-options"
-								role="radiogroup"
-								aria-labelledby="vkbm-payment-method-label"
-							>
-								<label htmlFor="vkbm-payment-method-onsite">
-									<input
-										type="radio"
-										id="vkbm-payment-method-onsite"
-										name="vkbm-payment-method"
-										value="onsite"
-										checked={ paymentMethod === 'onsite' }
-										onChange={ () =>
-											setPaymentMethod( 'onsite' )
-										}
-									/>
+					{ window.vkbmPaymentConfig?.payment_enabled &&
+						! draft?.price_hidden && (
+							<div className="vkbm-confirm__admin-field">
+								<span id="vkbm-payment-method-label">
 									{ __(
-										'On-site payment',
+										'Payment method',
 										'vk-booking-manager'
 									) }
-								</label>
-								<label htmlFor="vkbm-payment-method-card">
-									<input
-										type="radio"
-										id="vkbm-payment-method-card"
-										name="vkbm-payment-method"
-										value="card"
-										checked={ paymentMethod === 'card' }
-										onChange={ () =>
-											setPaymentMethod( 'card' )
-										}
-									/>
-									{ __(
-										'Card payment (Stripe)',
-										'vk-booking-manager'
-									) }
-								</label>
+								</span>
+								<div
+									className="vkbm-confirm__payment-method-options"
+									role="radiogroup"
+									aria-labelledby="vkbm-payment-method-label"
+								>
+									<label htmlFor="vkbm-payment-method-onsite">
+										<input
+											type="radio"
+											id="vkbm-payment-method-onsite"
+											name="vkbm-payment-method"
+											value="onsite"
+											checked={
+												paymentMethod === 'onsite'
+											}
+											onChange={ () =>
+												setPaymentMethod( 'onsite' )
+											}
+										/>
+										{ __(
+											'On-site payment',
+											'vk-booking-manager'
+										) }
+									</label>
+									<label htmlFor="vkbm-payment-method-card">
+										<input
+											type="radio"
+											id="vkbm-payment-method-card"
+											name="vkbm-payment-method"
+											value="card"
+											checked={ paymentMethod === 'card' }
+											onChange={ () =>
+												setPaymentMethod( 'card' )
+											}
+										/>
+										{ __(
+											'Card payment (Stripe)',
+											'vk-booking-manager'
+										) }
+									</label>
+								</div>
 							</div>
-						</div>
-					) }
+						) }
 					<div className="vkbm-confirm__admin-field">
 						<label htmlFor="vkbm-confirm-provider-note">
 							{ __( 'Management memo', 'vk-booking-manager' ) }
@@ -2520,6 +2542,7 @@ export const BookingConfirmApp = ( {
 		// 決済プラグインが有効なときは、案内文が空でも決済方法の選択肢を出すためブロックを表示する。
 		// 会員登録せずに予約する場合、決済はまだ使えない（決済プラグインの対応時に決める）ため選択肢を出さない。
 		const isPaymentEnabled =
+			! draft?.price_hidden &&
 			! showGuestForm &&
 			Boolean( window.vkbmPaymentConfig?.payment_enabled );
 
@@ -3086,25 +3109,26 @@ export const BookingConfirmApp = ( {
 								{ /* 料金区分メニュー: 区分ごとに「区分名（単価 × 人数）」と小計を表示する（0名の区分は省略）。 */ }
 								{ hasGuestTiers ? (
 									<>
-										{ pricingSummary.tierRows.map(
-											( tierRow, index ) => (
-												<SummaryRow
-													key={ index }
-													label={
-														// #503: 「（単価 × 人数）」の括弧の途中で改行させない（予約画面と同じ）。
-														<PricingRowLabel
-															label={
-																tierRow.label
-															}
-															labelParts={
-																tierRow.labelParts
-															}
-														/>
-													}
-													value={ tierRow.value }
-												/>
-											)
-										) }
+										{ ! draft?.price_hidden &&
+											pricingSummary.tierRows.map(
+												( tierRow, index ) => (
+													<SummaryRow
+														key={ index }
+														label={
+															// #503: 「（単価 × 人数）」の括弧の途中で改行させない（予約画面と同じ）。
+															<PricingRowLabel
+																label={
+																	tierRow.label
+																}
+																labelParts={
+																	tierRow.labelParts
+																}
+															/>
+														}
+														value={ tierRow.value }
+													/>
+												)
+											) }
 										<SummaryRow
 											label={ guestsCountLabel }
 											value={
@@ -3145,56 +3169,61 @@ export const BookingConfirmApp = ( {
 									/>
 								) }
 								{ /* 基本料金は指名機能の ON/OFF に関わらず常に表示する（#247）。ただし料金区分メニューでは区分ごとの小計が上に表示され、この行は常に0円で冗長になるため非表示にする（#338）。 */ }
-								{ ( ! hasGuestTiers || isPerBookingDraft ) && (
-									<SummaryRow
-										label={
-											// #503: 「（単価 × 人数）」の括弧の途中で改行させない（予約画面と同じ）。
-											<PricingRowLabel
-												label={
-													pricingSummary.baseRowLabel
-												}
-												labelParts={
-													pricingSummary.baseRowLabelParts
-												}
-											/>
-										}
-										value={ pricingSummary.baseLabel }
-									/>
-								) }
-								{ /* 1ツアーあたりで規定人数を超えた分の追加料金は、超過した人がいる区分ごとに別の行で出す（#1003）。 */ }
-								{ pricingSummary.extraGuestRows.map(
-									( extraRow, index ) => (
+								{ ! draft?.price_hidden &&
+									( ! hasGuestTiers ||
+										isPerBookingDraft ) && (
 										<SummaryRow
-											key={ `extra-guest-${ index }` }
 											label={
+												// #503: 「（単価 × 人数）」の括弧の途中で改行させない（予約画面と同じ）。
 												<PricingRowLabel
-													label={ extraRow.label }
+													label={
+														pricingSummary.baseRowLabel
+													}
 													labelParts={
-														extraRow.labelParts
+														pricingSummary.baseRowLabelParts
 													}
 												/>
 											}
-											value={ extraRow.value }
+											value={ pricingSummary.baseLabel }
 										/>
-									)
-								) }
+									) }
+								{ /* 1ツアーあたりで規定人数を超えた分の追加料金は、超過した人がいる区分ごとに別の行で出す（#1003）。 */ }
+								{ ! draft?.price_hidden &&
+									pricingSummary.extraGuestRows.map(
+										( extraRow, index ) => (
+											<SummaryRow
+												key={ `extra-guest-${ index }` }
+												label={
+													<PricingRowLabel
+														label={ extraRow.label }
+														labelParts={
+															extraRow.labelParts
+														}
+													/>
+												}
+												value={ extraRow.value }
+											/>
+										)
+									) }
 								{ /* 指名料はこのメニューで指名機能 ON のときのみ表示する（#391）。 */ }
-								{ nominationEnabledForMenu && (
-									<SummaryRow
-										label={ nominationFeeLabel }
-										value={
-											pricingSummary.nominationLabel ||
-											formatCurrency(
-												0,
-												currencySymbol.trim() !== ''
-													? currencySymbol
-													: null
-											)
-										}
-									/>
-								) }
+								{ ! draft?.price_hidden &&
+									nominationEnabledForMenu && (
+										<SummaryRow
+											label={ nominationFeeLabel }
+											value={
+												pricingSummary.nominationLabel ||
+												formatCurrency(
+													0,
+													currencySymbol.trim() !== ''
+														? currencySymbol
+														: null
+												)
+											}
+										/>
+									) }
 								{ /* 貸し切り料金行（#305）。確認画面の draft は読み込み時に確定し以降変化しないため、他の行と同様に条件描画のみ（live region 不要）。 */ }
-								{ Boolean( draft?.user_exclusive ) &&
+								{ ! draft?.price_hidden &&
+									Boolean( draft?.user_exclusive ) &&
 									( Number( draft?.exclusive_fee ) > 0 ? (
 										<SummaryRow
 											label={ __(
@@ -3231,17 +3260,19 @@ export const BookingConfirmApp = ( {
 										/>
 									) ) }
 								{ /* 合計も指名機能の ON/OFF に関わらず常に表示する（#247）。 */ }
-								<SummaryRow
-									label={ __(
-										'Total basic fee',
-										'vk-booking-manager'
-									) }
-									value={
-										pricingSummary.totalLabel ||
-										pricingSummary.baseLabel
-									}
-									valueClassName="vkbm-confirm__summary-item-value--price"
-								/>
+								{ ! draft?.price_hidden && (
+									<SummaryRow
+										label={ __(
+											'Total basic fee',
+											'vk-booking-manager'
+										) }
+										value={
+											pricingSummary.totalLabel ||
+											pricingSummary.baseLabel
+										}
+										valueClassName="vkbm-confirm__summary-item-value--price"
+									/>
+								) }
 							</>
 						) }
 					</div>
@@ -3384,10 +3415,15 @@ export const BookingConfirmApp = ( {
 						{ /* 会員登録せずに予約するときだけ、送信ボタンの直上で、予約が確定する流れを伝える。 */ }
 						{ ! success && ! guestSent && showGuestForm && (
 							<p className="vkbm-confirm__guest-submit-note">
-								{ __(
-									'We will send you a confirmation email after you submit. Your reservation will be completed when you open the link in the email.',
-									'vk-booking-manager'
-								) }
+								{ guestEmailVerificationRequired
+									? __(
+											'We will send you a confirmation email after you submit. Your reservation will be completed when you open the link in the email.',
+											'vk-booking-manager'
+									  )
+									: __(
+											'Your tentative reservation will be received when you submit. We will email you once it is confirmed. Please check your email address before submitting.',
+											'vk-booking-manager'
+									  ) }
 							</p>
 						) }
 						{ ! success && ! guestSent && (
@@ -3404,7 +3440,8 @@ export const BookingConfirmApp = ( {
 							>
 								{ submitting
 									? __( 'Processing…', 'vk-booking-manager' )
-									: showGuestForm
+									: showGuestForm &&
+									  guestEmailVerificationRequired
 									? __(
 											'Send confirmation email',
 											'vk-booking-manager'
@@ -3443,7 +3480,59 @@ export const BookingConfirmApp = ( {
 								title={ completeTitle }
 								message={ completeMessage }
 								containerRef={ completeNoticeRef }
-							/>
+								className={
+									showGuestForm &&
+									! guestEmailVerificationRequired
+										? 'vkbm-confirm__complete--with-guest-help'
+										: ''
+								}
+							>
+								{ showGuestForm &&
+									! guestEmailVerificationRequired && (
+										<div className="vkbm-confirm__guest-complete-help vkbm-confirm__guest-sent-help">
+											<p className="vkbm-confirm__complete-message">
+												{ sprintf(
+													__(
+														/* translators: %s: email address to which reservation details were sent. */
+														'We sent your reservation details to %s.',
+														'vk-booking-manager'
+													),
+													guestContact.email.trim()
+												) }
+											</p>
+											<h4 className="vkbm-confirm__guest-sent-subtitle">
+												{ __(
+													'If the email does not arrive',
+													'vk-booking-manager'
+												) }
+											</h4>
+											<p className="vkbm-confirm__complete-message">
+												{ __(
+													'Please check your spam folder.',
+													'vk-booking-manager'
+												) }
+											</p>
+											<p className="vkbm-confirm__complete-message">
+												{ __(
+													'If you entered the wrong email address, please contact the store.',
+													'vk-booking-manager'
+												) }
+											</p>
+											{ footerSettings?.footer?.phone && (
+												<p className="vkbm-confirm__complete-message">
+													{ sprintf(
+														__(
+															'TEL %s',
+															'vk-booking-manager'
+														),
+														footerSettings.footer
+															.phone
+													) }
+												</p>
+											) }
+										</div>
+									) }
+							</BookingCompleteNotice>
 						) }
 						{ /* 予約確定時にチェックされていれば、お気に入り登録の結果を表示する。 */ }
 						{ showSuccessMessage && favoriteSaved && (

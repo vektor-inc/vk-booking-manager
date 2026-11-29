@@ -270,6 +270,9 @@ class Settings_Sanitizer {
 			);
 			$booking_status_mode                                = sanitize_key( (string) ( $input['provider_booking_status_mode'] ?? ( $data['provider_booking_status_mode'] ?? Settings_Repository::BOOKING_STATUS_MODE_PENDING ) ) );
 			$data['provider_booking_status_mode']               = in_array( $booking_status_mode, Settings_Repository::BOOKING_STATUS_MODES, true ) ? $booking_status_mode : Settings_Repository::BOOKING_STATUS_MODE_PENDING;
+			$data[ Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED ] = Settings_Repository::is_guest_email_verification_required(
+				array_merge( $data, array( Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED => $input[ Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED ] ?? ( $data[ Settings_Repository::KEY_GUEST_EMAIL_VERIFICATION_REQUIRED ] ?? true ) ) )
+			);
 		// #958: 予約の受付方法。送られなかった場合は保存済みの値（なければ初期値の member）を使い、許可外の値は member に倒す。
 		$customer_mode_raw                              = $input['booking_customer_mode'] ?? ( $data['booking_customer_mode'] ?? Settings_Repository::BOOKING_CUSTOMER_MODE_MEMBER );
 		$data['booking_customer_mode']                  = Settings_Repository::normalize_booking_customer_mode( is_string( $customer_mode_raw ) ? sanitize_key( $customer_mode_raw ) : '' );

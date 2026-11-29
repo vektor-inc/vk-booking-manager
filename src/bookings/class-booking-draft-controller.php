@@ -508,7 +508,7 @@ class Booking_Draft_Controller {
 		// get_max_guests() は複数人一括予約適用時に max(1, max_capacity) を返すため、>= 2 で「実効max_capacity≥2」と等価。
 		// 1ツアーあたりのメニューは、規定人数を超えた分の追加料金を使うときだけ料金区分で人数を受け取る（#1002、#1003）。
 		$menu_tiers      = ( $max_guests >= 2 && Service_Menu_Post_Type::allows_guest_tier_input( $menu_id ) ) ? Price_Tiers::normalize_tiers( get_post_meta( $menu_id, '_vkbm_price_tiers', true ) ) : array();
-		$has_price_tiers = ! empty( $menu_tiers );
+		$has_price_tiers = ! Service_Menu_Post_Type::is_price_hidden( $menu_id ) && ! empty( $menu_tiers );
 		$guest_tiers     = array();
 
 		if ( null !== $lodging_stay ) {
@@ -809,7 +809,9 @@ class Booking_Draft_Controller {
 		}
 
 		// メニューIDを先に確定し、以降の判定・料金計算・フロントへの返却値の全てで同じ値を使う。
-		$menu_id_for_price = (int) ( $payload['menu_id'] ?? 0 );
+		$menu_id_for_price       = (int) ( $payload['menu_id'] ?? 0 );
+		$price_hidden            = Service_Menu_Post_Type::is_price_hidden( $menu_id_for_price );
+		$payload['price_hidden'] = $price_hidden;
 
 		// このメニューで指名機能が有効か（サイト全体の設定とメニュー単位の設定の両方を反映）。
 		// #391: サイト全体の判定からメニュー単位の判定へ置き換え。既存メニュー（新メタ未設定＝指名を使う）は
@@ -823,7 +825,7 @@ class Booking_Draft_Controller {
 		}
 
 		// 宿泊のサイトは時間枠のプランでも指名料を 0 円にする（保存済みの下書きの金額も使わない）。
-		if ( Lodging_Price::is_nomination_fee_disabled_for_site() ) {
+		if ( $price_hidden || Lodging_Price::is_nomination_fee_disabled_for_site() ) {
 			$payload['nomination_fee'] = 0;
 		}
 
@@ -839,11 +841,11 @@ class Booking_Draft_Controller {
 		// get_max_guests() は複数人一括予約適用時に max(1, max_capacity) を返すため、>= 2 で「実効max_capacity≥2」と等価。
 		// 料金の単位が「1ツアーあたり」のメニューは、人数にかかわらず基本料金そのまま。
 		// 規定人数を超えた分の追加料金を使うときだけ、料金区分を超過1名あたりの追加料金として使う（#1002、#1003）。
-		$price_unit      = Service_Menu_Post_Type::get_price_unit( $menu_id_for_price );
+		$price_unit      = $price_hidden ? Booking_Price::UNIT_PER_GUEST : Service_Menu_Post_Type::get_price_unit( $menu_id_for_price );
 		$menu_tiers      = ( $menu_id_for_price > 0 && $this->get_max_guests( $menu_id_for_price ) >= 2 && Service_Menu_Post_Type::allows_guest_tier_input( $menu_id_for_price ) )
 			? Price_Tiers::normalize_tiers( get_post_meta( $menu_id_for_price, '_vkbm_price_tiers', true ) )
 			: array();
-		$has_price_tiers = ! empty( $menu_tiers );
+		$has_price_tiers = ! $price_hidden && ! empty( $menu_tiers );
 		$is_lodging_read = isset( $payload['lodging'] ) && is_array( $payload['lodging'] );
 		// 画面が「× ◯名」の人数掛け表記を出すかの判定に使う、実際に効いた料金の単位。
 		$payload['price_unit'] = $price_unit;
@@ -929,7 +931,7 @@ class Booking_Draft_Controller {
 		// 貸し切り料金（#305）を権威的に再計算して合計へ加算する（フロント送信額は信用しない）。
 		// ユーザー貸切が選択され、メニューがユーザー貸し切り指定を受け付ける設定のときのみ加算される。
 		$user_exclusive = ! empty( $payload['user_exclusive'] ) && $this->is_user_exclusive_selectable( $menu_id_for_price );
-		$exclusive_fee  = $user_exclusive ? $this->calculate_exclusive_fee( $menu_id_for_price, $guests ) : 0;
+		$exclusive_fee  = $user_exclusive && ! $price_hidden ? $this->calculate_exclusive_fee( $menu_id_for_price, $guests ) : 0;
 		$total_price   += $exclusive_fee;
 
 		// フロント（確定画面）の貸し切り料金行表示に使う値を返す。
@@ -1541,7 +1543,7 @@ class Booking_Draft_Controller {
 			return array();
 		}
 
-		$base_price = max( 0, (int) $raw_price );
+		$base_price = Service_Menu_Post_Type::is_price_hidden( $menu_id ) ? 0 : max( 0, (int) $raw_price );
 
 		$tax_enabled = true;
 		$tax_rate    = 0.0;

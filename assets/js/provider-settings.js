@@ -487,6 +487,17 @@
 		}
 
 		$messageField.prop( 'hidden', 'pending' !== $mode.val() );
+		const instant = 'pending' !== $mode.val();
+		const $guestRow = $( '#vkbm-guest-email-verification-row' );
+		$guestRow.find( 'input[type="radio"]' ).prop( 'disabled', instant );
+		$( '#vkbm-guest-email-verification-disabled' ).prop(
+			'hidden',
+			! instant
+		);
+		$guestRow.prop(
+			'hidden',
+			'member' === $( '#vkbm-provider-booking-customer-mode' ).val()
+		);
 	}
 
 	function updateReservationMenuListModeState() {
@@ -1081,7 +1092,7 @@
 
 	$( document ).on(
 		'change',
-		'#vkbm-provider-booking-status-mode',
+		'#vkbm-provider-booking-status-mode, #vkbm-provider-booking-customer-mode',
 		function () {
 			updateBookingStatusModeState();
 		}

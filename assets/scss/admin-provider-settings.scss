@@ -70,9 +70,50 @@
 }
 
 .vkbm-provider-settings {
+
+	/* ゲスト予約のメール確認の選択肢
+	   ========================================================================== */
+	.vkbm-guest-email-verification-options {
+		display: grid;
+		gap: 0.875rem;
+		margin-bottom: 0.75rem;
+
+		label {
+			display: flex;
+			align-items: flex-start;
+			gap: 0.5rem;
+		}
+
+		input[type="radio"] {
+			flex: 0 0 auto;
+			margin: 0;
+			transform: translateY(1px);
+
+			@include vkbm-bp-down($vkbm-bp-admin-sm) {
+				transform: translateY(-3px);
+			}
+
+			@include vkbm-bp-up($vkbm-bp-admin-sm) {
+				min-height: 16px;
+				min-width: 16px;
+				width: 16px;
+				height: 16px;
+			}
+		}
+	}
+
+	.vkbm-guest-email-verification-recommended {
+		margin-left: 0.25em;
+		white-space: nowrap;
+	}
+
+	:lang(ja) .vkbm-guest-email-verification-recommended {
+		margin-left: 0;
+	}
 	// 本文との並び
 	// -----------------------------------------------------------------------------
 	@include vkbm-bp-up($vkbm-bp-admin-lg) {
+
 		.vkbm-provider-settings__layout {
 			display: grid;
 			grid-template-columns: 220px minmax(0, 1fr);
@@ -102,6 +143,7 @@
 	}
 
 	@include vkbm-bp-up($vkbm-bp-admin-lg) {
+
 		.vkbm-provider-settings__nav--sidebar {
 			display: block;
 			position: sticky;
@@ -208,7 +250,7 @@ $vkbm-provider-settings-tabs: store, system, notation, multilingual, attendees,
 		@each $other in $vkbm-provider-settings-tabs {
 			@if $active != $other {
 				&[data-active-tab="#{$active}"]
-					.vkbm-provider-settings__tab-#{$other} {
+				.vkbm-provider-settings__tab-#{$other} {
 					display: none;
 				}
 			}
@@ -659,6 +701,7 @@ $vkbm-provider-settings-tabs: store, system, notation, multilingual, attendees,
 	}
 
 	@include vkbm-bp-down($vkbm-bp-admin-sm) {
+
 		.vkbm-booking-custom-field-row__fields {
 			grid-template-columns: minmax(0, 1fr);
 		}
@@ -927,6 +970,7 @@ $vkbm-provider-settings-tabs: store, system, notation, multilingual, attendees,
 	// 「連携」タブ（Google カレンダー連携）。
 	// このタブだけは、他タブと共有している保存フォームの外に描画される。
 	.vkbm-google-calendar {
+
 		.notice {
 			margin: var(--vkbm--spacing--sm) 0;
 		}

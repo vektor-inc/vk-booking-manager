@@ -92,6 +92,7 @@ class Service_Menu_Revisions_Test extends WP_UnitTestCase {
 	public function test_get_revisioned_meta_keys(): void {
 		$service_menu = new Service_Menu_Post_Type();
 		$keys         = $service_menu->get_revisioned_meta_keys();
+		$this->assertContains( Service_Menu_Post_Type::META_HIDE_PRICE, $keys, '料金非表示の設定はリビジョン対象' );
 
 		$test_cases = array(
 			array(

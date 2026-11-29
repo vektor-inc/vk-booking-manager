@@ -48,6 +48,7 @@ import {
 	getOnlyBookableSlot,
 } from './booking-ui/service-period';
 import { formatReservationDate } from './date-format';
+import { isMenuPriceHidden } from './booking-ui/price-hidden';
 import {
 	extractMenuBasePrice,
 	formatCurrency,
@@ -714,6 +715,7 @@ export const ReservationApp = ( {
 	// （Service_Menu_Post_Type::get_price_unit()。アクティビティのサイトでだけ per_booking が返る）を通した値。
 	// 1ツアーあたりは人数にかかわらず基本料金そのままで、複数人一括予約と貸し切り予約が常に有効として扱われる。
 	const isPerBooking = currentMenu?.vkbm_price_unit === 'per_booking';
+	const priceHidden = isMenuPriceHidden( currentMenu );
 	// 1ツアーあたりで、規定人数を超えた人数分の追加料金を使うメニューか、基本料金に含まれる人数（#1003）。
 	// REST の vkbm_extra_guest_fee はサーバー側の判定（Service_Menu_Post_Type::get_extra_guest_fee_rest_value()。
 	// 追加料金を使うのに料金区分が1件も無いメニューは enabled = false）を通した値。
@@ -2402,7 +2404,7 @@ export const ReservationApp = ( {
 	] );
 
 	const pricingRows = useMemo( () => {
-		if ( ! providerSettingsLoaded ) {
+		if ( ! providerSettingsLoaded || priceHidden ) {
 			return [];
 		}
 
@@ -2546,6 +2548,7 @@ export const ReservationApp = ( {
 		providerSettings,
 		providerSettingsLoaded,
 		menuNominationEnabled,
+		priceHidden,
 	] );
 
 	// メニュー一覧の REST パスを作る。includeIds を渡すと、そのメニューだけを取り寄せる。
@@ -2554,7 +2557,7 @@ export const ReservationApp = ( {
 			buildApiPath( '/vkbm/v1/service-menus', {
 				per_page: 100,
 				_fields:
-					'id,title,meta,menu_order,vkbm_menu_group,vkbm_nomination_min_guests,vkbm_assignable_staff_ids,vkbm_lodging,vkbm_price_unit,vkbm_extra_guest_fee',
+					'id,title,meta,menu_order,vkbm_menu_group,vkbm_nomination_min_guests,vkbm_assignable_staff_ids,vkbm_lodging,vkbm_price_unit,vkbm_extra_guest_fee,price_hidden',
 				status: canViewPrivateMenus ? 'publish,private' : undefined,
 				include:
 					includeIds.length > 0 ? includeIds.join( ',' ) : undefined,
@@ -4831,15 +4834,16 @@ export const ReservationApp = ( {
 														{ tier.label }
 													</span>
 													{ /* 1ツアーあたりの区分の金額は追加料金のため、人数欄には出さず補足文で伝える（#1175）。 */ }
-													{ ! isPerBooking && (
-														<span className="vkbm-plan-summary__guest-tier-price">
-															{ formatCurrency(
-																tier.price,
-																providerSettings.currencySymbol ||
-																	null
-															) }
-														</span>
-													) }
+													{ ! priceHidden &&
+														! isPerBooking && (
+															<span className="vkbm-plan-summary__guest-tier-price">
+																{ formatCurrency(
+																	tier.price,
+																	providerSettings.currencySymbol ||
+																		null
+																) }
+															</span>
+														) }
 												</label>
 												<GuestCountInput
 													id={ `vkbm-reservation-tier-${ index }` }
@@ -4901,7 +4905,8 @@ export const ReservationApp = ( {
 											ここに指名料を含まない別の合計を並べると一致しない金額に見える。料金欄が無いとき（指名を使わないメニュー）だけ出す。 */ }
 										{ /* 1ツアーあたりで追加料金を使うメニューは、合計の上に「ツアー料金（3名まで）」と区分ごとの
 											「追加料金（大人 ¥2,000 × 1名）」の行を出す。超過した人がいないときは追加料金の行を出さない（#1003 / #1175）。 */ }
-										{ guestTiersTotalCount > 0 &&
+										{ ! priceHidden &&
+											guestTiersTotalCount > 0 &&
 											tourFeeBreakdownRows.length > 0 &&
 											! menuNominationEnabled && (
 												<div className="vkbm-plan-summary__guest-tiers-breakdown">
@@ -4933,7 +4938,8 @@ export const ReservationApp = ( {
 													) }
 												</div>
 											) }
-										{ guestTiersTotalCount > 0 &&
+										{ ! priceHidden &&
+											guestTiersTotalCount > 0 &&
 											! menuNominationEnabled &&
 											( ! isPerBooking ||
 												totalPrice !== null ) && (
@@ -5085,7 +5091,8 @@ export const ReservationApp = ( {
 									</div>
 								) }
 							{ /* 料金の単位が「1ツアーあたり」のメニュー（#1002）。人数を入力しても料金が変わらないことを人数欄の下で伝える。 */ }
-							{ isPerBooking &&
+							{ ! priceHidden &&
+								isPerBooking &&
 								selectedSlot &&
 								basePrice !== null && (
 									<p
@@ -5184,7 +5191,8 @@ export const ReservationApp = ( {
 															'vk-booking-manager'
 													  ) }
 											</p>
-											{ exclusiveFeePerPerson > 0 &&
+											{ ! priceHidden &&
+												exclusiveFeePerPerson > 0 &&
 												( exclusiveFeeExempted ? (
 													<p className="vkbm-plan-summary__exclusive-note vkbm-plan-summary__exclusive-note--muted">
 														{ sprintf(
@@ -5220,7 +5228,8 @@ export const ReservationApp = ( {
 							{ /* 後挿入の live region はスクリーンリーダーが初回読み上げしないことがあるため、 */ }
 							{ /* 貸切料金が発生し得る場面（メニューがユーザー貸切ON＋単価あり）では領域自体を常に描画し、 */ }
 							{ /* チェックの選択状態に応じて内側の金額行のみを出し入れする。 */ }
-							{ exclusiveSelectable &&
+							{ ! priceHidden &&
+								exclusiveSelectable &&
 								selectedSlot &&
 								exclusiveFeePerPerson > 0 && (
 									<div

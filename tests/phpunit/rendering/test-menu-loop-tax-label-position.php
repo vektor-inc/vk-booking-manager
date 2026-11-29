@@ -126,4 +126,17 @@ class Menu_Loop_Tax_Label_Position_Test extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '#3,500[^<]*<span class="vkbm-menu-loop__card-price-tax">\(税込\)</span>#u', $output );
 		$this->assertStringNotContainsString( 'vkbm-menu-loop__card-prices-tax', $output );
 	}
+
+	/**
+	 * 料金非表示メニューのテキスト一覧から料金を除く。
+	 */
+	public function test_text_item_hides_price(): void {
+		$menu_id = $this->create_menu();
+		update_post_meta( $menu_id, Service_Menu_Post_Type::META_HIDE_PRICE, '1' );
+		$method = new ReflectionMethod( Menu_Loop_Block::class, 'render_text_item' );
+		$method->setAccessible( true );
+		$output = $method->invoke( $this->block, get_post( $menu_id ), array() );
+		$this->assertStringNotContainsString( '3,500', $output );
+		$this->assertStringNotContainsString( 'vkbm-menu-loop__text-price', $output );
+	}
 }
