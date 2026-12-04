@@ -185,7 +185,7 @@ class Provider_Settings_Page_Payment_Instructions_Test extends WP_UnitTestCase {
 
 			// 常に表示する説明文。
 			$this->assertStringContainsString(
-				'Enter payment information for customers (for example, payment methods accepted at the store and receipts). This is shown in the &quot;Payment method&quot; section of the booking confirmation screen.',
+				'Enter payment information for customers (for example, payment methods accepted on-site and receipts). This is shown in the &quot;Payment method&quot; section of the booking confirmation screen.',
 				$output,
 				$name . '（常に表示する説明文）'
 			);

@@ -31,6 +31,7 @@ use VKBookingManager\PostTypes\Booking_Post_Type;
 use VKBookingManager\PostTypes\Resource_Post_Type;
 use VKBookingManager\PostTypes\Service_Menu_Post_Type;
 use VKBookingManager\ProviderSettings\Settings_Repository;
+use VKBookingManager\ProviderSettings\Email_Guidance;
 use VKBookingManager\Resources\Resource_Tag_Taxonomy;
 use VKBookingManager\Staff\Staff_Editor;
 use WP_Post;
@@ -172,7 +173,7 @@ class Booking_Notification_Service {
 
 		$subject = sprintf(
 			/* translators: %s: Provider name. */
-			__( '[ %s ] Please complete your reservation (confirmation email)', 'vk-booking-manager' ),
+			__( '[ %s ] Please complete your reservation request (confirmation email)', 'vk-booking-manager' ),
 			$payload['provider_name']
 		);
 
@@ -180,9 +181,13 @@ class Booking_Notification_Service {
 		$lines      = array();
 		$lines[]    = __( 'Dear customer,', 'vk-booking-manager' );
 		$lines[]    = '';
-		$lines[]    = __( 'Your reservation is not complete yet. Please open the following link to complete your reservation.', 'vk-booking-manager' );
+		$lines[]    = __( 'Your reservation request is not complete yet. Please open the following link to complete your request.', 'vk-booking-manager' );
 		$lines[]    = '';
 		$lines[]    = (string) ( $data['verify_url'] ?? '' );
+		$lines[]    = '';
+		$lines[]    = ! empty( $data['is_pending'] )
+			? __( 'When you open the link, your request will be complete and received as a tentative reservation. We will review the details and email you once your reservation is confirmed.', 'vk-booking-manager' )
+			: __( 'When you open the link, your request will be complete and your reservation will be confirmed.', 'vk-booking-manager' );
 		$lines[]    = '';
 		if ( $expires_at > 0 ) {
 			$lines[] = sprintf(
@@ -193,9 +198,6 @@ class Booking_Notification_Service {
 			$lines[] = __( 'If the link has expired, please make the reservation again from the reservation page.', 'vk-booking-manager' );
 		}
 		$lines[] = __( 'We check availability again when you open the link. If the date and time have been taken by another reservation in the meantime, the reservation cannot be made.', 'vk-booking-manager' );
-		if ( ! empty( $data['is_pending'] ) ) {
-			$lines[] = __( 'After you open the link, your reservation will be a provisional reservation. The administrator will review and confirm it.', 'vk-booking-manager' );
-		}
 		$lines[] = '';
 		// 確認前の自由入力を本文に出さないよう、送信に渡す payload と分ける。
 		$body_payload                  = $payload;
@@ -997,7 +999,7 @@ class Booking_Notification_Service {
 			$hours_before
 		);
 
-		$body = $this->render_customer_body( $payload, $lead );
+		$body = $this->render_customer_body( $payload, $lead, self::TYPE_REMINDER_CUSTOMER );
 
 		// リマインダーは再送（attempt）の概念を持たないため 0 を渡す（#510）。
 		$sent = $this->send_mail(
@@ -1033,6 +1035,36 @@ class Booking_Notification_Service {
 	 * @return bool
 	 */
 	private function send_mail( string $to, string $subject, string $body, string $type, array $payload, int $attempt = 0, int $max_attempts = 0, int $booking_id = 0 ): bool {
+		/**
+		 * 送信直前の通知メール。確認メールのリンクを消すと申し込みを完了できない。
+		 * payload には氏名・メールアドレス・電話番号などの個人情報と guest_cancel_token / guest_cancel_url が含まれる。
+		 * 確認メールの本文には確認用トークン付き URL が含まれる。外部サービスへ送信したり、ログへ出力したりしない。
+		 *
+		 * @param array{subject:string,body:string} $mail 件名と本文。
+		 * @param string $type 通知タイプ。
+		 * @param int $booking_id 予約 ID。確認メールでは 0。
+		 * @param array<string,mixed> $payload 予約または申し込み内容。
+		 * @param string $locale 送信時の言語。
+		 */
+		$filtered_mail = apply_filters(
+			'vkbm_notification_mail',
+			array(
+				'subject' => $subject,
+				'body'    => $body,
+			),
+			$type,
+			$booking_id,
+			$payload,
+			get_locale()
+		);
+		if ( is_array( $filtered_mail ) ) {
+			if ( isset( $filtered_mail['subject'] ) && is_string( $filtered_mail['subject'] ) && '' !== trim( $filtered_mail['subject'] ) ) {
+				$subject = str_replace( array( "\r", "\n" ), ' ', $filtered_mail['subject'] );
+			}
+			if ( isset( $filtered_mail['body'] ) && is_string( $filtered_mail['body'] ) && '' !== trim( $filtered_mail['body'] ) ) {
+				$body = $filtered_mail['body'];
+			}
+		}
 		$mail_header = $this->get_mail_header( $type, $payload );
 		$from_name   = $this->sanitize_mail_header_name( (string) $mail_header['name'] );
 		$headers     = $this->build_headers( (string) $mail_header['reply_to'] );
@@ -1416,14 +1448,14 @@ class Booking_Notification_Service {
 				return array(
 					/* translators: %s: Provider name. */
 					'subject' => sprintf( __( '[ %s ] Your reservation has been confirmed', 'vk-booking-manager' ), $payload['provider_name'] ),
-					'body'    => $this->render_customer_body( $payload, __( 'Your reservation has been confirmed.', 'vk-booking-manager' ) ),
+					'body'    => $this->render_customer_body( $payload, __( 'Your reservation has been confirmed.', 'vk-booking-manager' ), $type ),
 				);
 
 			case self::TYPE_CANCELLED_CUSTOMER:
 				return array(
 					/* translators: %s: Provider name. */
 					'subject' => sprintf( __( '[ %s ] Your reservation has been canceled', 'vk-booking-manager' ), $payload['provider_name'] ),
-					'body'    => $this->render_customer_body( $payload, __( 'Your reservation has been cancelled.', 'vk-booking-manager' ) ),
+					'body'    => $this->render_customer_body( $payload, __( 'Your reservation has been cancelled.', 'vk-booking-manager' ), $type ),
 				);
 
 			case self::TYPE_CANCELLED_PROVIDER:
@@ -1438,7 +1470,7 @@ class Booking_Notification_Service {
 				return array(
 					/* translators: %1$s: Provider name, %2$s: Booking status label. */
 					'subject' => sprintf( __( '[ %1$s ][ %2$s ] Your reservation has been accepted.', 'vk-booking-manager' ), $payload['provider_name'], __( 'Pending', 'vk-booking-manager' ) ),
-					'body'    => $this->render_customer_body( $payload, __( 'We have tentatively accepted your reservation.', 'vk-booking-manager' ) ),
+					'body'    => $this->render_customer_body( $payload, __( 'We have tentatively accepted your reservation.', 'vk-booking-manager' ), self::TYPE_PENDING_CUSTOMER ),
 				);
 		}
 	}
@@ -1560,13 +1592,14 @@ class Booking_Notification_Service {
 	}
 
 	/**
-	 * Format message body for customers.
+	 * お客様宛てのメール本文を組み立てる。
 	 *
-	 * @param array<string,mixed> $payload Booking payload.
-	 * @param string              $lead    Leading sentence.
-	 * @return string
+	 * @param array<string,mixed> $payload 予約内容。
+	 * @param string              $lead    冒頭の文。
+	 * @param string              $type    通知種別。
+	 * @return string メール本文。
 	 */
-	private function render_customer_body( array $payload, string $lead ): string {
+	private function render_customer_body( array $payload, string $lead, string $type = '' ): string {
 		$lines               = array();
 		$cancellation_policy = trim( Multilingual_Labels::resolve_text( 'provider_cancellation_policy', (string) ( $payload['provider_cancellation_policy'] ?? '' ) ) );
 
@@ -1575,24 +1608,32 @@ class Booking_Notification_Service {
 		$lines[] = '';
 		$lines[] = $lead;
 		if ( 'pending' === (string) ( $payload['status'] ?? '' ) ) {
-			$lines[] = __( 'This reservation is a provisional reservation. The administrator will review and confirm it.', 'vk-booking-manager' );
+			$lines[] = __( 'This reservation is tentative. It will be confirmed after we review it.', 'vk-booking-manager' );
 		}
 		if ( ! empty( $payload['unverified_guest'] ) && 'pending' === (string) ( $payload['status'] ?? '' ) ) {
-			$lines[] = __( 'Your reservation is not yet confirmed. We will send another email when the store confirms it.', 'vk-booking-manager' );
+			$lines[] = __( 'Your reservation is not yet confirmed. We will email you again once it is confirmed.', 'vk-booking-manager' );
 			$lines[] = ! empty( $payload['guest_cancel_url'] )
 				? __( 'If you do not recognize this email, please cancel from the link under About cancellation below.', 'vk-booking-manager' )
-				: __( 'If you do not recognize this email, please contact the store.', 'vk-booking-manager' );
+				: ( ! empty( $payload['provider_phone'] ) || ! empty( $payload['provider_address'] ) || ! empty( $payload['provider_site'] )
+					? __( 'If you do not recognize this email, please contact us using the details at the end of this email.', 'vk-booking-manager' )
+					: __( 'If you do not recognize this email, please contact us.', 'vk-booking-manager' ) );
 		}
 		$lines[]      = __( 'Please check the following information.', 'vk-booking-manager' );
 		$lines[]      = '';
 		$lines        = array_merge( $lines, $this->get_reservation_information_lines( $payload ) );
 		$customer_tel = isset( $payload['customer_tel'] ) && '' !== $payload['customer_tel'] ? $payload['customer_tel'] : __( 'Not provided', 'vk-booking-manager' );
 		/* translators: %s: Customer contact value. */
-		$lines[] = sprintf( __( 'Contact: %s', 'vk-booking-manager' ), $customer_tel );
-		$lines   = array_merge( $lines, \VKBookingManager\Common\Booking_Custom_Fields::build_email_lines( is_array( $payload['custom_fields'] ?? null ) ? $payload['custom_fields'] : array() ) );
-		$lines[] = __( 'Request contents/memo:', 'vk-booking-manager' );
-		$lines[] = $payload['memo'];
-		$lines[] = '';
+		$lines[]  = sprintf( __( 'Contact: %s', 'vk-booking-manager' ), $customer_tel );
+		$lines    = array_merge( $lines, \VKBookingManager\Common\Booking_Custom_Fields::build_email_lines( is_array( $payload['custom_fields'] ?? null ) ? $payload['custom_fields'] : array() ) );
+		$lines[]  = __( 'Request contents/memo:', 'vk-booking-manager' );
+		$lines[]  = $payload['memo'];
+		$lines[]  = '';
+		$guidance = Email_Guidance::texts_for( (array) ( get_option( 'vkbm_provider_settings', array() )[ Email_Guidance::KEY ] ?? array() ), $type, determine_locale() );
+		if ( array() !== $guidance ) {
+			$lines[] = __( '--- Guidance ---', 'vk-booking-manager' );
+			$lines[] = implode( "\n\n", $guidance );
+			$lines[] = '';
+		}
 		if ( '' !== $cancellation_policy ) {
 			$lines[] = '';
 			$lines[] = __( '--- Cancellation Policy ---', 'vk-booking-manager' );

@@ -547,6 +547,7 @@ class Multilingual_Labels_Test extends WP_UnitTestCase {
 	 */
 	public function test_multilingual_panel_textareas(): void {
 		update_option( Multilingual_Labels::OPTION_KEY, array( 'en_US' => array() ) );
+		update_option( Settings_Repository::OPTION_KEY, array( 'email_guidance_items' => array( array( 'id' => \VKBookingManager\Common\Booking_Custom_Fields::generate_id(), 'text' => '基本の案内', 'targets' => array( 'confirmed_customer' ), 'translations' => array() ) ) ) );
 		$panel = new Multilingual_Settings_Panel( array(), false, false, admin_url( 'admin.php?page=vkbm-provider-settings&tab=notation' ) );
 		ob_start();
 		$panel->render();
@@ -564,6 +565,7 @@ class Multilingual_Labels_Test extends WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/<textarea[^>]*data-multilingual-key="provider_booking_complete_message_pending"[^>]*maxlength="1000"/', $html );
 		$this->assertDoesNotMatchRegularExpression( '/<textarea[^>]*data-multilingual-key="provider_cancellation_policy"[^>]*maxlength=/', $html );
 		$this->assertDoesNotMatchRegularExpression( '/<textarea[^>]*data-multilingual-key="provider_payment_method"[^>]*maxlength=/', $html );
+		$this->assertMatchesRegularExpression( '/<tr class="vkbm-multilingual__guidance-item">\s*<th scope="row"><label[^>]*>Guidance 1<\/label><\/th>\s*<td><textarea[^>]*><\/textarea>\s*<p class="description vkbm-multilingual__guidance-target-summary">Emails:/', $html );
 	}
 
 	/**

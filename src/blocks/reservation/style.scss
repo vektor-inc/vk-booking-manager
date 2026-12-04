@@ -1506,6 +1506,7 @@ $vkbm-plan-summary-control-height: 44px;
 // 予約完了画面の通知ブロック（見出し＋任意の本文）。
 // 見出しは中央揃え、本文は読みやすいよう左揃えにして管理画面で入力した改行を保持する。
 .vkbm-confirm__complete {
+	padding: 1.5rem;
 
 	// 表示時にスクリプトからフォーカスを移す（tabIndex={ -1 }）ため、ブラウザ標準の青い枠ではなく
 	// プロジェクト共通のフォーカス枠で描く。周囲に隙間があり外側に描いても重ならない。
@@ -1540,6 +1541,14 @@ $vkbm-plan-summary-control-height: 44px;
 		overflow-wrap: anywhere;
 		text-align: left;
 		white-space: pre-line;
+		// 再訪時は固定文が2段落目になるため、全段落で末尾1文字と長音の孤立を防ぐ。
+		line-break: strict;
+		word-break: auto-phrase;
+	}
+
+	// 完了画面系の通知で並ぶ段落を行間より離す（キャンセル用リンク画面にも効く）。
+	.vkbm-confirm__complete-message + .vkbm-confirm__complete-message {
+		margin-top: 1.125rem;
 	}
 }
 
@@ -2037,7 +2046,7 @@ $vkbm-plan-summary-control-height: 44px;
 
 		// 共通アラートの子孫セレクタより優先し、見出しと宛先を離す。
 		&.vkbm-alert .vkbm-confirm__complete-title {
-			margin: 0 0 0.75rem;
+			margin: 0 0 1rem;
 			line-height: 1.4;
 		}
 
@@ -2057,7 +2066,29 @@ $vkbm-plan-summary-control-height: 44px;
 		}
 
 		.vkbm-confirm__guest-sent-notice {
-			margin: 0.75rem 0 0;
+			margin-bottom: 1rem;
+			padding: 1rem;
+			border: 2px solid var(--vkbm--color--info-text);
+			border-radius: var(--vkbm--radius--sm);
+
+			.vkbm-confirm__guest-sent-icon {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				width: 1.2em;
+				height: 1.2em;
+				border: 2px solid currentcolor;
+				border-radius: 50%;
+				line-height: 1;
+			}
+
+			.vkbm-confirm__complete-message + .vkbm-confirm__complete-message {
+				margin-top: 0.875rem;
+			}
+
+			.vkbm-confirm__complete-message {
+				margin: 0;
+			}
 		}
 
 		.vkbm-confirm__guest-sent-help {

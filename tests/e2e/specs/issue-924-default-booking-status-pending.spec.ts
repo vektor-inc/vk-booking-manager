@@ -311,7 +311,7 @@ test.describe( 'Issue #924: default booking status is pending', () => {
 		await expect(
 			complete.locator( '.vkbm-confirm__complete-title' )
 		).toHaveText(
-			/仮予約を受け付けました|Your tentative reservation has been received\./
+			/お申し込みが完了しました|Your reservation request is complete/
 		);
 
 		// @check 予約のステータスが「仮予約」で保存される

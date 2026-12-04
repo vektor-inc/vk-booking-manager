@@ -77,7 +77,7 @@ class Availability_Controller_Permissions_Test extends WP_UnitTestCase {
 				'test_condition_name' => 'アーカイブ済み => 従来どおり汎用文言',
 				'meta'                => array( '_vkbm_is_archived' => '1' ),
 				'expected_code'       => 'reservation_unavailable',
-				'expected_message'    => 'We are not currently accepting reservations for this content. Please choose a different menu, or contact the site administrator for assistance.',
+				'expected_message'    => 'We are not currently accepting reservations for this content. Please choose a different menu, or contact us for assistance.',
 			),
 		);
 
@@ -171,7 +171,7 @@ class Availability_Controller_Permissions_Test extends WP_UnitTestCase {
 				$this->assertNotSame( 'staff_not_configured', $code, $case['test_condition_name'] . ' / 元のエラーコードが漏れてはならない' );
 				$this->assertSame( 'reservation_unavailable', $code, $case['test_condition_name'] );
 				$this->assertSame(
-					'We are not currently accepting reservations for this content. Please choose a different menu, or contact the site administrator for assistance.',
+					'We are not currently accepting reservations for this content. Please choose a different menu, or contact us for assistance.',
 					$message,
 					$case['test_condition_name']
 				);

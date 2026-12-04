@@ -104,7 +104,7 @@ class Payment_Instructions_Test extends WP_UnitTestCase {
 			),
 			array(
 				'test_condition_name' => '新しい日本語の初期値 => false',
-				'text'                => 'ご来店時のお支払いには、現金・クレジットカード・交通系ICカードがご利用いただけます。',
+				'text'                => '現地でのお支払いには、現金・クレジットカード・交通系ICカードがご利用いただけます。',
 				'expected'            => false,
 			),
 			array(

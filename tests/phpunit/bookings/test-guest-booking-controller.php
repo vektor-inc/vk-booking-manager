@@ -1388,7 +1388,7 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 			$this->assertTrue( $sent, $case['test_condition_name'] );
 			$this->assertCount( 1, $mails, $case['test_condition_name'] );
 			$this->assertSame( 'guest@example.com', $mails[0]['to'], $case['test_condition_name'] );
-			$this->assertStringContainsString( 'テスト店', $mails[0]['subject'], $case['test_condition_name'] );
+			$this->assertSame( sprintf( __( '[ %s ] Please complete your reservation request (confirmation email)', 'vk-booking-manager' ), 'テスト店' ), $mails[0]['subject'], $case['test_condition_name'] );
 			$body = (string) $mails[0]['message'];
 			$this->assertStringContainsString( 'vkbm_guest_verify=ABCDEFGHIJKLMNOPQRSTUVWXYZ012345', $body, $case['test_condition_name'] . '（リンク）' );
 			$this->assertStringNotContainsString( 'ゲスト 太郎', $body, $case['test_condition_name'] . '（お名前）' );
@@ -1401,7 +1401,14 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 			$signature_pos = strpos( $body, '===========' );
 			$info_pos      = strpos( $body, __( '--- Reservation information ---', 'vk-booking-manager' ) );
 			$this->assertTrue( false !== $notice_pos && $info_pos < $notice_pos && $notice_pos < $signature_pos, $case['test_condition_name'] . '（心当たりの案内は予約内容の後・署名の前）' );
-			$this->assertSame( $case['expect_pending_text'], false !== strpos( $body, __( 'After you open the link, your reservation will be a provisional reservation. The administrator will review and confirm it.', 'vk-booking-manager' ) ), $case['test_condition_name'] );
+			$pending_note   = __( 'When you open the link, your request will be complete and received as a tentative reservation. We will review the details and email you once your reservation is confirmed.', 'vk-booking-manager' );
+			$confirmed_note = __( 'When you open the link, your request will be complete and your reservation will be confirmed.', 'vk-booking-manager' );
+			$this->assertSame( $case['expect_pending_text'], str_contains( $body, $pending_note ), $case['test_condition_name'] . '（仮予約の補足）' );
+			$this->assertSame( ! $case['expect_pending_text'], str_contains( $body, $confirmed_note ), $case['test_condition_name'] . '（即時確定の補足）' );
+			$this->assertStringContainsString( __( 'Your reservation request is not complete yet. Please open the following link to complete your request.', 'vk-booking-manager' ), $body );
+			$note          = $case['expect_pending_text'] ? $pending_note : $confirmed_note;
+			$expiry_prefix = explode( '%s', __( 'This link is valid until %s.', 'vk-booking-manager' ) )[0];
+			$this->assertTrue( strpos( $body, 'vkbm_guest_verify=' ) < strpos( $body, $note ) && strpos( $body, $note ) < strpos( $body, $expiry_prefix ), $case['test_condition_name'] . '（リンク・補足・期限の順）' );
 		}
 
 		// メールアドレスが正しくなければ送らない。

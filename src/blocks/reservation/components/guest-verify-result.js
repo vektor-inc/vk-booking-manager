@@ -1,5 +1,6 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { formatBookingDateTimeParts } from '../format-wp-date';
+import { hasProviderPhoneNumber } from '../provider-phone';
 import { formatGuestsCount } from '../../shared/guests';
 import { getMenuHeading } from './menu-label';
 
@@ -36,11 +37,12 @@ const TONE = {
  * @param {Object} result                 サーバーから渡された結果（result・repeat）。
  * @param {Object} options                追加の値。
  * @param {string} options.pendingMessage 仮予約の完了画面の案内文（基本設定の実効値）。
- * @return {{tone: string, title: string, messages: string[], buttonLabel: string, showSummary: boolean}} 画面の内容。
+ * @param {string} options.providerPhone  事業者の電話番号。
+ * @return {{tone: string, title: string, messages: Array<string|JSX.Element>, buttonLabel: string, showSummary: boolean}} 画面の内容。
  */
 export const getGuestVerifyResultView = (
 	result,
-	{ pendingMessage = '' } = {}
+	{ pendingMessage = '', providerPhone = '' } = {}
 ) => {
 	const repeatMessage = result?.repeat
 		? __( 'This link has already been confirmed.', 'vk-booking-manager' )
@@ -67,11 +69,15 @@ export const getGuestVerifyResultView = (
 			return {
 				tone: TONE.SUCCESS,
 				title: __(
-					'Your tentative reservation has been received',
+					'Your reservation request is complete',
 					'vk-booking-manager'
 				),
 				messages: [
 					repeatMessage,
+					__(
+						'This is currently a tentative reservation. It is not confirmed yet.',
+						'vk-booking-manager'
+					),
 					pendingMessage ||
 						__(
 							'We will check the details and email you once your reservation is confirmed. Please wait for that email. You can close this page.',
@@ -182,13 +188,35 @@ export const getGuestVerifyResultView = (
 					'vk-booking-manager'
 				),
 				messages: [
-					`${ __(
+					__(
 						'This reservation cannot be accepted online.',
 						'vk-booking-manager'
-					) } ${ __(
-						'Please contact the store directly.',
-						'vk-booking-manager'
-					) }`,
+					),
+					hasProviderPhoneNumber( providerPhone ) ? (
+						<>
+							{ __(
+								'Sorry for the inconvenience, but please contact us by phone.',
+								'vk-booking-manager'
+							) }{ ' ' }
+							<a
+								href={ `tel:${ providerPhone.replace(
+									/[^0-9+]/g,
+									''
+								) }` }
+							>
+								{ sprintf(
+									/* translators: %s: Provider phone number. */
+									__( 'TEL: %s', 'vk-booking-manager' ),
+									providerPhone
+								) }
+							</a>
+						</>
+					) : (
+						__(
+							'Sorry for the inconvenience, but please contact us directly.',
+							'vk-booking-manager'
+						)
+					),
 				],
 				buttonLabel: toPageLabel,
 				showSummary: false,
@@ -339,6 +367,7 @@ export const GuestVerifyBookingSummary = ( {
  * @param {Object} props                    プロパティ。
  * @param {Object} props.result             サーバーから渡された結果。
  * @param {string} props.pendingMessage     仮予約の完了画面の案内文。
+ * @param {string} props.providerPhone      事業者の電話番号。
  * @param {string} props.reservationPageUrl 「予約ページへ」のリンク先。
  * @param {string} props.resourceLabel      担当の見出し。
  * @param {string} props.guestsLabel        人数の見出し。
@@ -350,6 +379,7 @@ export const GuestVerifyBookingSummary = ( {
 export const GuestVerifyResult = ( {
 	result,
 	pendingMessage = '',
+	providerPhone = '',
 	reservationPageUrl = '',
 	resourceLabel = '',
 	guestsLabel = '',
@@ -357,7 +387,10 @@ export const GuestVerifyResult = ( {
 	menuLabel = '',
 	containerRef = null,
 } ) => {
-	const view = getGuestVerifyResultView( result, { pendingMessage } );
+	const view = getGuestVerifyResultView( result, {
+		pendingMessage,
+		providerPhone,
+	} );
 
 	return (
 		<>
@@ -368,11 +401,8 @@ export const GuestVerifyResult = ( {
 				data-vkbm-guest-result={ result?.result || '' }
 			>
 				<h3 className="vkbm-confirm__complete-title">{ view.title }</h3>
-				{ view.messages.map( ( message ) => (
-					<p
-						key={ message }
-						className="vkbm-confirm__complete-message"
-					>
+				{ view.messages.map( ( message, index ) => (
+					<p key={ index } className="vkbm-confirm__complete-message">
 						{ message }
 					</p>
 				) ) }

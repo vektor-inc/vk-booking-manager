@@ -661,7 +661,7 @@
 	grid-column: 1 / -2;
 }
 
-// 単価と人数は、広いときは親の列にそのまま載せ、狭いときは 1 つの塊（flex）にして小計の左に置く。
+// 単価と人数は、広いときは親の列にそのまま載せ、狭いときは 1 つの塊（flex）にして小計の前段に置く。
 .vkbm-lodging__night-calc {
 	display: contents;
 
@@ -727,7 +727,7 @@
 }
 
 // 内訳の箱が狭いとき（32em = 16px で 512px 以下。375px の画面では必ずここに入る）は、
-// 区分名を上の段、単価 × 人数と小計を下の段にして、金額どうしが重ならないようにする。
+// 区分名・単価と人数・小計を別の段にして、8桁の金額でも重ならないようにする。
 @container vkbm-night-breakdown (max-width: 32em) {
 
 	.vkbm-lodging__nights--priced {
@@ -743,12 +743,13 @@
 		grid-column: 1 / -1;
 	}
 
-	// 狭い箱は 2 段なので、小計の左の余白は不要（金額列の幅だけで足りる）。
+	// 狭い箱では金額列の左の余白は不要。基本料金の金額は見出しと同じ段に残す。
 	.vkbm-lodging__night-guest > .vkbm-lodging__night-price {
 		padding-left: 0;
 	}
 
 	.vkbm-lodging__night-calc {
+		grid-column: 1 / -1;
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0 var(--vkbm--spacing--xs, 0.5rem);
@@ -756,6 +757,11 @@
 		> * {
 			text-align: left;
 		}
+	}
+
+	// 小計を独立した段に置き、単価の文字が小計に食い込むのを防ぐ。
+	.vkbm-lodging__night-calc + .vkbm-lodging__night-price {
+		grid-column: 1 / -1;
 	}
 
 	.vkbm-lodging__night-subtotal > :first-child {

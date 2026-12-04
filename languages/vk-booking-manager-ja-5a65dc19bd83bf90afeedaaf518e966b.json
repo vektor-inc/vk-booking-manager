@@ -584,7 +584,7 @@
 				"お電話でご連絡ください。"
 			],
 			"Please contact us directly.": [
-				"店舗へ直接ご連絡ください。"
+				"直接ご連絡ください。"
 			],
 			"This cancellation link cannot be used": [
 				"このキャンセル用リンクは使えません"
@@ -646,14 +646,17 @@
 			"We have sent you a confirmation email": [
 				"確認メールをお送りしました"
 			],
+			"Your reservation request is not complete yet.": [
+				"お申し込みはまだ完了していません。"
+			],
+			"Please open the link in the email to complete your reservation request.": [
+				"メールのリンクを開いて、お申し込みを完了してください。"
+			],
 			"Sent to: %s": [
 				"宛先: %s"
 			],
 			"Valid until: %s": [
 				"有効期限: %s"
-			],
-			"Your reservation is not confirmed until you open the link.": [
-				"リンクを開くまで予約は確定していません。"
 			],
 			"Correct the email address and send again": [
 				"メールアドレスを修正して送り直す"
@@ -670,8 +673,11 @@
 			"We will check the details and email you once your reservation is confirmed. Please wait for that email. You can close this page.": [
 				"ご予約内容を確認のうえ、予約確定のご連絡をメールでお送りします。確定のメールが届くまで、しばらくお待ちください。この画面は閉じていただいて構いません。"
 			],
-			"Your tentative reservation has been received": [
-				"仮予約を受け付けました"
+			"Your reservation request is complete": [
+				"お申し込みが完了しました"
+			],
+			"This is currently a tentative reservation. It is not confirmed yet.": [
+				"現在は仮予約です。ご予約はまだ確定していません。"
 			],
 			"This link has already been confirmed.": [
 				"このリンクは、すでに確認済みです。"
@@ -721,8 +727,11 @@
 			"This reservation cannot be accepted online.": [
 				"このご予約はオンラインでは受け付けられません。"
 			],
-			"Please contact the store directly.": [
-				"店舗へ直接お問い合わせください。"
+			"Sorry for the inconvenience, but please contact us by phone.": [
+				"お手数ですが、お電話でお問い合わせください。"
+			],
+			"Sorry for the inconvenience, but please contact us directly.": [
+				"お手数ですが、直接お問い合わせください。"
 			],
 			"You can cancel from the cancellation link in your reservation confirmation email.": [
 				"お手元の予約確認メールのキャンセル用リンクからキャンセルできます。"
@@ -991,6 +1000,9 @@
 			"A reservation for the same date and time already exists. Please change the date and time.": [
 				"同じ日時の予約が既に存在します。日時を変更してください。"
 			],
+			"Requests/Notes": [
+				"ご要望・備考"
+			],
 			"The URL does not include a temporary reservation data parameter. Please try again from the reservation page.": [
 				"URLに一時予約データパラメータが含まれていません。予約ページからもう一度お試しください。"
 			],
@@ -1033,9 +1045,6 @@
 			"Please enter your contact phone number.": [
 				"ご連絡先の電話番号を入力してください。"
 			],
-			"Requests/Notes": [
-				"ご要望・備考"
-			],
 			"Payment method": [
 				"決済方法"
 			],
@@ -1063,11 +1072,11 @@
 			"If the minimum number of participants is not reached, the session may not take place.": [
 				"最少催行人数に満たない場合、開催されない可能性があります。"
 			],
-			"We will send you a confirmation email after you submit. Your reservation will be completed when you open the link in the email.": [
-				"送信後に確認メールをお送りします。メールのリンクを開くと予約が完了します。"
+			"We will send you a confirmation email after you submit. Your reservation request will be complete when you open the link in the email.": [
+				"送信後に確認メールをお送りします。メールのリンクを開くと、お申し込みが完了します。"
 			],
 			"Your tentative reservation will be received when you submit. We will email you once it is confirmed. Please check your email address before submitting.": [
-				"送信すると仮予約として受け付けます。お店が内容を確認して予約が確定したら、メールでお知らせします。メールアドレスに間違いがないか、送信前にご確認ください。"
+				"送信すると仮予約として受け付けます。内容を確認してご予約が確定しましたら、メールでお知らせします。メールアドレスに間違いがないか、送信前にご確認ください。"
 			],
 			"Send confirmation email": [
 				"確認メールを送信する"
@@ -1081,8 +1090,11 @@
 			"We sent your reservation details to %s.": [
 				"予約内容のお知らせを%sにお送りしました。"
 			],
-			"If you entered the wrong email address, please contact the store.": [
-				"メールアドレスを間違えた場合は、お手数ですがお店へご連絡ください。"
+			"If you entered the wrong email address, please call us.": [
+				"メールアドレスを間違えた場合は、お手数ですがお電話でご連絡ください。"
+			],
+			"If you entered the wrong email address, please contact us directly.": [
+				"メールアドレスを間違えた場合は、お手数ですが直接ご連絡ください。"
 			],
 			"Added to favorites.": [
 				"お気に入りに登録しました。"
@@ -1098,12 +1110,6 @@
 			],
 			"Online reservations are not available at the moment.": [
 				"ただいまオンラインでの予約を受け付けられません。"
-			],
-			"Sorry for the inconvenience, but please contact us directly.": [
-				"お手数ですが、店舗へ直接お問い合わせください。"
-			],
-			"Sorry for the inconvenience, but please contact us by phone.": [
-				"お手数ですが、お電話でお問い合わせください。"
 			],
 			"The booking system is temporarily unavailable. Please try again later.": [
 				"現在、予約システムが一時的にご利用いただけません。しばらくしてから再度お試しください。"

@@ -11,6 +11,7 @@ import {
 import apiFetch from '@wordpress/api-fetch';
 import { formatCurrency, normalizePriceValue } from '../shared/pricing';
 import { formatBookingDateTimeParts } from './format-wp-date';
+import { hasProviderPhoneNumber } from './provider-phone';
 import { resolveLoginState } from '../shared/auth';
 import { resolveApiErrorMessage } from '../shared/rest-error-message';
 import {
@@ -290,6 +291,8 @@ export const BookingConfirmApp = ( {
 	const [ providerName, setProviderName ] = useState( '' );
 	// 予約画面と同じフッター（#796）。キャンセルポリシー・利用規約の本文は上の state と同じ値。
 	const [ footerSettings, setFooterSettings ] = useState( null );
+	const providerPhone =
+		window.vkbmReservationConfig?.providerPhone?.trim() || '';
 	const [ providerLogoUrl, setProviderLogoUrl ] = useState( '' );
 	const [ providerLogoWidth, setProviderLogoWidth ] = useState( 0 );
 	const [ showProviderLogo, setShowProviderLogo ] = useState( false );
@@ -2139,10 +2142,7 @@ export const BookingConfirmApp = ( {
 	// 仮予約は「見出し＋案内文」、即時確定は従来どおり見出しのみ（本文なし）。
 	const isPendingComplete = createdStatus === 'pending';
 	const completeTitle = isPendingComplete
-		? __(
-				'Your tentative reservation has been received',
-				'vk-booking-manager'
-		  )
+		? __( 'Your reservation request is complete', 'vk-booking-manager' )
 		: successMessage;
 	const completeMessage = isPendingComplete
 		? pendingCompleteMessage ||
@@ -3417,7 +3417,7 @@ export const BookingConfirmApp = ( {
 							<p className="vkbm-confirm__guest-submit-note">
 								{ guestEmailVerificationRequired
 									? __(
-											'We will send you a confirmation email after you submit. Your reservation will be completed when you open the link in the email.',
+											'We will send you a confirmation email after you submit. Your reservation request will be complete when you open the link in the email.',
 											'vk-booking-manager'
 									  )
 									: __(
@@ -3479,6 +3479,14 @@ export const BookingConfirmApp = ( {
 							<BookingCompleteNotice
 								title={ completeTitle }
 								message={ completeMessage }
+								statusMessage={
+									isPendingComplete
+										? __(
+												'This is currently a tentative reservation. It is not confirmed yet.',
+												'vk-booking-manager'
+										  )
+										: ''
+								}
 								containerRef={ completeNoticeRef }
 								className={
 									showGuestForm &&
@@ -3513,20 +3521,28 @@ export const BookingConfirmApp = ( {
 												) }
 											</p>
 											<p className="vkbm-confirm__complete-message">
-												{ __(
-													'If you entered the wrong email address, please contact the store.',
-													'vk-booking-manager'
-												) }
+												{ hasProviderPhoneNumber(
+													providerPhone
+												)
+													? __(
+															'If you entered the wrong email address, please call us.',
+															'vk-booking-manager'
+													  )
+													: __(
+															'If you entered the wrong email address, please contact us directly.',
+															'vk-booking-manager'
+													  ) }
 											</p>
-											{ footerSettings?.footer?.phone && (
+											{ hasProviderPhoneNumber(
+												providerPhone
+											) && (
 												<p className="vkbm-confirm__complete-message">
 													{ sprintf(
 														__(
 															'TEL %s',
 															'vk-booking-manager'
 														),
-														footerSettings.footer
-															.phone
+														providerPhone
 													) }
 												</p>
 											) }

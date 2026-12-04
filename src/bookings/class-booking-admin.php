@@ -3028,7 +3028,7 @@ class Booking_Admin {
 	 *
 	 * @return array<string, string>
 	 */
-	private function get_status_options(): array {
+	public static function get_status_options(): array {
 		return array(
 			self::STATUS_CONFIRMED => __( 'Confirmed', 'vk-booking-manager' ),
 			self::STATUS_PENDING   => __( 'Pending', 'vk-booking-manager' ),

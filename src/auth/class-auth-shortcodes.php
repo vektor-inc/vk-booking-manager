@@ -1124,7 +1124,7 @@ class Auth_Shortcodes {
 						<?php
 else :
 	?>
-						<span class="vkbm-attendee-roster__unregistered"><?php esc_html_e( 'Not registered', 'vk-booking-manager' ); ?></span><?php endif; ?></label><p class="vkbm-auth-form__note"><?php esc_html_e( 'The store registers customer numbers. Please contact the store if needed.', 'vk-booking-manager' ); ?></p></div><?php endif; ?>
+						<span class="vkbm-attendee-roster__unregistered"><?php esc_html_e( 'Not registered', 'vk-booking-manager' ); ?></span><?php endif; ?></label><p class="vkbm-auth-form__note"><?php /* translators: %s: Customer number label configured in settings. */ echo esc_html( sprintf( __( 'You cannot register or change your %s yourself. Please contact us if needed.', 'vk-booking-manager' ), '' !== (string) $settings['attendee_number_label'] ? (string) $settings['attendee_number_label'] : __( 'Customer number', 'vk-booking-manager' ) ) ); ?></p></div><?php endif; ?>
 				<?php
 				if ( 'self' !== $row['id'] ) :
 					?>
@@ -1312,6 +1312,7 @@ else :
 		$name_value             = isset( $this->registration_posted_data['full_name'] ) ? (string) $this->registration_posted_data['full_name'] : '';
 		$kana_value             = isset( $this->registration_posted_data['kana_name'] ) ? (string) $this->registration_posted_data['kana_name'] : '';
 		$phone_required         = $this->is_phone_required();
+		$name_required          = $this->is_name_required();
 		$phone_value            = isset( $this->registration_posted_data['phone_number'] ) ? (string) $this->registration_posted_data['phone_number'] : '';
 		$birth_value            = isset( $this->registration_posted_data['birth_date'] ) ? (string) $this->registration_posted_data['birth_date'] : '';
 		$birth_parts            = $this->resolve_birth_parts( $this->registration_posted_data, $birth_value );
@@ -1383,7 +1384,7 @@ else :
 					<input type="password" class="vkbm-auth-form__input" id="vkbm-register-password-confirm" name="user_pass_confirm" autocomplete="new-password" required>
 				</div>
 				<?php
-				$this->render_name_fields( 'register', $last_value, $first_value, false );
+				$this->render_name_fields( 'register', $last_value, $first_value, $name_required );
 				$this->render_text_field(
 					array(
 						'id'           => 'vkbm-register-kana',
@@ -1583,6 +1584,7 @@ else :
 		$kana_value        = $this->profile_posted_data['kana_name'] ?? (string) get_user_meta( $current_user->ID, 'vkbm_kana_name', true );
 		$address_value     = $this->profile_posted_data['address_full'] ?? (string) get_user_meta( $current_user->ID, Customer_Address::USER_META, true );
 		$phone_required    = $this->is_phone_required();
+		$name_required     = $this->is_name_required();
 		$phone_value       = $this->profile_posted_data['phone_number'] ?? (string) get_user_meta( $current_user->ID, 'phone_number', true );
 		$birth_value       = $this->profile_posted_data['birth_date'] ?? (string) get_user_meta( $current_user->ID, 'vkbm_birth_date', true );
 		$birth_parts       = $this->resolve_birth_parts( $this->profile_posted_data, $birth_value );
@@ -1633,7 +1635,7 @@ else :
 						'required'     => true,
 					)
 				);
-				$this->render_name_fields( 'profile', $last_value, $first_value, false );
+				$this->render_name_fields( 'profile', $last_value, $first_value, $name_required );
 				$this->render_text_field(
 					array(
 						'id'           => 'vkbm-profile-kana',
@@ -1808,13 +1810,7 @@ else :
 
 		$this->add_required_field_errors(
 			$errors,
-			array(
-				array(
-					'value'   => $kana_name,
-					'code'    => 'missing_kana_name',
-					'message' => $this->get_required_field_message( 'kana_name' ),
-				),
-			)
+			$this->get_required_customer_fields( $last_name, $first_name, $kana_name )
 		);
 		// 電話番号は、必須のときは数字が必要。任意のときは、空なら通し、入力があるのに数字が無ければ断る。
 		if ( ! VKBM_Helper::is_phone_input_acceptable( $phone_raw, $this->is_phone_required() ) ) {
@@ -2373,13 +2369,7 @@ else :
 			$this->validate_password_pair( $this->registration_errors, $password, $confirm, true );
 			$this->add_required_field_errors(
 				$this->registration_errors,
-				array(
-					array(
-						'value'   => $kana_name,
-						'code'    => 'missing_kana_name',
-						'message' => $this->get_required_field_message( 'kana_name' ),
-					),
-				)
+				$this->get_required_customer_fields( $last_name, $first_name, $kana_name )
 			);
 		// 電話番号は、必須のときは数字が必要。任意のときは、空なら通し、入力があるのに数字が無ければ断る。
 		if ( ! VKBM_Helper::is_phone_input_acceptable( $phone_raw, $this->is_phone_required() ) ) {
@@ -3489,16 +3479,16 @@ else :
 	 * @param string $prefix Prefix for element IDs (register/profile).
 	 * @param string $last_value Last name value.
 	 * @param string $first_value First name value.
-	 * @param bool   $last_required Whether last name is required.
+	 * @param bool   $required Whether both name fields are required.
 	 * @return void
 	 */
-	private function render_name_fields( string $prefix, string $last_value, string $first_value, bool $last_required ): void {
+	private function render_name_fields( string $prefix, string $last_value, string $first_value, bool $required ): void {
 		?>
 		<div class="vkbm-auth-form__field-group">
 			<div class="vkbm-auth-form__field">
 				<label class="vkbm-auth-form__label" for="<?php echo esc_attr( "vkbm-{$prefix}-last" ); ?>">
 					<?php esc_html_e( 'Last name', 'vk-booking-manager' ); ?>
-					<?php if ( $last_required ) : ?>
+					<?php if ( $required ) : ?>
 						<span class="vkbm-auth-form__required" aria-hidden="true">*</span>
 					<?php endif; ?>
 				</label>
@@ -3509,7 +3499,7 @@ else :
 					name="last_name"
 					value="<?php echo esc_attr( $last_value ); ?>"
 					autocomplete="family-name"
-					<?php if ( $last_required ) : ?>
+					<?php if ( $required ) : ?>
 						required
 					<?php endif; ?>
 				>
@@ -3517,6 +3507,9 @@ else :
 			<div class="vkbm-auth-form__field">
 				<label class="vkbm-auth-form__label" for="<?php echo esc_attr( "vkbm-{$prefix}-first" ); ?>">
 					<?php esc_html_e( 'given name', 'vk-booking-manager' ); ?>
+					<?php if ( $required ) : ?>
+						<span class="vkbm-auth-form__required" aria-hidden="true">*</span>
+					<?php endif; ?>
 				</label>
 				<input
 					type="text"
@@ -3525,6 +3518,9 @@ else :
 					name="first_name"
 					value="<?php echo esc_attr( $first_value ); ?>"
 					autocomplete="given-name"
+					<?php if ( $required ) : ?>
+						required
+					<?php endif; ?>
 				>
 			</div>
 		</div>
@@ -3570,7 +3566,9 @@ else :
 			$code    = isset( $requirement['code'] ) ? (string) $requirement['code'] : 'required';
 			$message = isset( $requirement['message'] ) ? (string) $requirement['message'] : '';
 
-			if ( '' === $value && '' !== $message ) {
+			// 全角スペースだけの値も未入力として扱う（sanitize_text_field() は全角スペースを残すため）.
+			$is_blank = '' === preg_replace( '/[\s\p{Z}]+/u', '', $value );
+			if ( $is_blank && '' !== $message ) {
 				$errors->add( $code, $message );
 			}
 		}
@@ -3588,6 +3586,52 @@ else :
 	}
 
 	/**
+	 * 設定でお客様の姓名を必須にしているかを返す。
+	 *
+	 * @return bool 必須なら true。
+	 */
+	private function is_name_required(): bool {
+		return Settings_Repository::is_customer_name_required( $this->settings_service->get_settings() );
+	}
+
+	/**
+	 * 必須設定に応じて姓名・ふりがなの入力チェックを組み立てる。
+	 *
+	 * @param string $last_name 姓。
+	 * @param string $first_name 名。
+	 * @param string $kana_name ふりがな。
+	 * @return array<int,array<string,string>> 必須欄のルール。
+	 */
+	private function get_required_customer_fields( string $last_name, string $first_name, string $kana_name ): array {
+		if ( ! $this->is_name_required() ) {
+			return array(
+				array(
+					'value'   => $kana_name,
+					'code'    => 'missing_kana_name',
+					'message' => $this->get_required_field_message( 'kana_name' ),
+				),
+			);
+		}
+		return array(
+			array(
+				'value'   => $last_name,
+				'code'    => 'missing_last_name',
+				'message' => $this->get_required_field_message( 'last_name' ),
+			),
+			array(
+				'value'   => $first_name,
+				'code'    => 'missing_first_name',
+				'message' => $this->get_required_field_message( 'first_name' ),
+			),
+			array(
+				'value'   => $kana_name,
+				'code'    => 'missing_kana_name',
+				'message' => $this->get_required_field_message( 'kana_name' ),
+			),
+		);
+	}
+
+	/**
 	 * Return shared required-field messages.
 	 *
 	 * 共通の必須メッセージを返します。
@@ -3597,6 +3641,10 @@ else :
 	 */
 	private function get_required_field_message( string $field ): string {
 		switch ( $field ) {
+			case 'last_name':
+				return __( 'Please enter your last name.', 'vk-booking-manager' );
+			case 'first_name':
+				return __( 'Please enter your first name.', 'vk-booking-manager' );
 			case 'kana_name':
 				return __( 'Please enter furigana.', 'vk-booking-manager' );
 			case 'phone_number':

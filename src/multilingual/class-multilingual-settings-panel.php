@@ -16,6 +16,7 @@ use VKBookingManager\PostTypes\Service_Menu_Post_Type;
 use VKBookingManager\PostTypes\Resource_Post_Type;
 use VKBookingManager\Admin\Pro_Upsell;
 use VKBookingManager\ProviderSettings\Settings_Sanitizer;
+use VKBookingManager\ProviderSettings\Email_Guidance;
 
 use function __;
 use function _x;
@@ -490,6 +491,36 @@ class Multilingual_Settings_Panel {
 					<?php endforeach; ?>
 				</tbody>
 			</table>
+		<h4 class="vkbm-multilingual__subheading"><?php esc_html_e( 'Guidance for customer emails', 'vk-booking-manager' ); ?></h4>
+		<p class="description"><?php esc_html_e( 'When empty, the base text is used.', 'vk-booking-manager' ); ?> <?php echo wp_kses( sprintf( /* translators: %s: Link to email settings. */ __( 'Add, delete, reorder, and select emails for each guidance in %s.', 'vk-booking-manager' ), '<a href="' . esc_url( admin_url( 'admin.php?page=vkbm-provider-settings&tab=email' ) ) . '">' . esc_html__( 'Email settings', 'vk-booking-manager' ) . '</a>' ), array( 'a' => array( 'href' => array() ) ) ); ?></p>
+		<?php $guidance_items = Email_Guidance::sanitize( (array) ( get_option( 'vkbm_provider_settings', array() )[ Email_Guidance::KEY ] ?? array() ) ); ?>
+		<table class="form-table vkbm-multilingual__guidance-table" role="presentation"><tbody>
+		<?php foreach ( $guidance_items as $index => $item ) : ?>
+			<?php
+			if ( '' === $item['text'] && array() === $item['targets'] ) {
+				continue;
+			}
+			?>
+			<?php $field_id = 'vkbm-email-guidance-' . $locale . '-' . $item['id']; ?>
+			<tr class="vkbm-multilingual__guidance-item">
+				<th scope="row"><label for="<?php echo esc_attr( $field_id ); ?>"><?php echo esc_html( sprintf( /* translators: %d: Guidance position. */ __( 'Guidance %d', 'vk-booking-manager' ), $index + 1 ) ); ?></label></th>
+				<td><textarea class="large-text" rows="4" maxlength="1000" id="<?php echo esc_attr( $field_id ); ?>" name="<?php echo esc_attr( 'vkbm_provider_settings[email_guidance_translations][' . $locale . '][' . $item['id'] . ']' ); ?>" lang="<?php echo esc_attr( str_replace( '_', '-', $locale ) ); ?>" dir="auto"><?php echo esc_textarea( $item['translations'][ $locale ] ?? '' ); ?></textarea>
+				<p class="description vkbm-multilingual__guidance-target-summary"><?php esc_html_e( 'Emails:', 'vk-booking-manager' ); ?>
+				<?php
+				$target_labels = array(
+					'pending_customer'   => __( 'Tentative reservation receipt', 'vk-booking-manager' ),
+					'confirmed_customer' => __( 'Reservation confirmation', 'vk-booking-manager' ),
+					'reminder_customer'  => __( 'Reminder', 'vk-booking-manager' ),
+					'cancelled_customer' => __( 'Cancellation', 'vk-booking-manager' ),
+				);
+				echo esc_html( $item['targets'] ? implode( '・', array_map( static fn( $target ) => $target_labels[ $target ], $item['targets'] ) ) : __( 'None', 'vk-booking-manager' ) );
+				?>
+				</p>
+				<p class="description"><?php esc_html_e( 'Base text:', 'vk-booking-manager' ); ?> <?php echo esc_html( $item['text'] ); ?></p>
+				</td>
+			</tr>
+		<?php endforeach; ?>
+		</tbody></table>
 		</section>
 		<?php
 	}

@@ -181,9 +181,9 @@ class Lodging_Booking {
 		$message = Nomination_Min_Guests_Message::join_sentences(
 			__( 'We are not currently accepting reservations for this content.', 'vk-booking-manager' ),
 			vkbm_get_menu_label_text(
-				__( 'Please choose a different menu, or contact the site administrator for assistance.', 'vk-booking-manager' ),
+				__( 'Please choose a different menu, or contact us for assistance.', 'vk-booking-manager' ),
 				/* translators: %s: menu term set in the settings (e.g. Plan). */
-				__( 'Please choose a different %s, or contact the site administrator for assistance.', 'vk-booking-manager' )
+				__( 'Please choose a different %s, or contact us for assistance.', 'vk-booking-manager' )
 			)
 		);
 

@@ -35,6 +35,10 @@ export const GuestVerifyResultScreen = ( { result } ) => {
 			{ ( settings ) => (
 				<GuestVerifyResult
 					result={ result }
+					providerPhone={
+						window.vkbmReservationConfig?.providerPhone?.trim() ||
+						''
+					}
 					pendingMessage={
 						typeof settings?.booking_complete_message_pending ===
 						'string'

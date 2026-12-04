@@ -130,6 +130,26 @@ class Settings_Service {
 		if ( ! array_key_exists( Booking_Custom_Fields::SETTINGS_KEY, $raw_settings ) && empty( $raw_settings[ Booking_Custom_Fields::SETTINGS_SUBMITTED_KEY ] ) && isset( $current[ Booking_Custom_Fields::SETTINGS_KEY ] ) ) {
 			$raw_settings[ Booking_Custom_Fields::SETTINGS_KEY ] = $current[ Booking_Custom_Fields::SETTINGS_KEY ];
 		}
+		// 案内欄がないタブでは保存済みの組を維持し、多言語タブでは訳だけを更新する。
+		if ( ! array_key_exists( Email_Guidance::KEY, $raw_settings ) && empty( $raw_settings[ Email_Guidance::SUBMITTED_KEY ] ) ) {
+			$raw_settings[ Email_Guidance::KEY ] = $current[ Email_Guidance::KEY ] ?? array();
+		}
+		if ( ! empty( $raw_settings[ Email_Guidance::SUBMITTED_KEY ] ) && is_array( $raw_settings[ Email_Guidance::KEY ] ?? null ) ) {
+			$saved_translations = array();
+			foreach ( Email_Guidance::sanitize( $current[ Email_Guidance::KEY ] ?? array() ) as $saved_item ) {
+				$saved_translations[ $saved_item['id'] ] = $saved_item['translations'];
+			}
+			foreach ( $raw_settings[ Email_Guidance::KEY ] as &$guidance_item ) {
+				if ( is_array( $guidance_item ) && isset( $saved_translations[ $guidance_item['id'] ?? '' ] ) ) {
+					$guidance_item['translations'] = $saved_translations[ $guidance_item['id'] ];
+				}
+			}
+			unset( $guidance_item );
+		}
+		if ( array_key_exists( Email_Guidance::TRANSLATIONS_KEY, $raw_settings ) ) {
+			// 同じフォームから組と訳が届くため、編集済みの組へ訳を結び付ける。
+			$raw_settings[ Email_Guidance::KEY ] = Email_Guidance::merge_translations( $raw_settings[ Email_Guidance::KEY ] ?? array(), $raw_settings[ Email_Guidance::TRANSLATIONS_KEY ] );
+		}
 		// 別タブの保存で名簿・番号設定が初期値へ戻らないよう、未送信項目は現在値を維持する。
 		foreach ( array( 'attendee_roster_enabled', 'attendee_roster_label', 'attendee_roster_show_self', 'attendee_roster_kana_enabled', 'attendee_roster_kana_label', 'attendee_number_enabled', 'attendee_number_label' ) as $attendee_key ) {
 			if ( ! array_key_exists( $attendee_key, $raw_settings ) && array_key_exists( $attendee_key, $current ) ) {
@@ -154,6 +174,9 @@ class Settings_Service {
 		// 電話番号の必須設定は、欄が無い保存（REST など）で送られなかったとき、既定値ではなく保存済みの値を引き継ぐ。
 		if ( ! array_key_exists( 'customer_phone_required', $raw_settings ) && isset( $current['customer_phone_required'] ) ) {
 			$raw_settings['customer_phone_required'] = $current['customer_phone_required'];
+		}
+		if ( ! array_key_exists( 'customer_name_required', $raw_settings ) && isset( $current['customer_name_required'] ) ) {
+			$raw_settings['customer_name_required'] = $current['customer_name_required'];
 		}
 		$sanitized = $this->sanitizer->sanitize( $raw_settings, $defaults );
 		$sanitized = Industry_Presets::apply_transition( $current, $sanitized, $raw_settings, $defaults );

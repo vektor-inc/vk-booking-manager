@@ -32,6 +32,7 @@ use VKBookingManager\PostTypes\Service_Menu_Post_Type;
 use VKBookingManager\ProviderSettings\Industry_Presets;
 use VKBookingManager\ProviderSettings\Payment_Instructions;
 use VKBookingManager\ProviderSettings\Settings_Repository;
+use VKBookingManager\ProviderSettings\Email_Guidance;
 use VKBookingManager\ProviderSettings\Settings_Sanitizer;
 use VKBookingManager\ProviderSettings\Settings_Service;
 use VKBookingManager\Shifts\Shift_Editor;
@@ -101,6 +102,7 @@ class Provider_Settings_Page {
 		'booking_auto_anonymize_months',
 		'lodging_address_required',
 		'customer_phone_required',
+		'customer_name_required',
 		'uninstall_cleanup',
 		'design_primary_color',
 		'design_menu_card_catch_color',
@@ -467,6 +469,8 @@ class Provider_Settings_Page {
 				'removed'  => __( 'Deleted %s.', 'vk-booking-manager' ),
 			)
 		);
+		// メール設定タブの案内の追加・並べ替え・削除。
+		wp_enqueue_script( 'vkbm-email-guidance-settings', VKBM_PLUGIN_DIR_URL . 'assets/js/email-guidance-settings.js', array(), defined( 'VKBM_VERSION' ) ? VKBM_VERSION : '1.0.0', true );
 		// 「多言語設定」タブ（#1186）の言語の追加・削除。削除の確認には共通の確認ダイアログを使う。
 		wp_enqueue_script( 'vkbm-multilingual-settings', VKBM_PLUGIN_DIR_URL . 'assets/js/multilingual-settings.js', array( 'vkbm-admin-guard-dialog' ), defined( 'VKBM_VERSION' ) ? VKBM_VERSION : '1.0.0', true );
 		wp_localize_script(
@@ -593,14 +597,14 @@ class Provider_Settings_Page {
 	private static function get_payment_instructions_description( bool $online_payment_enabled ): string {
 		// 常に表示する説明。
 		$sentences = array(
-			__( 'Enter payment information for customers (for example, payment methods accepted at the store and receipts).', 'vk-booking-manager' ),
+			__( 'Enter payment information for customers (for example, payment methods accepted on-site and receipts).', 'vk-booking-manager' ),
 			__( 'This is shown in the "Payment method" section of the booking confirmation screen.', 'vk-booking-manager' ),
 		);
 
 		// オンライン決済が有効なときだけ続けて表示する説明。
 		if ( $online_payment_enabled ) {
 			$sentences[] = __( 'Because card payment is enabled, this text is shown to customers regardless of which payment method they choose.', 'vk-booking-manager' );
-			$sentences[] = __( 'If some information applies only to payment at the store, make that clear, for example by starting with "For payment at the store, ...".', 'vk-booking-manager' );
+			$sentences[] = __( 'If some information applies only to on-site payment, make that clear, for example by starting with "For on-site payment, ...".', 'vk-booking-manager' );
 		}
 
 		// 1文ずつ、言語に合った区切りで連結する。
@@ -2113,6 +2117,18 @@ class Provider_Settings_Page {
 							</tr>
 
 							<tr class="vkbm-provider-settings__tab-system">
+								<th scope="row"><label for="vkbm-customer-name-required"><?php esc_html_e( 'Customer full name', 'vk-booking-manager' ); ?></label></th>
+							<td>
+								<input type="hidden" name="vkbm_provider_settings[customer_name_required]" value="0" />
+								<input type="checkbox" id="vkbm-customer-name-required" name="vkbm_provider_settings[customer_name_required]" value="1" <?php checked( ! empty( $settings['customer_name_required'] ?? false ) ); ?> aria-describedby="vkbm-customer-name-required-help" />
+								<label for="vkbm-customer-name-required"><?php esc_html_e( 'Require a name', 'vk-booking-manager' ); ?></label>
+								<p class="description vkbm-provider-settings__strict-line-break" id="vkbm-customer-name-required-help"><?php esc_html_e( 'When checked, both last and first names are required on the user registration and profile editing forms.', 'vk-booking-manager' ); ?></p>
+								<p class="description vkbm-provider-settings__strict-line-break"><?php esc_html_e( 'Guest reservations always require a name regardless of this setting.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'Furigana remains required when unchecked.', 'vk-booking-manager' ); ?></p>
+								<p class="description vkbm-provider-settings__strict-line-break"><?php esc_html_e( 'Existing customers will be asked for their names the next time they save their profile.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'Their reservations will not be blocked.', 'vk-booking-manager' ); ?></p>
+							</td>
+							</tr>
+
+							<tr class="vkbm-provider-settings__tab-system">
 								<th scope="row">
 									<label for="vkbm-provider-booking-status-mode" id="vkbm-provider-booking-status-label"><?php esc_html_e( 'Reservation status', 'vk-booking-manager' ); ?></label>
 								</th>
@@ -2148,7 +2164,7 @@ class Provider_Settings_Page {
 										maxlength="<?php echo esc_attr( (string) Settings_Sanitizer::BOOKING_COMPLETE_MESSAGE_MAX_LENGTH ); ?>"
 									><?php echo esc_textarea( $booking_complete_message_pending ); ?></textarea>
 									<p class="description">
-										<?php esc_html_e( 'This text is displayed below the heading "Your tentative reservation has been received." on the screen shown after a tentative reservation is completed.', 'vk-booking-manager' ); ?><br />
+										<?php esc_html_e( 'This text is displayed below the heading "Your reservation request is complete." on the screen shown after a tentative reservation is completed.', 'vk-booking-manager' ); ?><br />
 										<?php esc_html_e( 'You can rewrite it to match how your store operates, such as when you will confirm the reservation (for example, "We will contact you within 24 hours.") and how you will contact the customer.', 'vk-booking-manager' ); ?><br />
 										<?php esc_html_e( 'If left blank, the standard text below is displayed.', 'vk-booking-manager' ); ?><br />
 										<?php esc_html_e( 'HTML tags cannot be used, and line breaks are displayed as entered.', 'vk-booking-manager' ); ?><br />
@@ -3566,6 +3582,7 @@ class Provider_Settings_Page {
 								</template>
 							</td>
 						</tr>
+						<?php $this->render_email_guidance_row( $settings ); ?>
 						<tr class="vkbm-provider-settings__tab-email">
 							<th scope="row"><?php esc_html_e( 'Email log', 'vk-booking-manager' ); ?></th>
 							<td>
@@ -3741,6 +3758,107 @@ class Provider_Settings_Page {
 		return Industry_Presets::supports( 'lodging' )
 			? __( 'Automatic registration of days on sale', 'vk-booking-manager' )
 			: __( 'Shift auto registration', 'vk-booking-manager' );
+	}
+
+	/**
+	 * メール設定タブに案内の繰り返し入力欄を描画する。
+	 *
+	 * @param array $settings 表示中の設定。
+	 * @return void
+	 */
+	private function render_email_guidance_row( array $settings ): void {
+		$items = Email_Guidance::sanitize( $settings[ Email_Guidance::KEY ] ?? array() );
+		if ( array() === $items && ! array_key_exists( Email_Guidance::KEY, (array) get_option( 'vkbm_provider_settings', array() ) ) ) {
+			$items = array(
+				array(
+					'id'           => Booking_Custom_Fields::generate_id(),
+					'text'         => '',
+					'targets'      => array( 'pending_customer', 'confirmed_customer', 'reminder_customer' ),
+					'translations' => array(),
+				),
+			);
+		}
+		?>
+		<tr class="vkbm-provider-settings__tab-email">
+			<th scope="row"><?php esc_html_e( 'Guidance for customer emails', 'vk-booking-manager' ); ?></th>
+			<td>
+				<input type="hidden" name="vkbm_provider_settings[email_guidance_items_submitted]" value="1" />
+				<p><?php esc_html_e( 'Enter information for customers, such as parking, what to bring, and a phone number for the day. Select the emails for each guidance.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'Multiple guidance items appear in their listed order.', 'vk-booking-manager' ); ?></p>
+				<p><?php esc_html_e( 'HTML tags are not allowed.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'Line breaks are kept.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'Each guidance item can contain up to 1000 characters.', 'vk-booking-manager' ); ?></p>
+				<?php if ( array() !== Multilingual_Labels::get_locales() ) : ?>
+				<p><?php echo wp_kses( sprintf( /* translators: %s: Link to multilingual settings. */ __( 'For customers booking from pages in other languages, enter guidance for each item in %s.', 'vk-booking-manager' ), '<a href="' . esc_url( admin_url( 'admin.php?page=vkbm-provider-settings&tab=multilingual' ) ) . '">' . esc_html__( 'Multilingual settings', 'vk-booking-manager' ) . '</a>' ), array( 'a' => array( 'href' => array() ) ) ); ?></p>
+				<?php endif; ?>
+				<p><?php esc_html_e( 'Email body order', 'vk-booking-manager' ); ?></p>
+				<ol>
+					<li><?php esc_html_e( 'Customer name', 'vk-booking-manager' ); ?></li>
+					<li><?php esc_html_e( 'Standard text for each email', 'vk-booking-manager' ); ?></li>
+					<li><?php esc_html_e( 'Reservation details (date, menu, price, etc.)', 'vk-booking-manager' ); ?></li>
+					<li><strong><?php esc_html_e( 'Guidance selected for that email', 'vk-booking-manager' ); ?></strong></li>
+					<li><a href="<?php echo esc_url( admin_url( 'admin.php?page=vkbm-provider-settings&tab=consent#vkbm-provider-cancellation-policy' ) ); ?>"><?php esc_html_e( 'Cancellation policy', 'vk-booking-manager' ); ?></a>・<?php esc_html_e( 'About cancellation', 'vk-booking-manager' ); ?></li>
+					<li><a href="<?php echo esc_url( admin_url( 'admin.php?page=vkbm-provider-settings&tab=store' ) ); ?>"><?php esc_html_e( 'Provider name and contact details', 'vk-booking-manager' ); ?></a></li>
+				</ol>
+				<div id="vkbm-email-guidance" data-confirm="<?php echo esc_attr__( 'Translations for this guidance will also be deleted.', 'vk-booking-manager' ); ?>" data-number="<?php /* translators: %s: Guidance position. */ echo esc_attr__( 'Guidance %s', 'vk-booking-manager' ); ?>" data-up="<?php /* translators: %s: Guidance position. */ echo esc_attr__( 'Move up: guidance %s', 'vk-booking-manager' ); ?>" data-down="<?php /* translators: %s: Guidance position. */ echo esc_attr__( 'Move down: guidance %s', 'vk-booking-manager' ); ?>" data-remove="<?php /* translators: %s: Guidance position. */ echo esc_attr__( 'Delete guidance %s', 'vk-booking-manager' ); ?>" data-none="<?php echo esc_attr__( 'None', 'vk-booking-manager' ); ?>" data-emails="<?php echo esc_attr__( 'Emails:', 'vk-booking-manager' ); ?>">
+					<div class="vkbm-email-guidance-list">
+						<?php
+						foreach ( $items as $index => $item ) :
+							?>
+							<?php $this->render_email_guidance_item( $item, $index ); ?><?php endforeach; ?>
+					</div>
+					<p class="vkbm-email-guidance-empty" <?php echo array() === $items ? '' : 'hidden'; ?>><?php esc_html_e( 'There is no guidance yet.', 'vk-booking-manager' ); ?></p>
+					<button type="button" class="button button-secondary vkbm-email-guidance-add"><?php esc_html_e( '+ Add guidance', 'vk-booking-manager' ); ?></button>
+					<p class="screen-reader-text vkbm-email-guidance-status" aria-live="polite"></p>
+					<template class="vkbm-email-guidance-template">
+					<?php
+					$this->render_email_guidance_item(
+						array(
+							'id'           => '__ID__',
+							'text'         => '',
+							'targets'      => array( 'pending_customer', 'confirmed_customer', 'reminder_customer' ),
+							'translations' => array(),
+						),
+						'__INDEX__'
+					);
+					?>
+					</template>
+				</div>
+			</td>
+		</tr>
+		<?php
+	}
+
+	/**
+	 * 案内の一組を描画する。
+	 *
+	 * @param array      $item 案内。
+	 * @param int|string $index 行番号。
+	 * @return void
+	 */
+	private function render_email_guidance_item( array $item, $index ): void {
+		$base    = 'vkbm_provider_settings[email_guidance_items][' . $index . ']';
+		$targets = array(
+			'pending_customer'   => __( 'Tentative reservation receipt', 'vk-booking-manager' ),
+			'confirmed_customer' => __( 'Reservation confirmation', 'vk-booking-manager' ),
+			'reminder_customer'  => __( 'Reminder', 'vk-booking-manager' ),
+			'cancelled_customer' => __( 'Cancellation', 'vk-booking-manager' ),
+		);
+		?>
+		<div class="vkbm-email-guidance-item" data-id="<?php echo esc_attr( $item['id'] ); ?>" data-translations="<?php echo esc_attr( empty( $item['translations'] ) ? '0' : '1' ); ?>">
+			<input type="hidden" class="vkbm-email-guidance-id" name="<?php echo esc_attr( $base . '[id]' ); ?>" value="<?php echo esc_attr( $item['id'] ); ?>" />
+			<div class="vkbm-email-guidance-header"><h4 class="vkbm-email-guidance-title"></h4><div><button type="button" class="button vkbm-email-guidance-up"><?php esc_html_e( '↑ Move up', 'vk-booking-manager' ); ?></button> <button type="button" class="button vkbm-email-guidance-down"><?php esc_html_e( '↓ Move down', 'vk-booking-manager' ); ?></button> <button type="button" class="button vkbm-email-guidance-remove"><?php esc_html_e( 'Delete', 'vk-booking-manager' ); ?></button></div></div>
+			<p class="description vkbm-email-guidance-target-summary"></p>
+			<label class="vkbm-form__label--block" for="vkbm-email-guidance-text-<?php echo esc_attr( (string) $index ); ?>"><?php esc_html_e( 'Text', 'vk-booking-manager' ); ?></label>
+			<textarea class="large-text vkbm-email-guidance-text" rows="4" maxlength="1000" id="vkbm-email-guidance-text-<?php echo esc_attr( (string) $index ); ?>" name="<?php echo esc_attr( $base . '[text]' ); ?>"><?php echo esc_textarea( $item['text'] ); ?></textarea>
+			<fieldset><legend><?php esc_html_e( 'Emails to include this guidance', 'vk-booking-manager' ); ?></legend>
+			<?php foreach ( $targets as $target => $label ) : ?>
+			<label class="vkbm-email-guidance-check"><input type="checkbox" data-target="<?php echo esc_attr( $target ); ?>" data-label="<?php echo esc_attr( $label ); ?>" name="<?php echo esc_attr( $base . '[targets][]' ); ?>" value="<?php echo esc_attr( $target ); ?>" <?php checked( in_array( $target, $item['targets'], true ) ); ?> /> <?php echo esc_html( $label ); ?></label>
+				<?php
+				if ( 'pending_customer' === $target && Settings_Repository::BOOKING_STATUS_MODE_PENDING !== (string) ( $this->settings_service->get_settings()['provider_booking_status_mode'] ?? '' ) ) :
+					?>
+					<p class="description"><?php esc_html_e( 'This email is sent when Reservation status is set to Make a tentative reservation.', 'vk-booking-manager' ); ?> <a href="<?php echo esc_url( admin_url( 'admin.php?page=vkbm-provider-settings&tab=system#vkbm-provider-booking-status-mode' ) ); ?>"><?php esc_html_e( 'Reservation status', 'vk-booking-manager' ); ?></a></p><?php endif; ?>
+			<?php endforeach; ?></fieldset>
+			<p role="status" class="notice notice-warning inline vkbm-email-guidance-warning" <?php echo array() === $item['targets'] ? '' : 'hidden'; ?>><?php esc_html_e( 'Select at least one email. Until then, this guidance will not appear in any email.', 'vk-booking-manager' ); ?></p>
+		</div>
+		<?php
 	}
 
 	/**
@@ -4651,6 +4769,9 @@ class Provider_Settings_Page {
 		// 予約時の入力項目（#1147）。欄が送られた保存だけ、直前の入力（エラーの行を含む）を行の番号ごと復元する。
 		if ( array_key_exists( Booking_Custom_Fields::SETTINGS_KEY, $input ) || ! empty( $input[ Booking_Custom_Fields::SETTINGS_SUBMITTED_KEY ] ) ) {
 			$output[ Booking_Custom_Fields::SETTINGS_KEY ] = $this->sanitize_booking_custom_fields_input( $input[ Booking_Custom_Fields::SETTINGS_KEY ] ?? array() );
+		}
+		if ( array_key_exists( Email_Guidance::KEY, $input ) || ! empty( $input[ Email_Guidance::SUBMITTED_KEY ] ) ) {
+			$output[ Email_Guidance::KEY ] = Email_Guidance::sanitize( $input[ Email_Guidance::KEY ] ?? array() );
 		}
 
 		// 上限・既定値・親子項目の連動（例: 絞り込み検索が OFF ならリソースタグ検索も OFF）を

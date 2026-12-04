@@ -3,7 +3,7 @@
  * Plugin Name: VK Booking Manager
  * Plugin URI:  https://vk-booking-manager.com/
  * Description: This is a booking plugin that supports complex service formats such as beauty, chiropractic, and private lessons. It can be used not only on websites but also as a standalone booking system.
- * Version:     3.20.0
+ * Version:     3.21.0
  * Requires at least: 6.8
  * Requires PHP: 8.3
  * Author:      Vektor,Inc.
@@ -65,6 +65,7 @@ require_once __DIR__ . '/src/bookings/class-reserver-search.php';
 require_once __DIR__ . '/src/bookings/class-booking-anonymizer.php';
 require_once __DIR__ . '/src/bookings/class-booking-user-deletion.php';
 require_once __DIR__ . '/src/bookings/class-booking-privacy-eraser.php';
+require_once __DIR__ . '/src/bookings/class-booking-privacy-exporter.php';
 require_once __DIR__ . '/src/bookings/class-guest-request-record.php';
 require_once __DIR__ . '/src/admin/class-guest-request-page.php';
 require_once __DIR__ . '/src/bookings/class-booking-anonymize-bulk-action.php';
@@ -183,6 +184,7 @@ use VKBookingManager\Bookings\Booking_Admin;
 use VKBookingManager\Bookings\Booking_Anonymize_Bulk_Action;
 use VKBookingManager\Bookings\Booking_Anonymizer;
 use VKBookingManager\Bookings\Booking_Privacy_Eraser;
+use VKBookingManager\Bookings\Booking_Privacy_Exporter;
 use VKBookingManager\Bookings\Booking_Draft_Controller;
 use VKBookingManager\Bookings\Booking_Confirmation_Controller;
 use VKBookingManager\Bookings\Booking_Customer_Cancellation;
@@ -408,6 +410,7 @@ if ( ! function_exists( 'vkbm_plugin' ) ) {
 		\VKBookingManager\Bookings\Booking_Source::register();
 		( new Booking_Anonymize_Bulk_Action( new Booking_Anonymizer( $booking_event_dispatcher ) ) )->register();
 		( new Booking_Privacy_Eraser( new Booking_Anonymizer( $booking_event_dispatcher ) ) )->register();
+		( new Booking_Privacy_Exporter() )->register();
 
 		// 外部カレンダー（iCal）の取り込み（issue #947。Pro 版の宿泊限定）。30 分ごとの自動取得、
 		// 客室の編集画面・客室一覧の画面、取り込み予約の見せ方を登録する。宿泊が有効でないサイトでは、

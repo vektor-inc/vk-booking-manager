@@ -1015,3 +1015,91 @@ $vkbm-provider-settings-tabs: store, system, notation, multilingual, attendees,
 	line-break: strict;
 	text-wrap: balance;
 }
+
+/* ==========================================================================
+   お客様メールの案内
+   ========================================================================== */
+.vkbm-email-guidance-item {
+	border: 1px solid #767676;
+	background: #fff;
+	padding: 28px;
+	margin: 28px 0;
+}
+
+// 要約が複数行になっても次のラベルとの見た目の間隔を保つ。
+.vkbm-email-guidance-item .vkbm-email-guidance-target-summary {
+	margin: 12px 0 var(--vkbm--spacing--sm);
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}
+
+.vkbm-provider-settings__tab-email > th {
+	word-break: auto-phrase;
+	text-wrap: balance;
+}
+
+.vkbm-email-guidance-header {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: var(--vkbm--spacing--xs);
+	flex-wrap: wrap;
+}
+
+.vkbm-email-guidance-title {
+	margin: 0;
+}
+
+.form-table td .vkbm-email-guidance-empty {
+	margin: 0 0 var(--vkbm--spacing--md);
+}
+
+// WordPress コアの fieldset label の margin が !important のため、こちらも !important で上書きする。
+.form-table td fieldset .vkbm-email-guidance-check {
+	display: block;
+	margin: var(--vkbm--spacing--xs) 0 !important;
+}
+
+.vkbm-email-guidance-check + .description {
+	margin-bottom: var(--vkbm--spacing--sm);
+}
+
+.vkbm-email-guidance-item fieldset {
+	margin-top: var(--vkbm--spacing--sm);
+	padding: 0;
+}
+
+.vkbm-email-guidance-item legend {
+	padding: 0;
+}
+
+.vkbm-email-guidance-warning {
+	padding: var(--vkbm--spacing--xs) var(--vkbm--spacing--sm);
+}
+
+.vkbm-email-guidance-warning[hidden] {
+	display: none;
+}
+
+.vkbm-email-guidance-header button[aria-disabled="true"] {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.vkbm-multilingual__guidance-table td {
+	padding-left: 11px;
+
+	@include vkbm-bp-down($vkbm-bp-admin-sm) {
+		padding-left: 1px;
+	}
+}
+
+.vkbm-multilingual__guidance-item .description {
+	white-space: pre-wrap;
+}
+
+.vkbm-multilingual__guidance-item .vkbm-multilingual__guidance-target-summary {
+	white-space: normal;
+	word-break: keep-all;
+	overflow-wrap: anywhere;
+}

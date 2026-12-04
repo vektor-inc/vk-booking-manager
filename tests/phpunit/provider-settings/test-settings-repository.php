@@ -24,12 +24,16 @@ class Settings_Repository_Test extends WP_UnitTestCase {
 	}
 
 	public function test_get_settings(): void {
-		$repository        = new Settings_Repository();
-		$default_settings  = $repository->get_default_settings();
-		$stored_policy     = "保存済みキャンセルポリシー\n当日キャンセルはご連絡ください。";
-		$stored_terms      = "保存済み利用規約\n本サービスの利用には同意が必要です。";
-		$default_policy    = $default_settings['provider_cancellation_policy'];
-		$default_terms     = $default_settings['provider_terms_of_service'];
+		$repository       = new Settings_Repository();
+		$default_settings = $repository->get_default_settings();
+		$stored_policy    = "保存済みキャンセルポリシー\n当日キャンセルはご連絡ください。";
+		$stored_terms     = "保存済み利用規約\n本サービスの利用には同意が必要です。";
+		$stored_payment   = '保存済みのお支払い案内';
+		$stored_privacy   = '保存済みプライバシーポリシー';
+		$default_policy   = $default_settings['provider_cancellation_policy'];
+		$default_terms    = $default_settings['provider_terms_of_service'];
+		$default_payment  = $default_settings['provider_payment_method'];
+		$default_privacy  = $default_settings['provider_privacy_policy_content'];
 
 		$test_cases = [
 			[
@@ -38,21 +42,27 @@ class Settings_Repository_Test extends WP_UnitTestCase {
 					'stored_settings' => null,
 				],
 				'expected'            => [
-					'provider_cancellation_policy' => $default_policy,
-					'provider_terms_of_service'    => $default_terms,
+					'provider_cancellation_policy'    => $default_policy,
+					'provider_terms_of_service'       => $default_terms,
+					'provider_payment_method'         => $default_payment,
+					'provider_privacy_policy_content' => $default_privacy,
 				],
 			],
 			[
 				'test_condition_name' => 'vkbm_provider_settings に保存値がある場合は保存値を返す',
 				'conditions'          => [
 					'stored_settings' => [
-						'provider_cancellation_policy' => $stored_policy,
-						'provider_terms_of_service'    => $stored_terms,
+						'provider_cancellation_policy'    => $stored_policy,
+						'provider_terms_of_service'       => $stored_terms,
+						'provider_payment_method'         => $stored_payment,
+						'provider_privacy_policy_content' => $stored_privacy,
 					],
 				],
 				'expected'            => [
-					'provider_cancellation_policy' => $stored_policy,
-					'provider_terms_of_service'    => $stored_terms,
+					'provider_cancellation_policy'    => $stored_policy,
+					'provider_terms_of_service'       => $stored_terms,
+					'provider_payment_method'         => $stored_payment,
+					'provider_privacy_policy_content' => $stored_privacy,
 				],
 			],
 		];
@@ -76,6 +86,8 @@ class Settings_Repository_Test extends WP_UnitTestCase {
 				$settings['provider_terms_of_service'],
 				$case['test_condition_name']
 			);
+			$this->assertSame( $case['expected']['provider_payment_method'], $settings['provider_payment_method'], $case['test_condition_name'] );
+			$this->assertSame( $case['expected']['provider_privacy_policy_content'], $settings['provider_privacy_policy_content'], $case['test_condition_name'] );
 		}
 	}
 
@@ -88,12 +100,12 @@ class Settings_Repository_Test extends WP_UnitTestCase {
 			[
 				'test_condition_name' => '日本語サイトの場合 => 日本語の初期値',
 				'locale'              => 'ja',
-				'expected'            => 'ご来店時のお支払いには、現金・クレジットカード・交通系ICカードがご利用いただけます。',
+				'expected'            => '現地でのお支払いには、現金・クレジットカード・交通系ICカードがご利用いただけます。',
 			],
 			[
 				'test_condition_name' => '英語サイトの場合 => 英語の初期値',
 				'locale'              => 'en_US',
-				'expected'            => 'For payment at the store, we accept cash, credit cards, and transit IC cards.',
+				'expected'            => 'For on-site payment, we accept cash, credit cards, and transit IC cards.',
 			],
 		];
 
@@ -116,6 +128,33 @@ class Settings_Repository_Test extends WP_UnitTestCase {
 				$default_settings['provider_payment_method'],
 				$case['test_condition_name']
 			);
+		}
+	}
+
+	/**
+	 * 4つの初期文面が日本語・英語とも業種に依存した語を含まないことを確かめる。
+	 */
+	public function test_default_texts_use_neutral_wording_in_both_locales(): void {
+		$keys = array(
+			'provider_cancellation_policy',
+			'provider_payment_method',
+			'provider_terms_of_service',
+			'provider_privacy_policy_content',
+		);
+
+		foreach ( array( 'ja', 'en_US' ) as $locale ) {
+			// 言語ごとの初期値を取得する。
+			$locale_filter = static function () use ( $locale ): string {
+				return $locale;
+			};
+			add_filter( 'locale', $locale_filter );
+			$defaults = ( new Settings_Repository() )->get_default_settings();
+			remove_filter( 'locale', $locale_filter );
+
+			// 4項目の文面から店舗・施術を前提とした語を排除する。
+			foreach ( $keys as $key ) {
+				$this->assertDoesNotMatchRegularExpression( '/施術|ご来店|当店|store|treatment|Company/i', $defaults[ $key ], $locale . ': ' . $key );
+			}
 		}
 	}
 

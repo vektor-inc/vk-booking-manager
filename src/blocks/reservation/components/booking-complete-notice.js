@@ -7,14 +7,16 @@
  * （フォーカス移動と live region の二重読み上げを避ける）。
  *
  * @param {Object}           props
- * @param {string}           props.title        見出し。
- * @param {string}           props.message      本文。空のときは本文の段落を出さない。
- * @param {Object}           props.containerRef フォーカス制御用に呼び出し側が保持する ref。
- * @param {JSX.Element|null} props.children     ゲスト向けの補足案内。
- * @param {string}           props.className    追加のコンテナクラス。
+ * @param {string}           props.title         見出し。
+ * @param {string}           props.statusMessage 仮予約の状態を伝える固定文。
+ * @param {string}           props.message       本文。空のときは本文の段落を出さない。
+ * @param {Object}           props.containerRef  フォーカス制御用に呼び出し側が保持する ref。
+ * @param {JSX.Element|null} props.children      ゲスト向けの補足案内。
+ * @param {string}           props.className     追加のコンテナクラス。
  */
 export const BookingCompleteNotice = ( {
 	title,
+	statusMessage = '',
 	message = '',
 	containerRef = null,
 	children = null,
@@ -26,6 +28,9 @@ export const BookingCompleteNotice = ( {
 		tabIndex={ -1 }
 	>
 		<h3 className="vkbm-confirm__complete-title">{ title }</h3>
+		{ statusMessage && (
+			<p className="vkbm-confirm__complete-message">{ statusMessage }</p>
+		) }
 		{ message && (
 			<p className="vkbm-confirm__complete-message">{ message }</p>
 		) }

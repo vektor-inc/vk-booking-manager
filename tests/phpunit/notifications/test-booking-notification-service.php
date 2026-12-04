@@ -11,6 +11,7 @@ use VKBookingManager\PostTypes\Booking_Post_Type;
 use VKBookingManager\PostTypes\Resource_Post_Type;
 use VKBookingManager\PostTypes\Service_Menu_Post_Type;
 use VKBookingManager\Notifications\Booking_Notification_Service;
+use VKBookingManager\ProviderSettings\Email_Guidance;
 use VKBookingManager\ProviderSettings\Industry_Presets;
 use VKBookingManager\ProviderSettings\Settings_Repository;
 use VKBookingManager\Staff\Staff_Editor;
@@ -556,6 +557,96 @@ class Booking_Notification_Service_Test extends WP_UnitTestCase {
 	 */
 	public function test_render_customer_body(): void {
 		$this->assert_custom_field_lines_in_body( 'render_customer_body', 'Request contents/memo:' );
+	}
+
+	/** 案内は選んだお客様メールだけに、メモとポリシーの間で順序どおり載る。 */
+	public function test_customer_email_guidance_position_and_targets(): void {
+		switch_to_locale( 'en_US' );
+		unload_textdomain( 'vk-booking-manager', true );
+		$booking_id = (int) $this->factory()->post->create(
+			array(
+				'post_type'   => Booking_Post_Type::POST_TYPE,
+				'post_status' => 'publish',
+			)
+		);
+		update_post_meta( $booking_id, '_vkbm_booking_service_start', '2026-10-10 15:00:00' );
+		update_post_meta( $booking_id, '_vkbm_booking_service_end', '2026-10-10 16:00:00' );
+		update_post_meta( $booking_id, '_vkbm_booking_status', 'confirmed' );
+		$service  = new Booking_Notification_Service( new Settings_Repository() );
+		$build    = new ReflectionMethod( Booking_Notification_Service::class, 'build_booking_payload' );
+		$render   = new ReflectionMethod( Booking_Notification_Service::class, 'render_customer_body' );
+		$payload  = $build->invoke( $service, $booking_id );
+		$baseline = $render->invoke( $service, $payload, 'lead', 'confirmed_customer' );
+		$this->assertStringNotContainsString( '--- Guidance ---', $baseline );
+		foreach ( array( 'pending_customer', 'confirmed_customer', 'reminder_customer', 'cancelled_customer' ) as $type ) {
+			$this->assertSame( $baseline, $render->invoke( $service, $payload, 'lead', $type ) );
+		}
+		update_option(
+			Settings_Repository::OPTION_KEY,
+			array(
+				'email_guidance_items' => array(
+					array(
+						'id'           => 'cf_first',
+						'text'         => '駐車場',
+						'targets'      => array( 'confirmed_customer' ),
+						'translations' => array(),
+					),
+					array(
+						'id'           => 'cf_second',
+						'text'         => '持ち物',
+						'targets'      => array( 'confirmed_customer', 'reminder_customer' ),
+						'translations' => array(),
+					),
+				),
+			)
+		);
+		$body = $render->invoke( $service, $payload, 'lead', 'confirmed_customer' );
+		$this->assertStringContainsString( "--- Guidance ---\n駐車場\n\n持ち物", $body );
+		$this->assertLessThan( strpos( $body, '--- Guidance ---' ), strpos( $body, 'Request contents/memo:' ) );
+		$this->assertStringContainsString( '===========', $body );
+		$this->assertStringNotContainsString( '--- Guidance ---', $render->invoke( $service, $payload, 'lead', 'cancelled_customer' ) );
+		$this->assertSame( $baseline, $render->invoke( $service, $payload, 'lead', '' ) );
+		delete_option( Settings_Repository::OPTION_KEY );
+		restore_previous_locale();
+	}
+
+	/** 切り替え後の表示言語に対応する案内訳を本文へ載せる。 */
+	public function test_customer_email_guidance_uses_switched_locale_translation(): void {
+		$booking_id = (int) $this->factory()->post->create(
+			array(
+				'post_type'   => Booking_Post_Type::POST_TYPE,
+				'post_status' => 'publish',
+			)
+		);
+		update_post_meta( $booking_id, '_vkbm_booking_service_start', '2026-10-10 15:00:00' );
+		update_post_meta( $booking_id, '_vkbm_booking_service_end', '2026-10-10 16:00:00' );
+		update_option(
+			Settings_Repository::OPTION_KEY,
+			array(
+				Email_Guidance::KEY => array(
+					array(
+						'id'           => 'cf_parking',
+						'text'         => '駐車場',
+						'targets'      => array( 'confirmed_customer' ),
+						'translations' => array( 'en_US' => 'Parking' ),
+					),
+				),
+			)
+		);
+		$service = new Booking_Notification_Service( new Settings_Repository() );
+		$build   = new ReflectionMethod( Booking_Notification_Service::class, 'build_booking_payload' );
+		$render  = new ReflectionMethod( Booking_Notification_Service::class, 'render_customer_body' );
+		$payload = $build->invoke( $service, $booking_id );
+
+		// 管理画面のプロフィール言語と同じ言語へ切り替える状況を再現する。
+		switch_to_locale( 'en_US' );
+		try {
+			$body = $render->invoke( $service, $payload, 'lead', 'confirmed_customer' );
+			$this->assertStringContainsString( 'Parking', $body );
+			$this->assertStringNotContainsString( '駐車場', $body );
+		} finally {
+			restore_previous_locale();
+		}
 	}
 
 	/**

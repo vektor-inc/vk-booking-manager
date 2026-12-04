@@ -35,6 +35,28 @@ export const GuestVerificationSent = ( {
 					'vk-booking-manager'
 				) }
 			</h3>
+			<div className="vkbm-confirm__guest-sent-notice">
+				<p className="vkbm-confirm__complete-message">
+					<strong>
+						<span
+							className="vkbm-confirm__guest-sent-icon"
+							aria-hidden="true"
+						>
+							!
+						</span>{ ' ' }
+						{ __(
+							'Your reservation request is not complete yet.',
+							'vk-booking-manager'
+						) }
+					</strong>
+				</p>
+				<p className="vkbm-confirm__complete-message">
+					{ __(
+						'Please open the link in the email to complete your reservation request.',
+						'vk-booking-manager'
+					) }
+				</p>
+			</div>
 			<div className="vkbm-confirm__guest-sent-meta">
 				<p className="vkbm-confirm__complete-message">
 					{ sprintf(
@@ -53,12 +75,6 @@ export const GuestVerificationSent = ( {
 					</p>
 				) }
 			</div>
-			<p className="vkbm-confirm__complete-message vkbm-confirm__guest-sent-notice">
-				{ __(
-					'Your reservation is not confirmed until you open the link.',
-					'vk-booking-manager'
-				) }
-			</p>
 			<div className="vkbm-confirm__guest-sent-help">
 				<h4 className="vkbm-confirm__guest-sent-subtitle">
 					{ __(

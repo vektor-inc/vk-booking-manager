@@ -199,14 +199,14 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 		await confirmButton.click();
 
 		// 完了メッセージと、お気に入り登録結果が表示されること。
-		// 本確定（「予約が完了しました。」）と仮予約（見出し「仮予約を受け付けました」）の
+		// 本確定（「予約が完了しました。」）と仮予約（見出し「お申し込みが完了しました」）の
 		// 双方に一致させる。英語ロケールでは "reservation has been completed." /
-		// "tentative reservation has been received." で確定・仮予約のどちらも拾えるようにする。
-		// @check 「予約が完了しました」（仮予約のときは「仮予約を受け付けました」）と「お気に入りに登録しました」が表示される
+		// "reservation has been received" も拾い、英語表示の仮予約にも対応する。
+		// @check 「予約が完了しました」（仮予約のときは「お申し込みが完了しました」）と「お気に入りに登録しました」が表示される
 		await expect(
 			page
 				.getByText( '予約が完了しました', { exact: false } )
-				.or( page.getByText( '仮予約を受け付けました', { exact: false } ) )
+				.or( page.getByText( 'お申し込みが完了しました', { exact: false } ) )
 				.or(
 					page.getByText( 'reservation has been completed', {
 						exact: false,

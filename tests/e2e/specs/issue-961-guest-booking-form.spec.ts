@@ -431,11 +431,11 @@ test.describe( 'Issue #961: guest booking form on the reservation screen', () =>
 			'送信後に確認メールをお送りします。'
 		);
 		await expect( note ).toContainText(
-			'メールのリンクを開くと予約が完了します。'
+			'メールのリンクを開くと、お申し込みが完了します。'
 		);
 		// 2 文は 1 つの文言で、文の間に余計な空白が入らない。
 		await expect( note ).toContainText(
-			'送信後に確認メールをお送りします。メールのリンクを開くと予約が完了します。'
+			'送信後に確認メールをお送りします。メールのリンクを開くと、お申し込みが完了します。'
 		);
 		await expect( page.locator( '.vkbm-confirm__button' ) ).toHaveText(
 			'確認メールを送信する'
@@ -713,7 +713,7 @@ test.describe( 'Issue #961: guest booking form on the reservation screen', () =>
 		);
 		await page.locator( '.vkbm-confirm__button' ).click();
 
-		// @check 「確認メールをお送りしました」の画面が緑ではなく案内色で出て、宛先と有効期限と「リンクを開くまで予約は確定していません」が表示される
+		// @check 「確認メールをお送りしました」の画面が緑ではなく案内色で出て、宛先と有効期限と「お申し込みはまだ完了していません。」が表示される
 		// 送信後の画面: 案内色（info）で出し、緑（success）は使わない。
 		const sent = page.locator( '.vkbm-confirm__guest-sent' );
 		await expect( sent ).toBeVisible( { timeout: 15000 } );
@@ -726,7 +726,20 @@ test.describe( 'Issue #961: guest booking form on the reservation screen', () =>
 		await expect( sent ).toContainText( wrongEmail );
 		await expect( sent ).toContainText( '有効期限' );
 		await expect( sent ).toContainText(
-			'リンクを開くまで予約は確定していません。'
+			'お申し込みはまだ完了していません。'
+		);
+		await expect(
+			sent.locator( '.vkbm-confirm__guest-sent-notice strong' )
+		).toHaveText( /お申し込みはまだ完了していません。/ );
+		await expect(
+			sent.locator(
+				'.vkbm-confirm__guest-sent-notice [aria-hidden="true"]'
+			)
+		).toHaveCount( 1 );
+		await expect(
+			sent.locator( '.vkbm-confirm__guest-sent-notice' )
+		).toContainText(
+			'メールのリンクを開いて、お申し込みを完了してください。'
 		);
 		await expect( sent ).toContainText( '迷惑メールフォルダ' );
 		// @check 予約ボタンと入力欄は消え、予約はまだ作られていない
@@ -864,9 +877,12 @@ test.describe( 'Issue #961: guest booking form on the reservation screen', () =>
 				token: pendingToken,
 				result: 'pending',
 				tone: 'success',
-				title: '仮予約を受け付けました',
+				title: 'お申し込みが完了しました',
 				button: '',
-				extra: [ 'このリンクは、すでに確認済みです。' ],
+				extra: [
+					'このリンクは、すでに確認済みです。',
+					'現在は仮予約です。ご予約はまだ確定していません。',
+				],
 			},
 			{
 				name: '期限切れ',
@@ -922,10 +938,7 @@ test.describe( 'Issue #961: guest booking form on the reservation screen', () =>
 				tone: 'danger',
 				title: '予約を受け付けられませんでした',
 				button: '予約ページへ',
-				extra: [
-					'このご予約はオンラインでは受け付けられません。',
-					'店舗へ直接お問い合わせください。',
-				],
+				extra: [ 'このご予約はオンラインでは受け付けられません。' ],
 			},
 		];
 
@@ -951,6 +964,23 @@ test.describe( 'Issue #961: guest booking form on the reservation screen', () =>
 			).toHaveText( item.title );
 			for ( const text of item.extra ) {
 				await expect( result, item.name ).toContainText( text );
+			}
+			if ( item.result === 'rejected' ) {
+				const providerPhone = await page.evaluate(
+					() =>
+						( window as any ).vkbmReservationConfig
+							?.providerPhone || ''
+				);
+				await expect( result ).toContainText(
+					providerPhone
+						? 'お手数ですが、お電話でお問い合わせください。'
+						: 'お手数ですが、直接お問い合わせください。'
+				);
+				if ( providerPhone ) {
+					await expect(
+						result.locator( 'a[href^="tel:"]' )
+					).toContainText( `TEL: ${ providerPhone }` );
+				}
 			}
 
 			const button = page.locator(
@@ -1022,7 +1052,9 @@ test.describe( 'Issue #961: guest booking form on the reservation screen', () =>
 			// @check 確認リンクの案内を経ず、仮予約の完了と送信先が表示される
 			const complete = page.locator( '.vkbm-confirm__complete' );
 			await expect( complete ).toBeVisible( { timeout: 15000 } );
-			await expect( complete ).toContainText( '仮予約を受け付けました' );
+			await expect( complete ).toContainText(
+				'お申し込みが完了しました'
+			);
 			await expect(
 				page.locator( '.vkbm-confirm__guest-complete-help' )
 			).toContainText( email );

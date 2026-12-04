@@ -331,8 +331,8 @@ class Provider_Settings_Page_Old_Input_Test extends WP_UnitTestCase {
 			$form_keys = array_merge( $form_keys, $matches[1] );
 		}
 		$_GET = array();
-		// ライセンスキーは保存処理の前に取り除かれ、利用者名の見出しはモード無効時に送信されないため対象外。
-		$form_keys = array_diff( array_unique( $form_keys ), array( 'license_key', 'delete_license_key', 'booking_attendee_name_label' ) );
+		// ライセンスキー・条件付きの見出しと、メールタブでだけ送る案内の印・組は対象外。
+		$form_keys = array_diff( array_unique( $form_keys ), array( 'license_key', 'delete_license_key', 'booking_attendee_name_label', 'email_guidance_items_submitted', 'email_guidance_items' ) );
 		$this->assertNotEmpty( $form_keys, '前提: フォームから設定項目を取得できる' );
 
 		// 何も送信されなかった場合でも、フォームの全項目が再表示用の値に含まれていること。
@@ -436,6 +436,35 @@ class Provider_Settings_Page_Old_Input_Test extends WP_UnitTestCase {
 				$case['test_condition_name'] . '（リソースタグ検索）'
 			);
 		}
+	}
+
+	/** 未保存の設定でも、入力エラー後は案内の送信値を表示する。 */
+	public function test_email_guidance_old_input_is_rendered_without_saved_option(): void {
+		delete_option( Settings_Repository::OPTION_KEY );
+		$page   = $this->create_page();
+		$method = new \ReflectionMethod( Provider_Settings_Page::class, 'sanitize_old_input' );
+		set_transient(
+			self::OLD_INPUT_TRANSIENT_PREFIX . get_current_user_id(),
+			$method->invoke(
+				$page,
+				array(
+					'email_guidance_items' => array(
+						array(
+							'id'      => 'cf_parking',
+							'text'    => '駐車場のご案内',
+							'targets' => array( 'confirmed_customer' ),
+						),
+					),
+				)
+			),
+			30
+		);
+		$_GET['tab'] = 'email';
+		ob_start();
+		$page->render_page();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( '駐車場のご案内', $html );
+		$this->assertStringContainsString( 'cf_parking', $html );
 	}
 
 	/**

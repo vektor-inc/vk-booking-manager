@@ -17,7 +17,7 @@ const OPTION_NAME = 'vkbm_provider_settings';
  * Issue #548: 仮予約の完了画面に「見出し＋案内文」を表示する。
  *
  * 検証内容:
- * - 「仮予約にする」＋案内文を設定して予約すると、完了画面に見出し「仮予約を受け付けました」と
+ * - 「仮予約にする」＋案内文を設定して予約すると、完了画面に見出し「お申し込みが完了しました」と
  *   設定した案内文（改行を保持）が表示され、完了ブロックにフォーカスが移る。
  * - 案内文が空欄なら標準の案内文が表示される。
  * - 即時確定の場合は従来どおり「予約が完了しました。」のみ（案内文なし）。
@@ -178,7 +178,7 @@ test.describe( 'Issue #548: tentative reservation completion message', () => {
 		await login( page );
 		await reserve( page );
 
-		// @check 完了画面に見出し「仮予約を受け付けました」が出る
+		// @check 完了画面に見出し「お申し込みが完了しました」が出る
 		const complete = page.locator( '.vkbm-confirm__complete' );
 		await expect( complete ).toBeVisible( { timeout: 15000 } );
 
@@ -186,12 +186,19 @@ test.describe( 'Issue #548: tentative reservation completion message', () => {
 		await expect(
 			complete.locator( '.vkbm-confirm__complete-title' )
 		).toHaveText(
-			/仮予約を受け付けました|Your tentative reservation has been received\./
+			/お申し込みが完了しました|Your reservation request is complete/
 		);
 
 		// 設定した案内文が表示され、改行が保持される（white-space: pre-line）こと。
 		// @check 設定した案内文が2行に分かれたまま表示される
-		const message = complete.locator( '.vkbm-confirm__complete-message' );
+		const paragraphs = complete.locator(
+			'.vkbm-confirm__complete-message'
+		);
+		await expect( paragraphs ).toHaveCount( 2 );
+		await expect( paragraphs.first() ).toContainText(
+			/現在は仮予約です|This is currently a tentative reservation/
+		);
+		const message = paragraphs.last();
 		await expect( message ).toContainText(
 			'24時間以内にメールでご連絡します。'
 		);
@@ -219,19 +226,19 @@ test.describe( 'Issue #548: tentative reservation completion message', () => {
 		await login( page );
 		await reserve( page );
 
-		// @check 完了画面に見出し「仮予約を受け付けました」が出る
+		// @check 完了画面に見出し「お申し込みが完了しました」が出る
 		const complete = page.locator( '.vkbm-confirm__complete' );
 		await expect( complete ).toBeVisible( { timeout: 15000 } );
 		await expect(
 			complete.locator( '.vkbm-confirm__complete-title' )
 		).toHaveText(
-			/仮予約を受け付けました|Your tentative reservation has been received\./
+			/お申し込みが完了しました|Your reservation request is complete/
 		);
 
 		// 標準の案内文が表示されること。
 		// @check 標準の案内文「確定のメールが届くまで、しばらくお待ちください」が出る
 		await expect(
-			complete.locator( '.vkbm-confirm__complete-message' )
+			complete.locator( '.vkbm-confirm__complete-message' ).last()
 		).toContainText(
 			/確定のメールが届くまで、しばらくお待ちください|Please wait for that email/
 		);
@@ -245,7 +252,8 @@ test.describe( 'Issue #548: tentative reservation completion message', () => {
 		// @step BM 設定の「予約ステータス」を「即時確定」にし、「仮予約完了時の案内文」に「表示されてはいけない案内文」を入れて保存しておく
 		updateSettings( {
 			provider_booking_status_mode: 'confirmed',
-			provider_booking_complete_message_pending: '表示されてはいけない案内文',
+			provider_booking_complete_message_pending:
+				'表示されてはいけない案内文',
 		} );
 
 		// @step 購読者のユーザーでログインし、予約ページでサービス「Service Menu 1」を選び、空きのある日と時間枠を選んで確認画面へ進み、同意にチェックして予約を確定する
@@ -279,7 +287,9 @@ test.describe( 'Issue #548: tentative reservation completion message', () => {
 			'/wp-admin/admin.php?page=vkbm-provider-settings&tab=system'
 		);
 
-		const statusSelect = page.locator( '#vkbm-provider-booking-status-mode' );
+		const statusSelect = page.locator(
+			'#vkbm-provider-booking-status-mode'
+		);
 		const textarea = page.locator(
 			'#vkbm-provider-booking-complete-message-pending'
 		);

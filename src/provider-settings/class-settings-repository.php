@@ -130,15 +130,15 @@ class Settings_Repository {
 			'provider_address'                           => '',
 			'provider_phone'                             => '',
 			// お支払いの案内。カード決済を有効にした場合もそのまま表示されるため、
-			// 来店時の支払いに限った内容であることが分かる書き方にしている（#540）。
+			// 現地での支払いに限った内容であることが分かる書き方にしている（#540）。
 			// 過去の初期値は Payment_Instructions::get_legacy_default_texts() を参照。
 			'provider_payment_method'                    => $is_japanese
 				? __(
-					'ご来店時のお支払いには、現金・クレジットカード・交通系ICカードがご利用いただけます。',
+					'現地でのお支払いには、現金・クレジットカード・交通系ICカードがご利用いただけます。',
 					'vk-booking-manager'
 				)
 				: __(
-					'For payment at the store, we accept cash, credit cards, and transit IC cards.',
+					'For on-site payment, we accept cash, credit cards, and transit IC cards.',
 					'vk-booking-manager'
 				),
 			'resource_label_singular'                    => __( 'Staff', 'vk-booking-manager' ),
@@ -176,6 +176,7 @@ class Settings_Repository {
 			'booking_attendee_name_label'                => '',
 			// 予約時の入力項目（#1147）。項目ごとに id・label・type（text / textarea）・required を持つ。
 			'booking_custom_fields'                      => array(),
+			'email_guidance_items'                       => array(),
 			'attendee_roster_enabled'                    => false,
 			'attendee_roster_label'                      => '',
 			'attendee_roster_show_self'                  => true,
@@ -194,6 +195,7 @@ class Settings_Repository {
 			'lodging_address_required'                   => true,
 			// お客様の電話番号を必須にするか。既定は必須（更新しただけでは既存サイトの挙動を変えない）。
 			'customer_phone_required'                    => true,
+			'customer_name_required'                     => false,
 			'booking_reminder_hours'                     => array(),
 			// プラグイン削除時の片付け。既定は「残す（Google連携情報は削除）」。
 			// 既存のサイトが何も変えずにプラグインを削除したとき、予約データが消えないようにするため。
@@ -219,9 +221,9 @@ class Settings_Repository {
 				? $this->get_default_cancellation_policy_ja()
 				: __(
 					'For cancellations or changes, please contact us during business hours the day before your reservation date.
-If you cancel on the day, 100% of the treatment fee will be charged as a cancellation fee.
-In case of cancellation without notice, 100% of the treatment fee will be charged.
-Please be sure to contact us if you will be late for your reservation time. If you are late, your treatment time may be shortened (the price will not change).',
+If you cancel on the day, 100% of the price of your reservation will be charged as a cancellation fee.
+In case of cancellation without notice, 100% of the price of your reservation will be charged.
+Please be sure to contact us if you will be late for your reservation time. If you are late, your session may be shortened (the price will not change).',
 					'vk-booking-manager'
 				),
 			'provider_terms_of_service'                  => $is_japanese
@@ -229,40 +231,39 @@ Please be sure to contact us if you will be late for your reservation time. If y
 				: __(
 					"[System Terms of Use]
 
-These Terms set forth the terms of use of the reservation system (hereinafter referred to as the \"Service\") provided by our store. Customers who use this service (hereinafter referred to as \"users\") must agree to these terms before using the service.
+These Terms set forth the terms of use of the reservation system (hereinafter referred to as the \"Service\") provided by us (the business operating this reservation system; \"we\" or \"us\" below). Customers who use this service (hereinafter referred to as \"users\") must agree to these terms before using the service.
 
 1. Application
-These Terms apply to all relationships related to the use of this service between users and our store.
+These Terms apply to all relationships related to the use of this service between users and us.
 
 2. Registration for use
-When using this service, you may be required to register for use as necessary. If there are any falsehoods, errors, or omissions in the registered information, our store may cancel the approval of registration.
+When using this service, you may be required to register for use as necessary. If there are any falsehoods, errors, or omissions in the registered information, we may cancel the approval of registration.
 
 3. Account Management
 Users shall manage their account information at their own risk. We are not responsible for any damage caused by unauthorized use of your account, unless it is intentional or grossly negligent on our part.
 
 4. Reservations/Changes/Cancellations
-Handling of reservations, changes, cancellations, late arrivals, etc. shall be in accordance with the \"Cancellation Policy\" separately established by our store.
+Handling of reservations, changes, cancellations, late arrivals, etc. shall be in accordance with the \"Cancellation Policy\" that we separately establish.
 
 5. Prohibited matters
 Users must not engage in the following acts when using this service.
 - Acts that violate laws and regulations or public order and morals
 - Acts that make reservations using false information
-- Acts that infringe on the rights and interests of our store or third parties
+- Acts that infringe on our rights and interests or those of third parties
 - Acts that interfere with the operation of this service (excessive access, unauthorized access to the system, etc.)
-- Other acts that our store deems inappropriate
+- Other acts that we deem inappropriate
 
 6.Disclaimer
-Our store does not guarantee the accuracy, completeness, usefulness, etc. of the content of this service. This service may be unavailable due to communication line/equipment/system failures, maintenance, force majeure, etc., and we will not be responsible for any damage caused to users as a result, unless there is intentional or gross negligence on our part.
+We do not guarantee the accuracy, completeness, usefulness, etc. of the content of this service. This service may be unavailable due to communication line/equipment/system failures, maintenance, force majeure, etc., and we will not be responsible for any damage caused to users as a result, unless there is intentional or gross negligence on our part.
 
 7. Handling of personal information
-Our store handles users' personal information appropriately in accordance with our privacy policy.
+We handle users' personal information appropriately in accordance with our privacy policy.
 
 8. Changes to Terms
-Our store may change the contents of these Terms as necessary. The revised Terms will be made known by posting on the Service or any other method that the Company deems appropriate, and if the User uses the Service after being made aware, the User will be deemed to have agreed to the changes.
+We may change the contents of these Terms as necessary. The revised Terms will be made known by posting on the Service or any other method that we deem appropriate, and if the User uses the Service after being made aware, the User will be deemed to have agreed to the changes.
 
 9. Governing law/jurisdiction
-Japanese law shall be the governing law for the interpretation of these Terms, and in the event of any dispute regarding this service, the court with jurisdiction over the location of our store shall have exclusive jurisdiction.
-",
+Japanese law shall be the governing law for the interpretation of these Terms, and in the event of any dispute regarding this service, the court with jurisdiction over our location shall have exclusive jurisdiction.",
 					'vk-booking-manager'
 				),
 			'provider_privacy_policy_mode'               => 'none',
@@ -275,7 +276,7 @@ Japanese law shall be the governing law for the interpretation of these Terms, a
 				: __(
 					"[Privacy Policy]
 
-Our store uses customers' personal information for the following purposes.
+We (the business operating this reservation system) use customers' personal information for the following purposes.
 1. Management and communication of reservations
 2. Information on service provision and improvement
 3. Response based on laws and regulations
@@ -288,7 +289,7 @@ Storage and management: We will take necessary safety management measures to pre
 
 Disclosure/Correction/Deletion: If there is a request from the person in question, we will respond according to the prescribed method.
 
-Contact us: Please contact our store.",
+Contact us: Please contact us.",
 					'vk-booking-manager'
 				),
 			// 予約ページ（#1050）。固定ページを選んだときは reservation_page_id（0 は未選択）、
@@ -444,6 +445,16 @@ Contact us: Please contact our store.",
 	}
 
 	/**
+	 * お客様の姓名を必須にする設定かを返す。未設定のときは任意とみなす。
+	 *
+	 * @param array<string,mixed> $settings 設定値。
+	 * @return bool 必須なら true。
+	 */
+	public static function is_customer_name_required( array $settings ): bool {
+		return ! empty( $settings['customer_name_required'] ?? false );
+	}
+
+	/**
 	 * 予約の受付方法の値を検査する。許可外の値・文字列以外は、従来の動作の 'member'（会員のみ）にする（#958）。
 	 *
 	 * @param mixed $value 検査する値。
@@ -511,9 +522,9 @@ Contact us: Please contact our store.",
 	 */
 	private function get_default_cancellation_policy_ja(): string {
 		return 'キャンセル・変更の場合は、予約日の前日までに営業時間内にご連絡ください。
-当日キャンセルの場合、施術料金の100%をキャンセル料として頂戴いたします。
-無断キャンセルの場合、施術料金の100%をキャンセル料として頂戴いたします。
-予約時間に遅れる場合は必ずご連絡ください。遅刻された場合、施術時間が短縮となる場合がございます（料金の変更はございません）。';
+当日キャンセルの場合、ご利用料金の100%をキャンセル料として頂戴いたします。
+無断キャンセルの場合、ご利用料金の100%をキャンセル料として頂戴いたします。
+ご予約の時間に遅れる場合は、必ずご連絡ください。遅れて開始した場合、ご利用時間が短くなることがあります（料金は変わりません）。';
 	}
 
 	/**
@@ -526,39 +537,39 @@ Contact us: Please contact our store.",
 	private function get_default_terms_of_service_ja(): string {
 		return '[システム利用規約]
 
-本規約は、当店が提供する予約システム（以下「本サービス」といいます）の利用条件を定めるものです。本サービスをご利用のお客様（以下「ユーザー」といいます）は、本サービスを利用する前に、本規約に同意していただく必要があります。
+本規約は、当方（本予約システムを運営する事業者をいいます。以下同じ）が提供する予約システム（以下「本サービス」といいます）の利用条件を定めるものです。本サービスをご利用のお客様（以下「ユーザー」といいます）は、本サービスを利用する前に、本規約に同意していただく必要があります。
 
 第1条（適用）
-本規約は、ユーザーと当店との間の本サービスの利用に関わる一切の関係に適用されるものとします。
+本規約は、ユーザーと当方との間の本サービスの利用に関わる一切の関係に適用されるものとします。
 
 第2条（利用登録）
-本サービスの利用に際して、必要に応じて利用登録をしていただく場合があります。登録情報に虚偽、誤り、または不備があった場合、当店は登録の承認を取り消すことがあります。
+本サービスの利用に際して、必要に応じて利用登録をしていただく場合があります。登録情報に虚偽、誤り、または不備があった場合、当方は登録の承認を取り消すことがあります。
 
 第3条（アカウント管理）
-ユーザーは、自己の責任において、アカウント情報を管理するものとします。当店の故意または重過失による場合を除き、アカウントの不正使用により生じた損害について、当店は一切の責任を負いません。
+ユーザーは、自己の責任において、アカウント情報を管理するものとします。当方の故意または重過失による場合を除き、アカウントの不正使用により生じた損害について、当方は一切の責任を負いません。
 
 第4条（予約・変更・キャンセル）
-予約、変更、キャンセル、遅刻等の取り扱いは、当店が別途定める「キャンセルポリシー」に従うものとします。
+予約、変更、キャンセル、遅刻等の取り扱いは、当方が別途定める「キャンセルポリシー」に従うものとします。
 
 第5条（禁止事項）
 ユーザーは、本サービスの利用にあたり、以下の行為を行ってはなりません。
 - 法令または公序良俗に違反する行為
 - 虚偽の情報を用いて予約を行う行為
-- 当店または第三者の権利・利益を侵害する行為
+- 当方または第三者の権利・利益を侵害する行為
 - 本サービスの運営を妨害する行為（過度なアクセス、不正アクセス等）
-- その他、当店が不適切と判断する行為
+- その他、当方が不適切と判断する行為
 
 第6条（免責事項）
-当店は、本サービスの内容の正確性、完全性、有用性等について一切保証するものではありません。本サービスは、通信回線・機器・システムの故障、メンテナンス、不可抗力等により利用できない場合があり、その結果ユーザーに生じた損害について、当店の故意または重過失による場合を除き、一切の責任を負いません。
+当方は、本サービスの内容の正確性、完全性、有用性等について一切保証するものではありません。本サービスは、通信回線・機器・システムの故障、メンテナンス、不可抗力等により利用できない場合があり、その結果ユーザーに生じた損害について、当方の故意または重過失による場合を除き、一切の責任を負いません。
 
 第7条（個人情報の取り扱い）
-当店は、ユーザーの個人情報を、当店のプライバシーポリシーに従い、適切に取り扱います。
+当方は、ユーザーの個人情報を、当方のプライバシーポリシーに従い、適切に取り扱います。
 
 第8条（規約の変更）
-当店は、必要に応じて本規約の内容を変更することがあります。変更後の規約は、本サービス上への掲示その他当店が適切と判断する方法により通知し、ユーザーが通知後に本サービスを利用した場合、変更後の規約に同意したものとみなします。
+当方は、必要に応じて本規約の内容を変更することがあります。変更後の規約は、本サービス上への掲示その他当方が適切と判断する方法により通知し、ユーザーが通知後に本サービスを利用した場合、変更後の規約に同意したものとみなします。
 
 第9条（準拠法・管轄裁判所）
-本規約の解釈にあたっては、日本法を準拠法とし、本サービスに関する紛争については、当店所在地を管轄する裁判所を専属的合意管轄裁判所とします。';
+本規約の解釈にあたっては、日本法を準拠法とし、本サービスに関する紛争については、当方の所在地を管轄する裁判所を専属的合意管轄裁判所とします。';
 	}
 
 	/**
@@ -571,7 +582,7 @@ Contact us: Please contact our store.",
 	private function get_default_privacy_policy_ja(): string {
 		return '[プライバシーポリシー]
 
-当店は、お客様の個人情報を以下の目的で利用いたします。
+当方（本予約システムを運営する事業者をいいます）は、お客様の個人情報を以下の目的で利用いたします。
 1. 予約の管理および連絡
 2. サービス提供および改善のための情報提供
 3. 法令に基づく対応
@@ -584,7 +595,7 @@ Contact us: Please contact our store.",
 
 開示・訂正・削除：本人からの請求があった場合、所定の方法に従い対応いたします。
 
-お問い合わせ：当店までご連絡ください。';
+お問い合わせ：当方までご連絡ください。';
 	}
 
 	/**

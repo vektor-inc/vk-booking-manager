@@ -703,4 +703,71 @@ test.describe.serial( '宿泊プランの泊ごとの内訳の表示（#738）',
 			summary.locator( '.vkbm-lodging__summary-list--total' )
 		).toContainText( '¥27,160,490' );
 	} );
+
+	/* eslint-disable jsdoc/check-tag-names -- テスト一覧用の @title を使用する。 */
+	/**
+	 * @title 狭い内訳でも基本料金の見出しと金額を同じ段に表示する（#1233）
+	 */
+	/* eslint-enable jsdoc/check-tag-names */
+	test( '#1233: 1室あたりの基本料金を狭い箱でも同じ段に表示する', async ( {
+		page,
+	} ) => {
+		// @step 1室あたりの追加料金を使うプランで、2泊の日程を選ぶ
+		const menuId = seedNightMenu(
+			`${ PREFIX } Base Row Plan`,
+			roomId,
+			PRE_HOLIDAY_PRICE
+		);
+		wpEvalPhp( `
+			update_post_meta( ${ menuId }, '_vkbm_night_price_unit', 'per_room' );
+			update_post_meta( ${ menuId }, '_vkbm_night_extra_guest_enabled', '1' );
+			update_post_meta( ${ menuId }, '_vkbm_night_included_guests', 3 );
+			update_post_meta( ${ menuId }, '_vkbm_max_capacity', 6 );
+			update_post_meta( ${ menuId }, '_vkbm_price_tiers', array(
+				array( 'label' => '大人', 'price' => 12345678 )
+			) );
+		` );
+		await selectFridayStay( page, menuId );
+		await page
+			.locator( '.vkbm-plan-summary__guest-tier input' )
+			.first()
+			.fill( '4' );
+		const rates = page.locator( '.vkbm-lodging__night-rates' );
+		await expect(
+			rates.locator( '.vkbm-lodging__night-guest--base' ).first()
+		).toBeVisible();
+		await expect(
+			rates.locator( '.vkbm-lodging__night-calc' ).first()
+		).toBeVisible();
+		for ( const widthEm of [ 17.5, 20 ] ) {
+			// @step 内訳の箱を17.5em、20emにして配置を測る
+			const layout = await rates.evaluate( ( element, em ) => {
+				const width =
+					em * parseFloat( getComputedStyle( element ).fontSize );
+				( element as HTMLElement ).style.width = `${ width }px`;
+				( element as HTMLElement ).style.maxWidth = 'none';
+				const base = element.querySelector(
+					'.vkbm-lodging__night-guest--base'
+				)!;
+				const label = base
+					.querySelector( '.vkbm-lodging__night-guest-label' )!
+					.getBoundingClientRect();
+				const price = base
+					.querySelector( '.vkbm-lodging__night-price' )!
+					.getBoundingClientRect();
+				return {
+					sameRow: Math.abs( label.top - price.top ) < 4,
+					separated: label.right <= price.left + 1,
+				};
+			}, widthEm );
+			// @check 基本料金の見出しと金額は同じ段で重ならない
+			expect( layout.sameRow ).toBe( true );
+			expect( layout.separated ).toBe( true );
+			await rates.screenshot( {
+				path: `/tmp/vkbm-1233-${
+					widthEm === 17.5 ? '280' : '390'
+				}.png`,
+			} );
+		}
+	} );
 } );

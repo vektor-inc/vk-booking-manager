@@ -295,15 +295,17 @@ class Settings_Sanitizer {
 		$attendee_name_label                               = sanitize_text_field( (string) ( $input['booking_attendee_name_label'] ?? ( $data['booking_attendee_name_label'] ?? '' ) ) );
 		$data['booking_attendee_name_label']               = mb_strlen( $attendee_name_label ) > self::BOOKING_ATTENDEE_NAME_LABEL_MAX_LENGTH ? mb_substr( $attendee_name_label, 0, self::BOOKING_ATTENDEE_NAME_LABEL_MAX_LENGTH ) : $attendee_name_label;
 		$data['booking_custom_fields']                     = $this->sanitize_booking_custom_fields( $input, $data );
-		$data['attendee_roster_enabled']                   = ! empty( $input['attendee_roster_enabled'] );
-		$data['attendee_roster_label']                     = sanitize_text_field( (string) ( $input['attendee_roster_label'] ?? '' ) );
-		$data['attendee_roster_show_self']                 = ! empty( $input['attendee_roster_show_self'] );
-		$data['attendee_roster_kana_enabled']              = ! empty( $input['attendee_roster_kana_enabled'] );
-		$data['attendee_roster_kana_label']                = sanitize_text_field( (string) ( $input['attendee_roster_kana_label'] ?? '' ) );
-		$data['attendee_number_enabled']                   = ! empty( $input['attendee_number_enabled'] );
-		$data['attendee_number_label']                     = sanitize_text_field( (string) ( $input['attendee_number_label'] ?? '' ) );
-			$data['provider_website_url']                  = $this->sanitize_url( $data['provider_website_url'] );
-			$data['reservation_page_url']                  = $this->sanitize_url( $data['reservation_page_url'] );
+		$data[ Email_Guidance::KEY ]                       = Email_Guidance::sanitize( $input[ Email_Guidance::KEY ] ?? $data[ Email_Guidance::KEY ] ?? array() );
+		unset( $data[ Email_Guidance::SUBMITTED_KEY ], $data[ Email_Guidance::TRANSLATIONS_KEY ] );
+		$data['attendee_roster_enabled']      = ! empty( $input['attendee_roster_enabled'] );
+		$data['attendee_roster_label']        = sanitize_text_field( (string) ( $input['attendee_roster_label'] ?? '' ) );
+		$data['attendee_roster_show_self']    = ! empty( $input['attendee_roster_show_self'] );
+		$data['attendee_roster_kana_enabled'] = ! empty( $input['attendee_roster_kana_enabled'] );
+		$data['attendee_roster_kana_label']   = sanitize_text_field( (string) ( $input['attendee_roster_kana_label'] ?? '' ) );
+		$data['attendee_number_enabled']      = ! empty( $input['attendee_number_enabled'] );
+		$data['attendee_number_label']        = sanitize_text_field( (string) ( $input['attendee_number_label'] ?? '' ) );
+			$data['provider_website_url']     = $this->sanitize_url( $data['provider_website_url'] );
+			$data['reservation_page_url']     = $this->sanitize_url( $data['reservation_page_url'] );
 		// 予約時の入力項目の印（booking_custom_fields_submitted）は判定にだけ使い、保存しない。
 		unset( $data[ Booking_Custom_Fields::SETTINGS_SUBMITTED_KEY ] );
 		// 予約ページの固定ページ（#1050）。存在する固定ページの ID だけを通し、「その他」（other）や削除済みの ID は 0 にする。
@@ -377,6 +379,7 @@ class Settings_Sanitizer {
 		}
 		$data['lodging_address_required']      = ! empty( $input['lodging_address_required'] ?? $data['lodging_address_required'] ?? true );
 		$data['customer_phone_required']       = ! empty( $input['customer_phone_required'] ?? $data['customer_phone_required'] ?? true );
+		$data['customer_name_required']        = ! empty( $input['customer_name_required'] ?? $data['customer_name_required'] ?? false );
 		$data['booking_auto_anonymize_months'] = \VKBookingManager\Admin\Pro_Upsell::is_free_edition() ? 0 : $auto_anonymize;
 		$data['booking_reminder_hours']        = $this->sanitize_reminder_hours(
 			$input['booking_reminder_hours'] ?? ( $data['booking_reminder_hours'] ?? array() )
