@@ -34,9 +34,9 @@ use function is_array;
 class Availability_Controller {
 	use Rate_Limit_Trait;
 
-	/** 空き状況の4 URL で共有する1分間の上限。 */
-	private const RATE_LIMIT_MAX = 120;
-	private const NAMESPACE      = 'vkbm/v1';
+	/** 空き状況の4 URL で共有する1分間の上限（メニュー一覧の日付絞り込みも同じ値を使う）。 */
+	public const RATE_LIMIT_MAX = 120;
+	private const NAMESPACE     = 'vkbm/v1';
 
 	/**
 	 * 泊の空き状況で、訪問者自身の入力に起因するためマスクせずに返すエラーコード。

@@ -8,17 +8,17 @@ import { formatCurrency } from '../../shared/pricing';
  * ボタンの中は 2 行（客室名、泊数と合計金額）で、「／」は使わない（画面の読み上げで「スラッシュ」と読まれるため）。
  * 合計金額はサーバーが計算した値をそのまま表示する。
  *
- * @param {Object}   props
- * @param {boolean}  props.hideHeading       見出しを省くか。
- * @param {boolean}  props.isRoomLost        選んでいた客室が選べなくなったことを、見出しの直下で伝えるか。
- * @param {string}   props.status            問い合わせの状態（idle / loading / done / error）。
- * @param {Array}    props.rooms             空いている客室（id / name / total_price）。
- * @param {string}   props.error             取得に失敗したときのメッセージ。
- * @param {number}   props.nights            泊数。
- * @param {?string}  props.currencySymbol    通貨記号。
- * @param {number}   props.selectedRoomId    選択中の客室 ID。
- * @param {Function} props.onSelectRoom      客室を押したときに客室 ID を渡して呼ぶ。
- * @param {boolean}  props.isGuestCountValid 人数が受け付けられる範囲か。
+ * @param {Object}                          props
+ * @param {boolean}                         props.hideHeading       見出しを省くか。
+ * @param {boolean}                         props.isRoomLost        選んでいた客室が選べなくなったことを、見出しの直下で伝えるか。
+ * @param {string}                          props.status            問い合わせの状態（idle / loading / done / error）。
+ * @param {Array}                           props.rooms             空いている客室（id / name / total_price）。
+ * @param {string}                          props.error             取得に失敗したときのメッセージ。
+ * @param {number}                          props.nights            泊数。
+ * @param {?string}                         props.currencySymbol    通貨記号。
+ * @param {number}                          props.selectedRoomId    選択中の客室 ID。
+ * @param {(...args: unknown[]) => unknown} props.onSelectRoom      客室を押したときに客室 ID を渡して呼ぶ。
+ * @param {boolean}                         props.isGuestCountValid 人数が受け付けられる範囲か。
  * @return {JSX.Element} 候補一覧。
  */
 export const LodgingRoomList = ( {

@@ -150,6 +150,7 @@ function seedPricedMenu(): string {
 /**
  * 予約ページを開き、料金付き単価メニューを選んで日付・スロットまで進め、確認画面を開くヘルパー。
  * Open the booking page, pick the priced menu, select a date and slot, then open the confirm screen.
+ * @param page
  */
 async function gotoConfirmScreen( page: Page ) {
 	// baseURL（playwright.config）に対する相対パスで開く。
@@ -264,9 +265,9 @@ test.describe( 'PR #317: 確認画面の料金表示（指名OFFでも基本料�
 
 		// 「指名料」行は表示されない（指名OFFのため）。
 		// @check 「指名料」の行は表示されない
-		await expect(
-			summaryRowByTitle( page, LABEL_NOMINATION )
-		).toHaveCount( 0 );
+		await expect( summaryRowByTitle( page, LABEL_NOMINATION ) ).toHaveCount(
+			0
+		);
 
 		// スクリーンショット（指名OFFの確認画面・料金欄）。
 		await page.screenshot( {

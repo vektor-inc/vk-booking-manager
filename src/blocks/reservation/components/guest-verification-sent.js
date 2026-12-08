@@ -8,11 +8,11 @@ import { formatDate } from '../format-wp-date';
  * 表示したときにフォーカスを移して読み上げさせるため、コンテナは tabIndex={ -1 } とし role="status" は付けない
  * （BookingCompleteNotice と同じ。フォーカス移動と live region の二重読み上げを避ける）。
  *
- * @param {Object}   props              プロパティ。
- * @param {string}   props.email        確認メールの宛先。
- * @param {string}   props.expiresAt    確認リンクの有効期限（ISO 8601）。
- * @param {Object}   props.containerRef フォーカス制御用に呼び出し側が保持する ref。
- * @param {Function} props.onResend     「メールアドレスを修正して送り直す」を押したときの処理。
+ * @param {Object}                          props              プロパティ。
+ * @param {string}                          props.email        確認メールの宛先。
+ * @param {string}                          props.expiresAt    確認リンクの有効期限（ISO 8601）。
+ * @param {Object}                          props.containerRef フォーカス制御用に呼び出し側が保持する ref。
+ * @param {(...args: unknown[]) => unknown} props.onResend     「メールアドレスを修正して送り直す」を押したときの処理。
  * @return {JSX.Element} 送信後の画面。
  */
 export const GuestVerificationSent = ( {

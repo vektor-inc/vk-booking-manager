@@ -211,7 +211,9 @@ async function gotoMenuEditor( page: Page, postId: string ) {
 		'.components-modal__frame .components-modal__header button[aria-label="閉じる"], .components-modal__frame .components-modal__header button[aria-label="Close"]'
 	);
 	try {
-		await welcomeClose.first().waitFor( { state: 'visible', timeout: 1500 } );
+		await welcomeClose
+			.first()
+			.waitFor( { state: 'visible', timeout: 1500 } );
 		await welcomeClose.first().click();
 		await expect( welcomeClose.first() ).toBeHidden();
 	} catch {
@@ -361,9 +363,7 @@ test.describe( 'PR #517: 基本料金の行の位置移動とグレー表示（�
 		expect( nextIdAfterBasePrice ).toBe( 'vkbm-price-tiers-field' );
 
 		// 本丸2: キャッチコピーの行の直後は、もはや基本料金の行ではない。
-		const catchCopyRow = page.locator(
-			'#vkbm_service_menu_catch_copy'
-		);
+		const catchCopyRow = page.locator( '#vkbm_service_menu_catch_copy' );
 		const nextIdAfterCatchCopy = await catchCopyRow.evaluate( ( el ) => {
 			const tr = el.closest( 'tr' );
 			return ( tr?.nextElementSibling as HTMLElement )?.id ?? '';
@@ -472,10 +472,7 @@ test.describe( 'PR #517: 基本料金の行の位置移動とグレー表示（�
 		// 区分名を入力してグレー表示にする。
 		await page.locator( PRICE_TIER_ADD ).click();
 		await page.locator( PRICE_TIER_LABEL ).first().fill( '大人' );
-		await page
-			.locator( '.vkbm-price-tier-price' )
-			.first()
-			.fill( '5000' );
+		await page.locator( '.vkbm-price-tier-price' ).first().fill( '5000' );
 		// @check 基本料金はグレー表示になり、値は 9,000 のまま
 		await expectOverridden( page );
 		await expect( page.locator( BASE_PRICE_INPUT ) ).toHaveValue( '9000' );

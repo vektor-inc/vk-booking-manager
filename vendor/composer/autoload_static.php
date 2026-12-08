@@ -111,6 +111,7 @@ class ComposerStaticInit748f77bcd61cb1c2eef703c6b906a2e4
         'VKBookingManager\\Customers\\Customer_Flag_User_Profile' => __DIR__ . '/../..' . '/src/customers/class-customer-flag-user-profile.php',
         'VKBookingManager\\Integrations\\Booking_Event_Dispatcher' => __DIR__ . '/../..' . '/src/integrations/class-booking-event-dispatcher.php',
         'VKBookingManager\\Integrations\\SiteGuard\\SiteGuard_Login_Captcha' => __DIR__ . '/../..' . '/src/integrations/siteguard/class-siteguard-login-captcha.php',
+        'VKBookingManager\\Integrations\\SiteGuard\\SiteGuard_Register_Captcha' => __DIR__ . '/../..' . '/src/integrations/siteguard/class-siteguard-register-captcha.php',
         'VKBookingManager\\Integrations\\SiteGuard\\SiteGuard_Rest_Api_Check' => __DIR__ . '/../..' . '/src/integrations/siteguard/class-siteguard-rest-api-check.php',
         'VKBookingManager\\Multilingual\\Multilingual_Labels' => __DIR__ . '/../..' . '/src/multilingual/class-multilingual-labels.php',
         'VKBookingManager\\Multilingual\\Multilingual_Settings_Panel' => __DIR__ . '/../..' . '/src/multilingual/class-multilingual-settings-panel.php',

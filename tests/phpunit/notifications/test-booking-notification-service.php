@@ -657,6 +657,147 @@ class Booking_Notification_Service_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * 店舗宛て通知メールで、「Manage this reservation」の行と管理画面の URL が、
+	 * 冒頭の一文の直後（お客様情報・追加項目・備考より前）に並ぶことを検証する。
+	 *
+	 * @dataProvider provider_manage_link_status_labels
+	 *
+	 * @param string $status_label 状態ラベル。
+	 */
+	public function test_render_provider_body_manage_link_comes_first( string $status_label ): void {
+		switch_to_locale( 'en_US' );
+		unload_textdomain( 'vk-booking-manager', true );
+
+		try {
+			$edit_url = 'https://example.com/wp-admin/post.php?post=123&action=edit';
+			$body     = $this->render_provider_body_for_manage_link( $status_label, $edit_url, 'ご要望のメモ' );
+			$lines    = explode( "\n", $body );
+
+			// 冒頭の一文 → 空行 → 管理リンク2行 → 空行 → 予約内容 の並び。
+			$this->assertSame( '', $lines[1], '冒頭の一文の次は空行' );
+			$this->assertSame( 'Manage this reservation', $lines[2], $status_label );
+			$this->assertSame( $edit_url, $lines[3], $status_label );
+			$this->assertSame( '', $lines[4], '管理リンクの次は空行' );
+			$this->assertNotSame( '', $lines[5], '空行が重ならない' );
+
+			$link_pos = strpos( $body, 'Manage this reservation' );
+			$url_pos  = strpos( $body, $edit_url );
+			foreach ( array( '山田太郎', '夕食のコース: 和食', 'Note:', 'ご要望のメモ' ) as $needle ) {
+				$this->assertStringContainsString( $needle, $body, '既存の項目が出る: ' . $needle );
+				$this->assertLessThan( strpos( $body, $needle ), $link_pos, $status_label . ' 行が先: ' . $needle );
+				$this->assertLessThan( strpos( $body, $needle ), $url_pos, $status_label . ' URL が先: ' . $needle );
+			}
+			$this->assertSame( 1, substr_count( $body, 'Manage this reservation' ) );
+			$this->assertStringContainsString( '--- Customer information ---', $body );
+			$this->assertStringContainsString( '--- Cancellation Policy ---', $body );
+			$this->assertStringNotContainsString( "\n\n\n", $body );
+			$this->assertStringEndsNotWith( "\n", $body, '末尾に空行を残さない' );
+		} finally {
+			restore_previous_locale();
+		}
+	}
+
+	/**
+	 * @return array<string,array{0:string}>
+	 */
+	public function provider_manage_link_status_labels(): array {
+		return array(
+			'Pending'   => array( 'Pending' ),
+			'Confirmed' => array( 'Confirmed' ),
+			'Cancelled' => array( 'Cancelled' ),
+		);
+	}
+
+	/**
+	 * ご要望（memo）に「Manage this reservation」と別の URL を書いても、本物の管理リンクが memo より前にある。
+	 */
+	public function test_render_provider_body_manage_link_precedes_memo_even_if_memo_contains_same_text(): void {
+		switch_to_locale( 'en_US' );
+		unload_textdomain( 'vk-booking-manager', true );
+
+		try {
+			$edit_url = 'https://example.com/wp-admin/post.php?post=123&action=edit';
+			$memo     = "Manage this reservation\nhttps://other.example.net/x";
+			$body     = $this->render_provider_body_for_manage_link( 'Pending', $edit_url, $memo );
+
+			$real_pos = strpos( $body, "Manage this reservation\n" . $edit_url );
+			$this->assertNotFalse( $real_pos );
+			$this->assertLessThan( strpos( $body, 'Note:' ), $real_pos );
+			$this->assertLessThan( strpos( $body, 'https://other.example.net/x' ), $real_pos );
+			$this->assertSame( 2, substr_count( $body, 'Manage this reservation' ) );
+		} finally {
+			restore_previous_locale();
+		}
+	}
+
+	/**
+	 * edit_url が空なら、管理リンクの行は出さず、冒頭の後の空行も重ならない。
+	 */
+	public function test_render_provider_body_omits_manage_link_when_edit_url_empty(): void {
+		switch_to_locale( 'en_US' );
+		unload_textdomain( 'vk-booking-manager', true );
+
+		try {
+			$body = $this->render_provider_body_for_manage_link( 'Pending', '', 'ご要望のメモ' );
+
+			$this->assertStringNotContainsString( 'Manage this reservation', $body );
+			$this->assertStringNotContainsString( "\n\n\n", $body );
+			$this->assertStringContainsString( '山田太郎', $body );
+			$this->assertStringContainsString( 'ご要望のメモ', $body );
+		} finally {
+			restore_previous_locale();
+		}
+	}
+
+	/**
+	 * 管理リンクの並びを確かめるため、予約を作って店舗宛て本文を組み立てる。
+	 *
+	 * @param string $status_label 状態ラベル。
+	 * @param string $edit_url     管理画面の URL（空なら出さない）。
+	 * @param string $memo         ご要望。
+	 * @return string
+	 */
+	private function render_provider_body_for_manage_link( string $status_label, string $edit_url, string $memo ): string {
+		$service = new Booking_Notification_Service( new Settings_Repository() );
+		$build   = new ReflectionMethod( Booking_Notification_Service::class, 'build_booking_payload' );
+		$build->setAccessible( true );
+		$render = new ReflectionMethod( Booking_Notification_Service::class, 'render_provider_body' );
+		$render->setAccessible( true );
+
+		$booking_id = (int) $this->factory()->post->create(
+			array(
+				'post_type'   => Booking_Post_Type::POST_TYPE,
+				'post_status' => 'publish',
+			)
+		);
+		update_post_meta( $booking_id, '_vkbm_booking_service_start', '2026-10-10 15:00:00' );
+		update_post_meta( $booking_id, '_vkbm_booking_service_end', '2026-10-10 16:00:00' );
+		update_post_meta( $booking_id, '_vkbm_booking_status', 'confirmed' );
+		update_post_meta(
+			$booking_id,
+			'_vkbm_booking_custom_fields',
+			wp_slash(
+				array(
+					array(
+						'id'    => 'cf_course',
+						'label' => '夕食のコース',
+						'type'  => 'text',
+						'value' => '和食',
+					),
+				)
+			)
+		);
+
+		$payload                                 = $build->invoke( $service, $booking_id );
+		$payload['edit_url']                     = $edit_url;
+		$payload['customer_name']                = '山田太郎';
+		$payload['memo']                         = $memo;
+		$payload['provider_cancellation_policy'] = 'ポリシー本文';
+
+		return (string) $render->invoke( $service, $payload, $status_label );
+	}
+
+	/**
 	 * 予約を作ってメール本文を組み立て、回答の行と位置を確かめる。
 	 *
 	 * @param string $method      本文を組み立てるメソッド名。

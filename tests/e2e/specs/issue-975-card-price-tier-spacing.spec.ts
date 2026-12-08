@@ -40,7 +40,7 @@ let pageId = '';
  * 料金区分が 3 行あるサービスメニューと、そのカードを表示する固定ページを作る。
  * 同名のデータがあれば作り直す（冪等）。
  *
- * @return { menuId, pageId } 作成した投稿ID（数値文字列）
+ * @return {{menuId: string, pageId: string}} 作成した投稿ID（数値文字列）
  */
 function seedFixtures(): { menuId: string; pageId: string } {
 	const staffId = Number.parseInt( getStaffId(), 10 );
@@ -134,12 +134,8 @@ test.describe( 'issue #975: カード表示の料金区分の余白', () => {
 		// 各行の区分名（dt）・料金（dd）の描画後の高さを取得する。
 		const boxes = await rows.evaluateAll( ( els ) =>
 			els.map( ( row ) => {
-				const dt = row
-					.querySelector( 'dt' )!
-					.getBoundingClientRect();
-				const dd = row
-					.querySelector( 'dd' )!
-					.getBoundingClientRect();
+				const dt = row.querySelector( 'dt' )!.getBoundingClientRect();
+				const dd = row.querySelector( 'dd' )!.getBoundingClientRect();
 				return {
 					dtHeight: dt.height,
 					ddHeight: dd.height,

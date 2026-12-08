@@ -5,10 +5,10 @@ import { createInterpolateElement } from '@wordpress/element';
  * 「どちらでも」のときにだけ、ゲストの入力欄の上へ出す案内。
  * 会員登録済みのお客様が、ログイン・新規登録の欄へ切り替えるための導線。
  *
- * @param {Object}   props                     プロパティ。
- * @param {Function} props.onLogin             [ログイン] を押したときの処理。
- * @param {Function} props.onRegister          [新規登録] を押したときの処理。
- * @param {boolean}  [props.showRegister=true] [新規登録] を出すか（ユーザー登録を受け付けていないときは false。#1121）。
+ * @param {Object}                          props                     プロパティ。
+ * @param {(...args: unknown[]) => unknown} props.onLogin             [ログイン] を押したときの処理。
+ * @param {(...args: unknown[]) => unknown} props.onRegister          [新規登録] を押したときの処理。
+ * @param {boolean}                         [props.showRegister=true] [新規登録] を出すか（ユーザー登録を受け付けていないときは false。#1121）。
  * @return {JSX.Element} 案内の段落。
  */
 export const GuestLoginPrompt = ( {
@@ -50,8 +50,8 @@ export const GuestLoginPrompt = ( {
 /**
  * 会員登録せずに予約するお客様の、ログイン・新規登録の欄から戻る導線。
  *
- * @param {Object}   props         プロパティ。
- * @param {Function} props.onClick 押したときの処理（入力途中のお客様情報は消さない）。
+ * @param {Object}                          props         プロパティ。
+ * @param {(...args: unknown[]) => unknown} props.onClick 押したときの処理（入力途中のお客様情報は消さない）。
  * @return {JSX.Element} 戻るボタン。
  */
 export const GuestBackButton = ( { onClick } ) => (
@@ -72,19 +72,19 @@ export const GuestBackButton = ( { onClick } ) => (
 /**
  * 1 欄分（ラベル・入力欄・補足・エラー）。
  *
- * @param {Object}   props              プロパティ。
- * @param {string}   props.id           入力欄の id。
- * @param {string}   props.label        ラベル。
- * @param {string}   props.type         input の type。
- * @param {string}   props.autoComplete ブラウザの自動入力の指定。
- * @param {string}   props.value        入力値。
- * @param {string}   props.error        エラー文。空ならエラーなし。
- * @param {string}   props.help         補足。空なら出さない。
- * @param {Object}   props.inputRef     入力欄の ref（エラー時のフォーカスに使う）。
- * @param {number}   props.maxLength    最大文字数。
- * @param {Function} props.onChange     入力時の処理（値を受け取る）。
- * @param {string}   props.inputMode    input の inputMode。
- * @param {boolean}  props.required     必須か（既定は必須）。
+ * @param {Object}                          props              プロパティ。
+ * @param {string}                          props.id           入力欄の id。
+ * @param {string}                          props.label        ラベル。
+ * @param {string}                          props.type         input の type。
+ * @param {string}                          props.autoComplete ブラウザの自動入力の指定。
+ * @param {string}                          props.value        入力値。
+ * @param {string}                          props.error        エラー文。空ならエラーなし。
+ * @param {string}                          props.help         補足。空なら出さない。
+ * @param {Object}                          props.inputRef     入力欄の ref（エラー時のフォーカスに使う）。
+ * @param {number}                          props.maxLength    最大文字数。
+ * @param {(...args: unknown[]) => unknown} props.onChange     入力時の処理（値を受け取る）。
+ * @param {string}                          props.inputMode    input の inputMode。
+ * @param {boolean}                         props.required     必須か（既定は必須）。
  * @return {JSX.Element} 1 欄分の要素。
  */
 const GuestField = ( {
@@ -147,16 +147,16 @@ const GuestField = ( {
  * 「お客様情報」欄（お名前・メールアドレス・電話番号と宿泊時の住所）。
  * 予約時に入力する情報の箱（.vkbm-confirm__inputs）の先頭に入れるため、見出しは付けない（#1173）。
  *
- * @param {Object}      props                           プロパティ。
- * @param {JSX.Element} props.addressField              宿泊時の住所欄。
- * @param {boolean}     props.emailVerificationRequired メール確認リンクが必要か。
- * @param {boolean}     props.phoneRequired             電話番号が必須か（設定 customer_phone_required）。
- * @param {Object}      props.values                    name・email・phone の入力値。
- * @param {Object}      props.errors                    name・email・phone のエラー文。
- * @param {Object}      props.inputRefs                 name・email・phone の入力欄の ref。
- * @param {string}      props.honeypot                  隠し入力欄の値。
- * @param {Function}    props.onChange                  入力時の処理（欄の名前と値を受け取る）。
- * @param {Function}    props.onHoneypotChange          隠し入力欄の入力時の処理。
+ * @param {Object}                          props                           プロパティ。
+ * @param {JSX.Element}                     props.addressField              宿泊時の住所欄。
+ * @param {boolean}                         props.emailVerificationRequired メール確認リンクが必要か。
+ * @param {boolean}                         props.phoneRequired             電話番号が必須か（設定 customer_phone_required）。
+ * @param {Object}                          props.values                    name・email・phone の入力値。
+ * @param {Object}                          props.errors                    name・email・phone のエラー文。
+ * @param {Object}                          props.inputRefs                 name・email・phone の入力欄の ref。
+ * @param {string}                          props.honeypot                  隠し入力欄の値。
+ * @param {(...args: unknown[]) => unknown} props.onChange                  入力時の処理（欄の名前と値を受け取る）。
+ * @param {(...args: unknown[]) => unknown} props.onHoneypotChange          隠し入力欄の入力時の処理。
  * @return {JSX.Element} お客様情報欄。
  */
 export const GuestContactFields = ( {

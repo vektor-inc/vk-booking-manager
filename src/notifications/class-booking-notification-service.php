@@ -1603,8 +1603,24 @@ class Booking_Notification_Service {
 		$lines               = array();
 		$cancellation_policy = trim( Multilingual_Labels::resolve_text( 'provider_cancellation_policy', (string) ( $payload['provider_cancellation_policy'] ?? '' ) ) );
 
-		/* translators: %s: Customer name. */
-		$lines[] = sprintf( __( 'Dear %s', 'vk-booking-manager' ), $payload['customer_name'] );
+		// メールアドレスを確認していないゲスト予約は、店舗が確定するまで、申し込んだ人の自由入力
+		// （お名前・ご利用になる方・ご要望・追加項目）を本文に載せず、呼びかけを「お客様」にする。
+		// 宛先は本人のものと確かめていないため、他人のアドレス宛てに任意の文面を送る手段にさせない。
+		// 予約内容（メニュー・日時・料金など）は載せる。確定（confirmed）のメールには載せる。
+		$hide_free_input = ! empty( $payload['unverified_guest'] ) && 'confirmed' !== (string) ( $payload['status'] ?? '' );
+		if ( $hide_free_input ) {
+			$payload['attendee_name'] = '';
+			$payload['memo']          = '';
+			$payload['custom_fields'] = array();
+		}
+
+		if ( $hide_free_input ) {
+			// 呼びかけは名前を入れない固定の文言にする（確認メールと同じ）。
+			$lines[] = __( 'Dear customer,', 'vk-booking-manager' );
+		} else {
+			/* translators: %s: Customer name. */
+			$lines[] = sprintf( __( 'Dear %s', 'vk-booking-manager' ), $payload['customer_name'] );
+		}
 		$lines[] = '';
 		$lines[] = $lead;
 		if ( 'pending' === (string) ( $payload['status'] ?? '' ) ) {
@@ -1612,6 +1628,8 @@ class Booking_Notification_Service {
 		}
 		if ( ! empty( $payload['unverified_guest'] ) && 'pending' === (string) ( $payload['status'] ?? '' ) ) {
 			$lines[] = __( 'Your reservation is not yet confirmed. We will email you again once it is confirmed.', 'vk-booking-manager' );
+			// 入力内容を載せていないことと、確定時のメールに載ることを伝える（不審なメールと誤解されないため）。
+			$lines[] = __( 'The name, requests and other details you entered when applying are not included in this email. They will appear in the email we send once your reservation is confirmed.', 'vk-booking-manager' );
 			$lines[] = ! empty( $payload['guest_cancel_url'] )
 				? __( 'If you do not recognize this email, please cancel from the link under About cancellation below.', 'vk-booking-manager' )
 				: ( ! empty( $payload['provider_phone'] ) || ! empty( $payload['provider_address'] ) || ! empty( $payload['provider_site'] )
@@ -1623,10 +1641,12 @@ class Booking_Notification_Service {
 		$lines        = array_merge( $lines, $this->get_reservation_information_lines( $payload ) );
 		$customer_tel = isset( $payload['customer_tel'] ) && '' !== $payload['customer_tel'] ? $payload['customer_tel'] : __( 'Not provided', 'vk-booking-manager' );
 		/* translators: %s: Customer contact value. */
-		$lines[]  = sprintf( __( 'Contact: %s', 'vk-booking-manager' ), $customer_tel );
-		$lines    = array_merge( $lines, \VKBookingManager\Common\Booking_Custom_Fields::build_email_lines( is_array( $payload['custom_fields'] ?? null ) ? $payload['custom_fields'] : array() ) );
-		$lines[]  = __( 'Request contents/memo:', 'vk-booking-manager' );
-		$lines[]  = $payload['memo'];
+		$lines[] = sprintf( __( 'Contact: %s', 'vk-booking-manager' ), $customer_tel );
+		$lines   = array_merge( $lines, \VKBookingManager\Common\Booking_Custom_Fields::build_email_lines( is_array( $payload['custom_fields'] ?? null ) ? $payload['custom_fields'] : array() ) );
+		if ( ! $hide_free_input ) {
+			$lines[] = __( 'Request contents/memo:', 'vk-booking-manager' );
+			$lines[] = $payload['memo'];
+		}
 		$lines[]  = '';
 		$guidance = Email_Guidance::texts_for( (array) ( get_option( 'vkbm_provider_settings', array() )[ Email_Guidance::KEY ] ?? array() ), $type, determine_locale() );
 		if ( array() !== $guidance ) {
@@ -1709,6 +1729,13 @@ class Booking_Notification_Service {
 			$lines[] = sprintf( __( 'A new %s has been registered.', 'vk-booking-manager' ), $status_label );
 		}
 		$lines[] = '';
+		// 管理画面へのリンクは、お客様が入力できる項目（お名前・追加項目・ご要望など）より前に置く。
+		// 冒頭の一文の直後にあるものが本物のリンクだと分かるようにするため。
+		if ( ! empty( $payload['edit_url'] ) ) {
+			$lines[] = __( 'Manage this reservation', 'vk-booking-manager' );
+			$lines[] = $payload['edit_url'];
+			$lines[] = '';
+		}
 		// #431: 希望タグは店舗向け通知メールにのみ含める（$show_resource_tag = true）。
 		// 表示位置（担当者名の行の直後）は get_reservation_information_lines() 側で制御する。
 		$lines   = array_merge( $lines, $this->get_reservation_information_lines( $payload, $status_label, true ) );
@@ -1733,12 +1760,6 @@ class Booking_Notification_Service {
 			$lines[] = __( '--- Cancellation Policy ---', 'vk-booking-manager' );
 			$lines[] = $cancellation_policy;
 		}
-		if ( ! empty( $payload['edit_url'] ) ) {
-			$lines[] = '';
-			$lines[] = __( 'Manage this reservation', 'vk-booking-manager' );
-			$lines[] = $payload['edit_url'];
-		}
-
 		return implode( "\n", $lines );
 	}
 

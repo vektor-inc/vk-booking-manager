@@ -206,7 +206,11 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 		await expect(
 			page
 				.getByText( '予約が完了しました', { exact: false } )
-				.or( page.getByText( 'お申し込みが完了しました', { exact: false } ) )
+				.or(
+					page.getByText( 'お申し込みが完了しました', {
+						exact: false,
+					} )
+				)
 				.or(
 					page.getByText( 'reservation has been completed', {
 						exact: false,

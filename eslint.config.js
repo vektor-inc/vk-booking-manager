@@ -1,9 +1,9 @@
 /**
  * ESLint flat config（ESLint 9 / wp-scripts 32）。
  *
- * ESLint 9 / @wordpress/scripts v32 以降はレガシーな .eslintrc.js を読み込まず、
+ * ESLint 9 / `@wordpress/scripts` v32 以降はレガシーな .eslintrc.js を読み込まず、
  * フラットコンフィグのみをサポートする。wp-scripts のデフォルト設定
- * （@wordpress/eslint-plugin recommended + テスト用上書き + build/vendor 等の無視）
+ * （`@wordpress/eslint-plugin` recommended + テスト用上書き + build/vendor 等の無視）
  * を継承し、本プロジェクト固有の除外パス・ルール緩和・領域別設定を末尾で上書きする。
  */
 
@@ -125,6 +125,25 @@ module.exports = [
 		},
 		rules: {
 			'no-console': 'off',
+		},
+	},
+
+	// Jest の単体テスト（describe / it / expect / jest などのグローバルを許可）。
+	{
+		files: [
+			'**/__tests__/**/*.{js,jsx,ts,tsx}',
+			'**/*.test.{js,jsx,ts,tsx}',
+		],
+		languageOptions: {
+			globals: {
+				...globals.jest,
+			},
+		},
+		rules: {
+			// `import { describe, it, expect } from '@jest/globals'` と明示 import している
+			// テストが多数ある。この import は正当な書き方なので、グローバルとの重複宣言は
+			// 検出しない（テストコードは書き換えない方針）。
+			'no-redeclare': [ 'error', { builtinGlobals: false } ],
 		},
 	},
 

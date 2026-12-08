@@ -386,7 +386,9 @@ class Booking_Confirmation_Controller {
 	 * @param array|null      $guest                ゲスト予約のお客様情報（name・email・phone・verified_at）。渡すとゲスト予約として作る（docs/specification-guest-booking.md）。
 	 *                                              ゲスト予約では $acting_user_id を 0、$can_override_contact を false で渡す。予約したユーザーは無し（投稿者 0）、
 	 *                                              予約者の名前・メール・電話番号は $guest の値、ご利用になる方は手入力だけ、重複予約はメールアドレスで判定する。
-	 *                                              呼び出し側は、$guest の値をメールの持ち主が確認した後（確認リンクを開いた後）にだけ渡す。
+	 *                                              渡し方は2通り。①確認リンクを開いた後（メールの持ち主が確認した後）に、そのまま渡す。確認した日時（verified_at）を予約に保存する。
+	 *                                              ②「仮予約＋確認リンク不要」の設定（#1212）では、確認前の値に `unverified` => true を付けて渡す。
+	 *                                              この場合は予約を必ず仮予約にし、確認した日時を保存しない（お客様宛てのメールは、確定するまで自由入力を載せない）。
 	 * @return array{booking_id:int,status:string}|WP_Error 作成した予約 ID と初期ステータス。失敗時は WP_Error。
 	 */
 	public function create_booking_from_draft( array $draft, string $token, int $acting_user_id, bool $can_override_contact, WP_REST_Request $request, ?array $guest = null ) {

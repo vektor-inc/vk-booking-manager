@@ -16,6 +16,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 use VKBookingManager\Availability\Menu_Date_Filter;
 use VKBookingManager\Availability\Night_Strategy;
 use VKBookingManager\Blocks\Menu_Loop_Block;
+use VKBookingManager\Capabilities\Capabilities;
+use VKBookingManager\Common\Rate_Limit_Trait;
 use VKBookingManager\Common\Resource_Tag_Id_List;
 use VKBookingManager\Common\Service_Period;
 use VKBookingManager\PostTypes\Service_Menu_Post_Type;
@@ -32,6 +34,8 @@ use function get_post_meta;
  * REST controller that returns rendered service menu previews.
  */
 class Menu_Preview_Controller {
+	use Rate_Limit_Trait;
+
 	private const NAMESPACE = 'vkbm/v1';
 
 	/**
@@ -40,6 +44,21 @@ class Menu_Preview_Controller {
 	 * @var Menu_Loop_Block
 	 */
 	private Menu_Loop_Block $menu_loop_block;
+
+	/**
+	 * 日付で絞り込むときの回数制限を適用する。
+	 *
+	 * 空き状況の枠（availability_read）とは別の枠で数える。
+	 * 予約の管理権限を持つユーザーは対象外。
+	 *
+	 * @return WP_Error|null 制限中のエラー、または null。
+	 */
+	private function consume_menu_loop_date_token(): ?WP_Error {
+		if ( current_user_can( Capabilities::MANAGE_RESERVATIONS ) || $this->consume_rate_limit_token( 'menu_loop_read', Availability_Controller::RATE_LIMIT_MAX, MINUTE_IN_SECONDS ) ) {
+			return null;
+		}
+		return new WP_Error( 'rate_limited', __( 'The list is temporarily busy. Please wait a moment and try again.', 'vk-booking-manager' ), array( 'status' => 429 ) );
+	}
 
 	/**
 	 * Constructor.
@@ -258,6 +277,14 @@ class Menu_Preview_Controller {
 
 		// 絞り込み検索で選択されている日付（空文字は日付で絞り込まない）。
 		$date = (string) $request->get_param( 'date' );
+
+		// 日付で絞り込むときだけ回数を数える（日付なしは数えない）。
+		if ( '' !== $date ) {
+			$rate_error = $this->consume_menu_loop_date_token();
+			if ( null !== $rate_error ) {
+				return $rate_error;
+			}
+		}
 
 		// 宿泊のサイトのチェックアウト日。日程に矛盾（チェックアウト日がチェックイン日以前・泊数が上限超え）があれば 400 で拒否する。
 		$check_out_date = (string) $request->get_param( 'check_out_date' );

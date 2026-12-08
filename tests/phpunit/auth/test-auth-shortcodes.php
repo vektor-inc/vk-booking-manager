@@ -7,6 +7,7 @@ namespace VKBookingManager\Tests\Auth;
 use VKBookingManager\Attendees\Attendee_Roster;
 use VKBookingManager\Auth\Auth_Shortcodes;
 use VKBookingManager\Capabilities\Capabilities;
+use VKBookingManager\Capabilities\Roles_Manager;
 use VKBookingManager\Auth\Email_Verification;
 use VKBookingManager\ProviderSettings\Settings_Repository;
 use VKBookingManager\ProviderSettings\Settings_Sanitizer;
@@ -4391,6 +4392,9 @@ class Auth_Shortcodes_Test extends WP_UnitTestCase {
 
 	/**
 	 * issue #519: アプリケーションパスワードでの認証も、未認証の顧客は止め、管理者・認証済みは通すこと。
+	 *
+	 * 予約顧客は issue #1199 の判定で先に止まるため、その判定を外して #519 の判定だけを確かめる
+	 * （他のプラグインが予約顧客にアプリケーションパスワードを使えるように戻した場合の保険）。
 	 */
 	public function test_block_unverified_email_application_password(): void {
 		$original_settings = ( new Settings_Repository() )->get_settings();
@@ -4426,6 +4430,8 @@ class Auth_Shortcodes_Test extends WP_UnitTestCase {
 
 				$shortcodes = new Testable_Auth_Shortcodes( new Settings_Service( new Settings_Repository(), new Settings_Sanitizer() ) );
 				$shortcodes->register();
+				// issue #1199 の判定（プラグイン読み込み時に登録された分も含む）を外し、#519 の判定だけが働く状態にする。
+				remove_all_filters( 'wp_is_application_passwords_available_for_user' );
 
 				$created = \WP_Application_Passwords::create_new_application_password( $user_id, [ 'name' => 'test' ] );
 				$this->assertNotWPError( $created, $case['test_condition_name'] );
@@ -4445,6 +4451,274 @@ class Auth_Shortcodes_Test extends WP_UnitTestCase {
 			remove_filter( 'wp_is_application_passwords_available', '__return_true' );
 			remove_filter( 'application_password_is_api_request', '__return_true' );
 			( new Settings_Repository() )->update_settings( $original_settings );
+		}
+	}
+
+	/**
+	 * issue #1199: 予約顧客が承認画面（authorize-application.php）で承認の POST を送っても、
+	 * 本体がアプリケーションパスワードを作成する前に止まること。管理者などと、他のプラグインが
+	 * 優先度 11 以上で true に戻した場合は止まらず、作成できること。
+	 */
+	public function test_block_application_password_approval_for_booking_customer(): void {
+		add_filter( 'wp_is_application_passwords_available', '__return_true' );
+
+		$test_cases = [
+			[
+				'test_condition_name' => '購読者（予約顧客）の承認 POST の場合 => 止まり、作成されない',
+				'role'                => 'subscriber',
+				'post'                => [
+					'action'  => 'authorize_application_password',
+					'approve' => 'Yes, I approve of this connection',
+				],
+				'restore_priority'    => null,
+				'expected'            => [ 'died' => true, 'count' => 0 ],
+			],
+			[
+				'test_condition_name' => '購読者（予約顧客）が拒否（reject）を送った場合 => 止まらない',
+				'role'                => 'subscriber',
+				'post'                => [
+					'action' => 'authorize_application_password',
+					'reject' => 'No, I do not approve of this connection',
+				],
+				'restore_priority'    => null,
+				'expected'            => [ 'died' => false, 'count' => 1 ],
+			],
+			[
+				'test_condition_name' => '管理者の承認 POST の場合 => 止まらず、作成できる',
+				'role'                => 'administrator',
+				'post'                => [
+					'action'  => 'authorize_application_password',
+					'approve' => 'Yes, I approve of this connection',
+				],
+				'restore_priority'    => null,
+				'expected'            => [ 'died' => false, 'count' => 1 ],
+			],
+			[
+				'test_condition_name' => '予約顧客でも、他のプラグインが優先度 20 で true に戻した場合 => 止まらず、作成できる',
+				'role'                => 'subscriber',
+				'post'                => [
+					'action'  => 'authorize_application_password',
+					'approve' => 'Yes, I approve of this connection',
+				],
+				'restore_priority'    => 20,
+				'expected'            => [ 'died' => false, 'count' => 1 ],
+			],
+			[
+				'test_condition_name' => '予約顧客の承認画面の表示（POST ではない）の場合 => 止まらない',
+				'role'                => 'subscriber',
+				'post'                => [],
+				'restore_priority'    => null,
+				'expected'            => [ 'died' => false, 'count' => 1 ],
+			],
+		];
+
+		$original_post = $_POST;
+		try {
+			foreach ( $test_cases as $index => $case ) {
+				$user_id = $this->factory()->user->create( [ 'role' => $case['role'] ] );
+				wp_set_current_user( $user_id );
+
+				// プラグイン読み込み時に登録された分を外してからテスト対象のフックを登録する.
+				remove_all_filters( 'wp_is_application_passwords_available_for_user' );
+				remove_all_actions( 'load-authorize-application.php' );
+				$shortcodes = new Testable_Auth_Shortcodes( new Settings_Service( new Settings_Repository(), new Settings_Sanitizer() ) );
+				$shortcodes->register();
+				if ( null !== $case['restore_priority'] ) {
+					add_filter( 'wp_is_application_passwords_available_for_user', '__return_true', $case['restore_priority'] );
+				}
+
+				// 本体の承認画面と同じ順序: load アクション → 承認なら作成.
+				$_POST = $case['post'];
+				$died  = false;
+				try {
+					do_action( 'load-authorize-application.php' );
+					if ( isset( $_POST['approve'] ) ) {
+						\WP_Application_Passwords::create_new_application_password( $user_id, [ 'name' => 'approved-app' ] );
+					} else {
+						// 作成されない経路の比較用に 1 件ある状態にそろえる.
+						\WP_Application_Passwords::create_new_application_password( $user_id, [ 'name' => 'existing-app' ] );
+					}
+				} catch ( \WPDieException $e ) {
+					$died = true;
+				}
+
+				$this->assertSame(
+					$case['expected'],
+					[
+						'died'  => $died,
+						'count' => count( \WP_Application_Passwords::get_user_application_passwords( $user_id ) ),
+					],
+					$case['test_condition_name']
+				);
+			}
+		} finally {
+			$_POST = $original_post;
+			wp_set_current_user( 0 );
+			remove_filter( 'wp_is_application_passwords_available', '__return_true' );
+		}
+	}
+
+	/**
+	 * issue #1199: 予約顧客はアプリケーションパスワードを作成・使用できず、管理者・サイトオーナー・
+	 * 事業者・スタッフ・編集者は本体の既定のまま使えること。他のプラグインが遅い優先度で
+	 * true に戻した場合は、予約顧客でも使えること。
+	 */
+	public function test_disable_application_passwords_for_booking_customer(): void {
+		// 本体の条件（HTTPS か開発用の local 環境）を満たし、REST の認証として扱わせる.
+		add_filter( 'wp_is_application_passwords_available', '__return_true' );
+		add_filter( 'application_password_is_api_request', '__return_true' );
+
+		// WooCommerce の customer のような、投稿編集の権限を持たない他プラグインの会員ロール.
+		add_role( 'vkbm_test_other_plugin_customer', 'Other plugin customer', array( 'read' => true ) );
+
+		$test_cases = [
+			[
+				'test_condition_name' => '購読者（予約顧客）の場合 => 使えず、作成済みのパスワードでの認証も拒否される',
+				'role'                => 'subscriber',
+				'add_caps'            => [],
+				'restore_priority'    => null,
+				'expected'            => [
+					'available' => false,
+					'auth'      => 'error:application_passwords_disabled_for_user',
+					'rest'      => 'error:application_passwords_disabled_for_user',
+				],
+			],
+			[
+				'test_condition_name' => '他プラグインの会員ロール（予約顧客）の場合 => 使えない',
+				'role'                => 'vkbm_test_other_plugin_customer',
+				'add_caps'            => [],
+				'restore_priority'    => null,
+				'expected'            => [
+					'available' => false,
+					'auth'      => 'error:application_passwords_disabled_for_user',
+					'rest'      => 'error:application_passwords_disabled_for_user',
+				],
+			],
+			[
+				'test_condition_name' => '管理者の場合 => 本体の既定どおり使える',
+				'role'                => 'administrator',
+				'add_caps'            => [],
+				'restore_priority'    => null,
+				'expected'            => [
+					'available' => true,
+					'auth'      => 'user',
+					'rest'      => 'created',
+				],
+			],
+			[
+				'test_condition_name' => 'サイトオーナーの場合 => 本体の既定どおり使える',
+				'role'                => Roles_Manager::ROLE_PROVIDER_SITE_OWNER,
+				'add_caps'            => [],
+				'restore_priority'    => null,
+				'expected'            => [
+					'available' => true,
+					'auth'      => 'user',
+					'rest'      => 'created',
+				],
+			],
+			[
+				'test_condition_name' => '事業者の場合 => 本体の既定どおり使える',
+				'role'                => Roles_Manager::ROLE_PROVIDER_OWNER,
+				'add_caps'            => [],
+				'restore_priority'    => null,
+				'expected'            => [
+					'available' => true,
+					'auth'      => 'user',
+					'rest'      => 'created',
+				],
+			],
+			[
+				'test_condition_name' => '編集者の場合 => 本体の既定どおり使える',
+				'role'                => 'editor',
+				'add_caps'            => [],
+				'restore_priority'    => null,
+				'expected'            => [
+					'available' => true,
+					'auth'      => 'user',
+					'rest'      => 'created',
+				],
+			],
+			[
+				'test_condition_name' => 'スタッフ（自分の予約の管理権限を持つ購読者）の場合 => 本体の既定どおり使える',
+				'role'                => 'subscriber',
+				'add_caps'            => [ Capabilities::MANAGE_OWN_RESERVATIONS ],
+				'restore_priority'    => null,
+				'expected'            => [
+					'available' => true,
+					'auth'      => 'user',
+					'rest'      => 'created',
+				],
+			],
+			[
+				'test_condition_name' => '予約顧客でも、他のプラグインが優先度 20 で true に戻した場合 => 使える',
+				'role'                => 'subscriber',
+				'add_caps'            => [],
+				'restore_priority'    => 20,
+				'expected'            => [
+					'available' => true,
+					'auth'      => 'user',
+					'rest'      => 'created',
+				],
+			],
+		];
+
+		try {
+			foreach ( $test_cases as $index => $case ) {
+				// テスト用ユーザーを作り、必要な権限を足す.
+				$login   = 'app_password_1199_user_' . $index;
+				$user_id = $this->factory()->user->create(
+					[
+						'user_login' => $login,
+						'user_pass'  => 'CorrectPass123!',
+						'role'       => $case['role'],
+					]
+				);
+				$user    = get_userdata( $user_id );
+				foreach ( $case['add_caps'] as $cap ) {
+					$user->add_cap( $cap );
+				}
+
+				// プラグイン読み込み時に登録された分を外してからテスト対象のフックを登録し、
+				// 必要なら他のプラグインが true に戻す状況を再現する.
+				remove_all_filters( 'wp_is_application_passwords_available_for_user' );
+				$shortcodes = new Testable_Auth_Shortcodes( new Settings_Service( new Settings_Repository(), new Settings_Sanitizer() ) );
+				$shortcodes->register();
+				if ( null !== $case['restore_priority'] ) {
+					add_filter( 'wp_is_application_passwords_available_for_user', '__return_true', $case['restore_priority'] );
+				}
+
+				// 使えるかの判定.
+				$available = wp_is_application_passwords_available_for_user( $user );
+
+				// 作成済みのパスワードでの認証.
+				$created = \WP_Application_Passwords::create_new_application_password( $user_id, [ 'name' => 'test' ] );
+				$this->assertNotWPError( $created, $case['test_condition_name'] );
+				$auth_result = wp_authenticate_application_password( null, $login, $created[0] );
+				$auth        = is_wp_error( $auth_result ) ? 'error:' . $auth_result->get_error_code() : 'user';
+
+				// 本人による REST からの作成.
+				wp_set_current_user( $user_id );
+				$request = new \WP_REST_Request( 'POST', '/wp/v2/users/me/application-passwords' );
+				$request->set_param( 'name', 'rest-test' );
+				$response = rest_do_request( $request );
+				$rest     = $response->is_error() ? 'error:' . $response->as_error()->get_error_code() : 'created';
+				wp_set_current_user( 0 );
+
+				$this->assertSame(
+					$case['expected'],
+					[
+						'available' => $available,
+						'auth'      => $auth,
+						'rest'      => $rest,
+					],
+					$case['test_condition_name']
+				);
+			}
+		} finally {
+			wp_set_current_user( 0 );
+			remove_role( 'vkbm_test_other_plugin_customer' );
+			remove_filter( 'wp_is_application_passwords_available', '__return_true' );
+			remove_filter( 'application_password_is_api_request', '__return_true' );
 		}
 	}
 

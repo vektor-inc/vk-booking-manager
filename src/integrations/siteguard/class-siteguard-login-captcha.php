@@ -72,17 +72,69 @@ class SiteGuard_Login_Captcha {
 	 * @return bool 有効なら true。
 	 */
 	public static function is_login_captcha_config( $config ): bool {
+		return self::is_captcha_config_enabled( $config, 'captcha_login' );
+	}
+
+	/**
+	 * SiteGuard の設定値が、指定した画面の画像認証を有効にしているかを返す。
+	 *
+	 * `captcha_enable` が `'1'` で、指定した設定キー（ログインは `captcha_login`、新規ユーザー登録は `captcha_registuser`）が
+	 * `'0'`（無効）以外のときに有効とみなす。キーが無いときも SiteGuard は有効として扱う。
+	 * 設定値が配列でない・値が文字列や数値でないときは false（欄を出さない側）にする。
+	 *
+	 * @param mixed  $config     option `siteguard_config` の値。
+	 * @param string $config_key 画面ごとの設定キー。
+	 * @return bool 有効なら true。
+	 */
+	protected static function is_captcha_config_enabled( $config, string $config_key ): bool {
 		if ( ! is_array( $config ) ) {
 			return false;
 		}
 
 		$enable = $config['captcha_enable'] ?? '';
-		$login  = $config['captcha_login'] ?? '';
-		if ( ! is_scalar( $enable ) || ! is_scalar( $login ) ) {
+		$screen = $config[ $config_key ] ?? '';
+		if ( ! is_scalar( $enable ) || ! is_scalar( $screen ) ) {
 			return false;
 		}
 
-		return '1' === (string) $enable && '0' !== (string) $login;
+		return '1' === (string) $enable && '0' !== (string) $screen;
+	}
+
+	/**
+	 * この画面の画像認証が、設定値で有効かを返す。
+	 *
+	 * @param mixed $config option `siteguard_config` の値。
+	 * @return bool 有効なら true。
+	 */
+	protected function is_config_enabled( $config ): bool {
+		return self::is_login_captcha_config( $config );
+	}
+
+	/**
+	 * SiteGuard がこの画面の画像認証欄を出力するメソッドの名前を返す。
+	 *
+	 * @return string メソッド名。
+	 */
+	protected function get_render_method(): string {
+		return self::RENDER_METHOD;
+	}
+
+	/**
+	 * SiteGuard がこの画面で画像認証を照合するときに使うフィルタの名前を返す。
+	 *
+	 * @return string フィルタ名。
+	 */
+	protected function get_verify_hook(): string {
+		return 'wp_authenticate_user';
+	}
+
+	/**
+	 * SiteGuard がこの画面で画像認証を照合するメソッドの名前を返す。
+	 *
+	 * @return string メソッド名。
+	 */
+	protected function get_verify_method(): string {
+		return self::VERIFY_METHOD;
 	}
 
 	/**
@@ -98,7 +150,7 @@ class SiteGuard_Login_Captcha {
 			return false;
 		}
 
-		if ( ! self::is_login_captcha_config( get_option( SiteGuard_Rest_Api_Check::OPTION_NAME ) ) ) {
+		if ( ! $this->is_config_enabled( get_option( SiteGuard_Rest_Api_Check::OPTION_NAME ) ) ) {
 			return false;
 		}
 
@@ -128,7 +180,7 @@ class SiteGuard_Login_Captcha {
 		// SiteGuard の出力処理は echo するため、出力バッファで受け取る。
 		ob_start();
 		try {
-			$handler->{self::RENDER_METHOD}();
+			$handler->{$this->get_render_method()}();
 		} catch ( Throwable $error ) {
 			ob_end_clean();
 			return '';
@@ -156,11 +208,11 @@ class SiteGuard_Login_Captcha {
 	 */
 	private function get_captcha_handler(): ?object {
 		$handler = $GLOBALS[ self::HANDLER_GLOBAL_NAME ] ?? null;
-		if ( ! is_object( $handler ) || ! method_exists( $handler, self::RENDER_METHOD ) ) {
+		if ( ! is_object( $handler ) || ! method_exists( $handler, $this->get_render_method() ) ) {
 			return null;
 		}
 
-		if ( false === has_filter( 'wp_authenticate_user', array( $handler, self::VERIFY_METHOD ) ) ) {
+		if ( false === has_filter( $this->get_verify_hook(), array( $handler, $this->get_verify_method() ) ) ) {
 			return null;
 		}
 

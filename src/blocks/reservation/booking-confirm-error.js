@@ -22,7 +22,7 @@ export const BOOKING_TIME_CONFLICT_CODE = 'booking_time_conflict';
  * 最初の `{`（または `[`）から最後の `}`（または `]`）までを取り出して解析を試みる。
  *
  * @param {string} raw レスポンス本文。
- * @return {*} 解析結果。
+ * @return {unknown} 解析結果。
  * @throws {Error} JSON として解析できない場合。
  */
 export const parseJsonWithFallback = ( raw ) => {
@@ -65,7 +65,7 @@ export const parseJsonWithFallback = ( raw ) => {
 /**
  * 値が fetch の Response（または同じ形のオブジェクト）かどうかを判定する。
  *
- * @param {*} value 判定する値。
+ * @param {unknown} value 判定する値。
  * @return {boolean} status（数値）と text()（関数）を持っていれば true。
  */
 const isResponseLike = ( value ) =>
@@ -81,7 +81,7 @@ const isResponseLike = ( value ) =>
  *   本文が JSON でない場合（サーバーの HTML エラー画面など）は code・message を空にする。
  * - それ以外（apiFetch の通信エラー `{ code, message }`、Error など）: 持っている値をそのまま使う。
  *
- * @param {*} error apiFetch が reject した値、または予約作成処理で throw された値。
+ * @param {unknown} error apiFetch が reject した値、または予約作成処理で throw された値。
  * @return {Promise<{status: number, code: string, message: string, fields: Object<string, string>}>} そろえた失敗内容。
  *         status は HTTP ステータス（不明な場合は 0）。fields は data.fields（項目ごとのエラー。無ければ空のオブジェクト）。
  */

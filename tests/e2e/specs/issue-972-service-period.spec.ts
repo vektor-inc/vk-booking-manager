@@ -632,43 +632,35 @@ test.describe.serial( 'サービスメニューの提供期間（#972）', () =>
 							cell.locator( '.vkbm-service-period__date' )
 						).toHaveCount( 1, { timeout: 15000 } );
 						// @check 「${ word }」は1行に収まり、語の途中で改行されない（${ dateFormat }・${ width }px）
-						const result = await cell.evaluate(
-							( td, target ) => {
-								const walker = document.createTreeWalker(
-									td,
-									NodeFilter.SHOW_TEXT
-								);
-								const tops: number[] = [];
-								let found = false;
-								let node = walker.nextNode();
-								while ( node ) {
-									const text = node.textContent || '';
-									const at = text.indexOf( target );
-									if ( at >= 0 ) {
-										found = true;
-										for (
-											let i = 0;
-											i < target.length;
-											i++
-										) {
-											const range =
-												document.createRange();
-											range.setStart( node, at + i );
-											range.setEnd( node, at + i + 1 );
-											tops.push(
-												Math.round(
-													range.getBoundingClientRect()
-														.top
-												)
-											);
-										}
+						const result = await cell.evaluate( ( td, target ) => {
+							const walker = document.createTreeWalker(
+								td,
+								NodeFilter.SHOW_TEXT
+							);
+							const tops: number[] = [];
+							let found = false;
+							let node = walker.nextNode();
+							while ( node ) {
+								const text = node.textContent || '';
+								const at = text.indexOf( target );
+								if ( at >= 0 ) {
+									found = true;
+									for ( let i = 0; i < target.length; i++ ) {
+										const range = document.createRange();
+										range.setStart( node, at + i );
+										range.setEnd( node, at + i + 1 );
+										tops.push(
+											Math.round(
+												range.getBoundingClientRect()
+													.top
+											)
+										);
 									}
-									node = walker.nextNode();
 								}
-								return { found, tops };
-							},
-							word
-						);
+								node = walker.nextNode();
+							}
+							return { found, tops };
+						}, word );
 						expect( result.found ).toBe( true );
 						expect(
 							new Set( result.tops ).size,

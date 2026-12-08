@@ -32,7 +32,9 @@
 		const data = $dataEl.data();
 
 		const $basePriceInput = $editRow.find( 'input.vkbm-qe-base-price' );
-		$basePriceInput.val( data.basePrice !== undefined ? data.basePrice : '' );
+		$basePriceInput.val(
+			data.basePrice !== undefined ? data.basePrice : ''
+		);
 
 		// #515: 料金区分で設定されているメニューの行だけ、基本料金欄の下に注記とリンクを出す。
 		// クイック編集は行 DOM を投稿間で使い回すため、前に開いた行の状態を引きずらないよう
@@ -49,12 +51,18 @@
 		$priceTiersNotice.prop( 'hidden', ! usesPriceTiers );
 		$priceTiersNotice
 			.find( 'a.vkbm-qe-price-tiers-link' )
-			.attr( 'href', usesPriceTiers && priceTiersEditUrl ? priceTiersEditUrl : '#' );
+			.attr(
+				'href',
+				usesPriceTiers && priceTiersEditUrl ? priceTiersEditUrl : '#'
+			);
 
 		// #515: aria-describedby は PHP側で固定せず、行ごとに区分の有無で付け外しする
 		// （区分を使っていない行で非表示の注記を指したままにしないため。安藤レビュー指摘）。
 		if ( usesPriceTiers ) {
-			$basePriceInput.attr( 'aria-describedby', 'vkbm-qe-price-tiers-notice' );
+			$basePriceInput.attr(
+				'aria-describedby',
+				'vkbm-qe-price-tiers-notice'
+			);
 		} else {
 			$basePriceInput.removeAttr( 'aria-describedby' );
 		}
@@ -81,7 +89,9 @@
 			'select.vkbm-qe-reservation-day-type'
 		);
 		const reservationDayType =
-			data.reservationDayType !== undefined ? data.reservationDayType : '';
+			data.reservationDayType !== undefined
+				? data.reservationDayType
+				: '';
 		// 曜日指定/日付指定は既定で無効化してある（詳細設定が必要でクイック編集では設定できないため）。
 		// WordPress のクイック編集は行 DOM を投稿間で使い回すため、前回 custom 投稿で有効化した
 		// option が残らないよう、毎回まず両 option を無効化へリセットする。そのうえで現在値が
@@ -152,9 +162,15 @@
 		// 「すべてのリソースが担当できる」ラジオ（#485）。data-staff-all が '1' なら「すべて」、
 		// それ以外は「選ぶ」を選択し、個別チェックリストの表示を切り替える。
 		const staffAll =
-			data.staffAll === '1' || data.staffAll === 1 || data.staffAll === true;
+			data.staffAll === '1' ||
+			data.staffAll === 1 ||
+			data.staffAll === true;
 		$editRow
-			.find( 'input.vkbm-qe-staff-all[value="' + ( staffAll ? '1' : '0' ) + '"]' )
+			.find(
+				'input.vkbm-qe-staff-all[value="' +
+					( staffAll ? '1' : '0' ) +
+					'"]'
+			)
 			.prop( 'checked', true );
 		syncStaffAllList( $editRow );
 

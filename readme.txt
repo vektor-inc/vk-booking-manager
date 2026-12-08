@@ -2,9 +2,9 @@
 Contributors: vektor-inc,kurudrive
 Tags: booking, reservations, appointment, salon, beauty
 Requires at least: 6.8
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.21.0
+Stable tag: 3.22.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,16 @@ Do not add `wp/v2` to the exclusion list: it also opens the list of user names t
 5. Provider settings - Configure business hours, notifications, and policies
 
 == Changelog ==
+
+= 3.22.0 =
+* [ 機能追加 ][ 会員登録 ] SiteGuard WP Plugin の「新規ユーザー登録」の画像認証がオンのとき、予約ブロックと `[vkbm_register_form]` の会員登録フォームに画像認証の欄を表示
+* [ 仕様変更 ][ 予約ブロック ] メニュー一覧の日付絞り込みの呼び出しに、空き状況と同じ回数制限を追加
+* [ 仕様変更 ][ 通知メール ] 店舗宛ての通知メールで、「この予約を管理」のリンクを本文の先頭側（冒頭の一文の直後）へ移動
+* [ 仕様変更 ][ 通知メール ] 会員登録なしの予約で、店舗が確定するまでのお客様宛てメール（仮予約の受付・キャンセル）に、お名前・ご要望などの入力内容を載せないように変更。確定したときのメールには、これまでどおり載せる
+* [ 仕様変更 ] 予約顧客（投稿編集の権限も予約管理の権限も持たないユーザー。WooCommerce の会員など、ほかのプラグインの会員も含む）は、アプリケーションパスワードを作成・使用できないように変更。作成済みのアプリケーションパスワードも使えなくなる
+* [ 仕様変更 ][ 会員登録 ] 会員登録でユーザーを作る前に、WordPress 標準の登録時の確認（`registration_errors` フィルター）を通すように変更。登録時の入力を確かめるほかのプラグインが、BM の会員登録でも使えるようになる
+* [ 不具合修正 ][ ゲスト予約 ] 会員登録なしの未完了の申し込みの記録を、保存期限を過ぎたら件数にかかわらず削除するように修正
+* [ その他 ] 動作確認済みの WordPress のバージョンを 7.2 に更新
 
 = 3.21.0 =
 * [ 機能追加 ][ 通知メール ] 送信直前の件名と本文を変更できる vkbm_notification_mail フィルターを追加

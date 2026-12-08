@@ -9,6 +9,8 @@ import {
 import { selectAvailableCalendarDay } from '../utils/calendar-helpers';
 
 // 代理予約と会員本人の予約で、同じ予約確認画面まで進む。
+// このテストは枠を選んでから確定ボタンを押すまで 1 分前後かかる。その間に予約できなくなって 409 になるのを防ぐため、
+// 受付の締め切りが近い「今日」を避け、ほかのテストが使いがちな日の最初の枠も避けて最後の枠を選ぶ（#1164）。
 const gotoConfirmScreen = async ( page: Page ) => {
 	await page.goto( '/booking/' );
 	const menuId = getServiceMenuId();
@@ -18,8 +20,10 @@ const gotoConfirmScreen = async ( page: Page ) => {
 			`.vkbm-menu-loop__item[data-menu-id="${ menuId }"] .vkbm-menu-loop__button--reserve`
 		)
 		.click();
-	await selectAvailableCalendarDay( page, calendarResponse );
-	const slot = page.locator( '.vkbm-slot-list__item' ).first();
+	await selectAvailableCalendarDay( page, calendarResponse, {
+		skipToday: true,
+	} );
+	const slot = page.locator( '.vkbm-slot-list__item' ).last();
 	await slot.click();
 	await expect( slot ).toHaveClass( /is-selected/ );
 	await page.locator( '.vkbm-plan-summary__action' ).first().click();
@@ -256,8 +260,13 @@ test( '代理予約の名前必須・入力欄への案内・サーバーエラ�
 	);
 	await confirm.click();
 	const rejection = await rejected;
-	expect( rejection.status() ).toBe( 400 );
-	expect( ( await rejection.json() ).code ).toBe( 'customer_name_required' );
+	// 400 以外（409 など）のときに原因が分かるよう、応答本文（code・message）を失敗メッセージへ添える。
+	const rejectionBody = await rejection.json().catch( () => null );
+	const rejectionDetail = `応答本文: ${ JSON.stringify( rejectionBody ) }`;
+	expect( rejection.status(), rejectionDetail ).toBe( 400 );
+	expect( rejectionBody?.code, rejectionDetail ).toBe(
+		'customer_name_required'
+	);
 	// @check 確定ボタンの近くに「お客様のお名前を入力してください。」のエラーが表示される
 	await expect(
 		page.locator( '.vkbm-confirm__actions .vkbm-alert__danger' )
@@ -272,8 +281,11 @@ test( '代理予約の名前必須・入力欄への案内・サーバーエラ�
 	await confirm.click();
 	const response = await accepted;
 	// @check 予約が確定し、予約の管理画面で予約者名が「代理予約のお客様」になっている
-	expect( response.ok() ).toBe( true );
-	const result = await response.json();
+	const result = await response.json().catch( () => null );
+	expect(
+		response.ok(),
+		`応答 ${ response.status() } 本文: ${ JSON.stringify( result ) }`
+	).toBe( true );
 	const bookingId = Number( result.booking_id );
 	try {
 		expect( bookingId ).toBeGreaterThan( 0 );

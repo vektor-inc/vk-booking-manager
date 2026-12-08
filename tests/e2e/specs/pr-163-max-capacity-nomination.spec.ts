@@ -99,7 +99,10 @@ function setMenuDisableNomination( menuId: string, disable: boolean ): void {
 		// キーが無いと「Failed to delete custom field」でエラー終了し、ログにエラーが残るため、
 		// 無くても失敗にならない delete_post_meta で消す。
 		wpEvalPhp(
-			`delete_post_meta( ${ Number.parseInt( menuId, 10 ) }, '_vkbm_disable_nomination' );`
+			`delete_post_meta( ${ Number.parseInt(
+				menuId,
+				10
+			) }, '_vkbm_disable_nomination' );`
 		);
 	}
 }

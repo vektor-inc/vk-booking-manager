@@ -488,6 +488,221 @@ class Guest_Request_Record_Test extends WP_UnitTestCase {
 		}
 	}
 
+	/**
+	 * 削除処理の検証用に、保存期限だけを持つ記録を作る。
+	 *
+	 * @param int $delete_at 削除予定の時刻。
+	 * @return int 記録 ID。
+	 */
+	private function insert_record_with_delete_at( int $delete_at ): int {
+		return (int) self::factory()->post->create(
+			array(
+				'post_type'   => Guest_Request_Record::POST_TYPE,
+				'post_status' => 'publish',
+				'meta_input'  => array( Guest_Request_Record::META_PREFIX . 'delete_at' => $delete_at ),
+			)
+		);
+	}
+
+	/**
+	 * 期限切れの記録の件数を数える。
+	 *
+	 * @return int 件数。
+	 */
+	private function count_expired_records(): int {
+		$ids = get_posts(
+			array(
+				'post_type'   => Guest_Request_Record::POST_TYPE,
+				'post_status' => 'publish',
+				'fields'      => 'ids',
+				'numberposts' => -1, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_numberposts -- テストで件数を数える。
+				'meta_query'  => array(
+					array(
+						'key'     => Guest_Request_Record::META_PREFIX . 'delete_at',
+						'value'   => time(),
+						'compare' => '<=',
+						'type'    => 'NUMERIC',
+					),
+				),
+			)
+		);
+		return count( $ids );
+	}
+
+	/** 期限切れが 200 件を超えても 1 回の処理で残らず、期限内の記録は消えない。 */
+	public function test_cleanup_deletes_more_than_one_batch(): void {
+		wp_unschedule_hook( Guest_Request_Record::CRON_HOOK );
+		$expired_count = Guest_Request_Record::CLEANUP_BATCH_SIZE * 2 + 50;
+		for ( $i = 0; $i < $expired_count; $i++ ) {
+			$this->insert_record_with_delete_at( time() - 10 );
+		}
+		$kept = $this->insert_record_with_delete_at( time() + DAY_IN_SECONDS );
+
+		( new Guest_Request_Record() )->cleanup();
+
+		$this->assertSame( 0, $this->count_expired_records(), '期限切れが残らない' );
+		$this->assertNotNull( get_post( $kept ), '期限内の記録は消さない' );
+		$this->assertFalse( wp_next_scheduled( Guest_Request_Record::CRON_HOOK ), '続きの予約は不要' );
+		$this->assertFalse( get_option( 'vkbm_guest_request_cleanup_lock' ), 'ロックを解除する' );
+	}
+
+	/**
+	 * 経過時間を制御できる削除処理を作る。削除の試行 1 回ごとに $step 秒進む。
+	 *
+	 * @param array $attempted 試した記録の ID を受け取る配列（参照）。
+	 * @param int[] $blocked   削除に失敗させる記録の ID。
+	 * @param int   $step      削除の試行 1 回で進める秒数。
+	 * @return Guest_Request_Record 時計を差し替えた処理。
+	 */
+	private function make_timed_record( array &$attempted, array $blocked, int $step ): Guest_Request_Record {
+		$clock = new \ArrayObject( array( 'now' => 1000.0 ) );
+		add_filter(
+			'pre_delete_post',
+			static function ( $check, $post ) use ( &$attempted, $blocked, $clock, $step ) {
+				if ( Guest_Request_Record::POST_TYPE !== $post->post_type ) {
+					return $check;
+				}
+				$attempted[]  = (int) $post->ID;
+				$clock['now'] = $clock['now'] + $step;
+				return in_array( (int) $post->ID, $blocked, true ) ? false : $check;
+			},
+			10,
+			2
+		);
+		return new class( $clock ) extends Guest_Request_Record {
+			/** 時計。 @var \ArrayObject */
+			private $clock;
+
+			/**
+			 * 時計を受け取る。
+			 *
+			 * @param \ArrayObject $clock 時計。
+			 */
+			public function __construct( $clock ) {
+				$this->clock = $clock;
+			}
+
+			/**
+			 * 差し替えた現在時刻を返す。
+			 *
+			 * @return float
+			 */
+			protected function now(): float {
+				return (float) $this->clock['now'];
+			}
+		};
+	}
+
+	/**
+	 * 予約済みの単発イベント（引数付き）を取得する。
+	 *
+	 * @return array[] 各イベントの引数の配列。
+	 */
+	private function pending_continuations(): array {
+		$found = array();
+		foreach ( (array) _get_cron_array() as $hooks ) {
+			foreach ( (array) ( $hooks[ Guest_Request_Record::CRON_HOOK ] ?? array() ) as $event ) {
+				$found[] = $event['args'];
+			}
+		}
+		return $found;
+	}
+
+	/** 時間の上限に達したら、次の削除を始めず、続きの単発イベントを 1 つだけ予約する。 */
+	public function test_cleanup_schedules_continuation_when_time_limit_reached(): void {
+		wp_unschedule_hook( Guest_Request_Record::CRON_HOOK );
+		$ids = array();
+		for ( $i = 0; $i < 5; $i++ ) {
+			$ids[] = $this->insert_record_with_delete_at( time() - 10 );
+		}
+		$attempted = array();
+		// 上限は既定の 20 秒。1 回の削除で 10 秒進めるので、2 件消した時点で上限に達する。
+		$record = $this->make_timed_record( $attempted, array(), 10 );
+		$record->cleanup();
+
+		$this->assertSame( array( $ids[0], $ids[1] ), $attempted, '上限に達したら次の削除を始めない' );
+		$this->assertSame( 3, $this->count_expired_records() );
+		$this->assertSame( array( array( $ids[1] ) ), $this->pending_continuations(), '続きを、最後に試した ID を引数にして予約する' );
+		$this->assertFalse( get_option( 'vkbm_guest_request_cleanup_lock' ), 'ロックを解除する' );
+
+		$record->cleanup();
+		$this->assertCount( 1, $this->pending_continuations(), '単発イベントが重複しない' );
+		$this->assertSame( 1, $this->count_expired_records() );
+
+		wp_unschedule_hook( Guest_Request_Record::CRON_HOOK );
+		( new Guest_Request_Record() )->cleanup( $ids[1] );
+		$this->assertSame( 0, $this->count_expired_records() );
+		$this->assertSame( array(), $this->pending_continuations(), '残りが無ければ予約しない' );
+	}
+
+	/** 時間の上限に 0 以下が渡されたら既定値として扱う。 */
+	public function test_cleanup_time_limit_filter_non_positive_uses_default(): void {
+		wp_unschedule_hook( Guest_Request_Record::CRON_HOOK );
+		$this->insert_record_with_delete_at( time() - 10 );
+		$this->insert_record_with_delete_at( time() - 10 );
+		$zero = static function () {
+			return 0;
+		};
+		add_filter( 'vkbm_guest_request_cleanup_time_limit', $zero );
+		try {
+			( new Guest_Request_Record() )->cleanup();
+		} finally {
+			remove_filter( 'vkbm_guest_request_cleanup_time_limit', $zero );
+		}
+		$this->assertSame( 0, $this->count_expired_records() );
+	}
+
+	/** 先頭側に削除できない記録が 200 件以上あっても、後ろの削除できる記録は消え、処理は終わる。 */
+	public function test_cleanup_skips_undeletable_records(): void {
+		wp_unschedule_hook( Guest_Request_Record::CRON_HOOK );
+		$blocked = array();
+		for ( $i = 0; $i < Guest_Request_Record::CLEANUP_BATCH_SIZE + 5; $i++ ) {
+			$blocked[] = $this->insert_record_with_delete_at( time() - 10 );
+		}
+		$deletable = array();
+		for ( $i = 0; $i < 5; $i++ ) {
+			$deletable[] = $this->insert_record_with_delete_at( time() - 10 );
+		}
+		$attempted = array();
+		$record    = $this->make_timed_record( $attempted, $blocked, 0 );
+		$record->cleanup();
+
+		foreach ( $deletable as $id ) {
+			$this->assertNull( get_post( $id ), '後ろの削除できる記録は消える' );
+		}
+		$this->assertSame( count( $blocked ), $this->count_expired_records(), '削除できない記録は残る' );
+		$this->assertSame( array(), $this->pending_continuations(), '削除できない記録のために続きを予約しない' );
+	}
+
+	/** 削除できない記録が続いて時間切れになっても、続きの処理が後ろの記録を消す。 */
+	public function test_cleanup_continuation_passes_undeletable_head(): void {
+		wp_unschedule_hook( Guest_Request_Record::CRON_HOOK );
+		$blocked = array();
+		for ( $i = 0; $i < 25; $i++ ) {
+			$blocked[] = $this->insert_record_with_delete_at( time() - 10 );
+		}
+		$deletable = array();
+		for ( $i = 0; $i < 5; $i++ ) {
+			$deletable[] = $this->insert_record_with_delete_at( time() - 10 );
+		}
+		$attempted = array();
+		// 1 回の試行で 1 秒進む。20 回（失敗を含む）試した時点で上限に達する。
+		$record = $this->make_timed_record( $attempted, $blocked, 1 );
+		$record->cleanup();
+		$this->assertCount( 20, $attempted );
+		$events = $this->pending_continuations();
+		$this->assertSame( array( array( $blocked[19] ) ), $events, '失敗した記録も含めて進めた ID を引き継ぐ' );
+
+		wp_unschedule_hook( Guest_Request_Record::CRON_HOOK );
+		$attempted = array();
+		$record    = $this->make_timed_record( $attempted, $blocked, 1 );
+		$record->cleanup( $events[0][0] );
+		foreach ( $deletable as $id ) {
+			$this->assertNull( get_post( $id ), '続きの処理で後ろの削除できる記録が消える' );
+		}
+		$this->assertSame( array(), $this->pending_continuations() );
+	}
+
 	/** 非公開の保存先とアンインストール対象を確認する。 */
 	public function test_register_post_type(): void {
 		$type = get_post_type_object( Guest_Request_Record::POST_TYPE );

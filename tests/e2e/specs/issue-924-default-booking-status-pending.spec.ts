@@ -168,7 +168,8 @@ test.describe( 'Issue #924: default booking status is pending', () => {
 	/**
 	 * 予約フォームでメニュー→日付→枠を選び、予約確認画面で同意して予約を確定する。
 	 *
-	 * @param page Playwright ページ。
+	 * @param page    Playwright ページ。
+	 * @param asAdmin
 	 */
 	const reserve = async ( page: Page, asAdmin = false ) => {
 		await page.goto( `${ WP_BASE_URL }/booking/` );
@@ -249,7 +250,9 @@ test.describe( 'Issue #924: default booking status is pending', () => {
 		}
 		const row = page
 			.locator( 'tr' )
-			.filter( { has: page.locator( '#vkbm-provider-booking-status-mode' ) } )
+			.filter( {
+				has: page.locator( '#vkbm-provider-booking-status-mode' ),
+			} )
 			.first();
 		await row.scrollIntoViewIfNeeded();
 		await row.screenshot( { path: `${ SHOT_DIR }/${ name }.png` } );
@@ -274,7 +277,9 @@ test.describe( 'Issue #924: default booking status is pending', () => {
 		await openSystemTab( adminPage );
 
 		// @check 「予約ステータス」が「仮予約にする」で表示される
-		const select = adminPage.locator( '#vkbm-provider-booking-status-mode' );
+		const select = adminPage.locator(
+			'#vkbm-provider-booking-status-mode'
+		);
 		await expect( select ).toHaveValue( 'pending' );
 		await expect( select.locator( 'option:checked' ) ).toHaveText(
 			/仮予約にする|Make a tentative reservation/
@@ -361,7 +366,10 @@ test.describe( 'Issue #924: default booking status is pending', () => {
 				`$s = get_option( "${ OPTION_NAME }", array() ); echo $s["provider_booking_status_mode"] ?? "none";`
 			)
 		).toBe( 'confirmed' );
-		await shootStatusField( adminPage, 'after-system-tab-status-confirmed' );
+		await shootStatusField(
+			adminPage,
+			'after-system-tab-status-confirmed'
+		);
 		await context.close();
 
 		// @step 一般会員としてログインして予約を1件送る

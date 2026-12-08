@@ -71,7 +71,11 @@ function disableRateLimitSetting(): void {
 				'--format=json',
 			] );
 			const parsed = JSON.parse( raw );
-			if ( typeof parsed === 'object' && parsed !== null && ! Array.isArray( parsed ) ) {
+			if (
+				typeof parsed === 'object' &&
+				parsed !== null &&
+				! Array.isArray( parsed )
+			) {
 				current = parsed;
 			}
 		} catch ( _e ) {
@@ -86,7 +90,9 @@ function disableRateLimitSetting(): void {
 			registration_email_verification_enabled: true,
 		};
 
-		const b64 = Buffer.from( JSON.stringify( merged ) ).toString( 'base64' );
+		const b64 = Buffer.from( JSON.stringify( merged ) ).toString(
+			'base64'
+		);
 		wpEvalPhp(
 			`update_option( 'vkbm_provider_settings', json_decode( base64_decode( '${ b64 }' ), true ) );`
 		);
@@ -357,16 +363,26 @@ test.describe( 'issue #507: メール認証の再送・手動承認', () => {
 		bookingUrl.searchParams.set( 'vkbm_auth', 'login' );
 
 		await page.goto( bookingUrl.toString() );
-		await page.waitForSelector( '.vkbm-auth-card--login', { timeout: 15000 } );
-		await page.locator( '#vkbm-login-username' ).fill( UNVERIFIED_USER_LOGIN );
-		await page.locator( '#vkbm-login-password' ).fill( UNVERIFIED_USER_PASSWORD );
+		await page.waitForSelector( '.vkbm-auth-card--login', {
+			timeout: 15000,
+		} );
 		await page
-			.locator( '.vkbm-auth-card--login .vkbm-auth-button[type="submit"]' )
+			.locator( '#vkbm-login-username' )
+			.fill( UNVERIFIED_USER_LOGIN );
+		await page
+			.locator( '#vkbm-login-password' )
+			.fill( UNVERIFIED_USER_PASSWORD );
+		await page
+			.locator(
+				'.vkbm-auth-card--login .vkbm-auth-button[type="submit"]'
+			)
 			.click();
 
 		// フル送信 → 同じページへ戻り、ブロックが REST でログインフォームを再取得する。
 		await page.waitForLoadState( 'networkidle', { timeout: 15000 } );
-		await page.waitForSelector( '.vkbm-auth-card--login', { timeout: 15000 } );
+		await page.waitForSelector( '.vkbm-auth-card--login', {
+			timeout: 15000,
+		} );
 
 		// @check 予約ページに戻ったログインフォームに「認証メールを再送する」ボタンが表示される
 		await expect(
@@ -394,7 +410,9 @@ test.describe( 'issue #507: メール認証の再送・手動承認', () => {
 		await page.waitForURL( /\/wp-admin\//, { timeout: 30000 } );
 
 		// @step 「ユーザー」一覧でそのユーザーを検索する
-		await page.goto( `${ WP_BASE_URL }/wp-admin/users.php?s=${ MANUAL_USER_LOGIN }` );
+		await page.goto(
+			`${ WP_BASE_URL }/wp-admin/users.php?s=${ MANUAL_USER_LOGIN }`
+		);
 		// ユーザー一覧の表（検索結果の行）が描画されてからバッジを探す。
 		const userRow = page.locator( '#the-list tr', {
 			hasText: MANUAL_USER_LOGIN,
@@ -403,7 +421,9 @@ test.describe( 'issue #507: メール認証の再送・手動承認', () => {
 
 		// @check そのユーザーの行に手動承認のバッジが表示される
 		// 別ユーザーの行のバッジで合格しないよう、対象ユーザーの行の中だけを探す。
-		const badge = userRow.locator( '.vkbm-email-verification-badge--manual' );
+		const badge = userRow.locator(
+			'.vkbm-email-verification-badge--manual'
+		);
 		await expect( badge ).toBeVisible( { timeout: 10000 } );
 	} );
 } );

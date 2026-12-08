@@ -6,10 +6,10 @@ import './lodging.scss';
 /**
  * 確認画面の 1 行（見出しと値）。
  *
- * @param {Object} props
- * @param {*}      props.label          見出し。
- * @param {*}      props.value          値。
- * @param {string} props.valueClassName 値に足す class。
+ * @param {Object}  props
+ * @param {unknown} props.label          見出し。
+ * @param {unknown} props.value          値。
+ * @param {string}  props.valueClassName 値に足す class。
  * @return {JSX.Element} 1 行。
  */
 const SummaryRow = ( { label, value, valueClassName } ) => (

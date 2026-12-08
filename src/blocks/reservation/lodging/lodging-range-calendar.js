@@ -137,9 +137,9 @@ export const resolveDayMark = ( {
  * @param {number}                              props.month                 表示する月（1〜12）。
  * @param {{checkIn: string, checkOut: string}} props.range                 今の選択。
  * @param {string}                              props.todayIso              今日の日付（これより前は選べない）。
- * @param {Function}                            props.onSelectDate          日付を押したときに押した日を渡して呼ぶ。
- * @param {Function}                            props.onUnavailableDate     選べない日を押したときの処理。
- * @param {Function}                            props.onMonthChange         表示月を動かすときに月数を渡して呼ぶ。
+ * @param {(...args: unknown[]) => unknown}     props.onSelectDate          日付を押したときに押した日を渡して呼ぶ。
+ * @param {(...args: unknown[]) => unknown}     props.onUnavailableDate     選べない日を押したときの処理。
+ * @param {(...args: unknown[]) => unknown}     props.onMonthChange         表示月を動かすときに月数を渡して呼ぶ。
  * @param {boolean}                             props.isPrevDisabled        前の月へ動かせないとき true（disabled にする）。
  * @param {boolean}                             props.isNextDisabled        次の月へ動かせないとき true（disabled にする）。
  * @param {boolean}                             props.isInteractionDisabled 回数制限または受付範囲外で操作を止める。

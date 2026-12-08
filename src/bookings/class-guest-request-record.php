@@ -24,6 +24,15 @@ class Guest_Request_Record {
 	public const CRON_HOOK   = 'vkbm_guest_request_cleanup_daily';
 	public const RETENTION   = 30 * DAY_IN_SECONDS;
 
+	/** 1 回の削除処理にかける時間の上限（秒）。 */
+	public const CLEANUP_TIME_LIMIT = 20;
+
+	/** 1 回のまとまりで削除する件数。 */
+	public const CLEANUP_BATCH_SIZE = 200;
+
+	/** 上限に達したあと、続きの削除を予約するまでの秒数。 */
+	public const CLEANUP_CONTINUE_DELAY = 5 * MINUTE_IN_SECONDS;
+
 	/** フックを登録する。 */
 	public function register(): void {
 		add_action( 'init', array( $this, 'register_post_type' ) );
@@ -224,8 +233,16 @@ class Guest_Request_Record {
 		}
 	}
 
-	/** 期限を過ぎた記録を上限付きで完全削除する。 */
-	public function cleanup(): void {
+	/**
+	 * 期限を過ぎた記録を、時間の上限内で 200 件ずつ繰り返し完全削除する。
+	 *
+	 * 取り出しは ID の昇順で、成功・失敗にかかわらず最後に試した ID まで進める（削除できない記録で止まらない）。
+	 * 上限時間に達して続きがある場合は、数分後に同じフックの単発イベントを、続きの ID を引数にして予約する。
+	 * 最後まで進んだ時点で終わり、削除できなかった記録は次の日次処理で再び試す。
+	 *
+	 * @param int|string $after_id この ID より後ろの記録から処理する（日次処理は 0。引数なしの do_action では空文字が渡る）。
+	 */
+	public function cleanup( $after_id = 0 ): void {
 		$locked_at = (int) get_option( 'vkbm_guest_request_cleanup_lock', 0 );
 		if ( $locked_at > 0 && $locked_at < time() - HOUR_IN_SECONDS ) {
 			delete_option( 'vkbm_guest_request_cleanup_lock' );
@@ -234,13 +251,85 @@ class Guest_Request_Record {
 			return;
 		}
 		try {
+			/**
+			 * 1 回の削除処理にかける時間の上限（秒）を変更する。0 以下は既定値として扱う。
+			 *
+			 * @param int $limit 上限（秒）。
+			 */
+			$time_limit = (int) apply_filters( 'vkbm_guest_request_cleanup_time_limit', self::CLEANUP_TIME_LIMIT );
+			if ( $time_limit <= 0 ) {
+				$time_limit = self::CLEANUP_TIME_LIMIT;
+			}
+			$started_at = $this->now();
+			$cursor     = max( 0, (int) $after_id );
+			do {
+				$ids = $this->find_expired_ids( self::CLEANUP_BATCH_SIZE, $cursor );
+				foreach ( $ids as $id ) {
+					if ( $this->now() - $started_at >= $time_limit ) {
+						$this->schedule_continuation( $cursor );
+						return;
+					}
+					self::delete( $id );
+					$cursor = $id;
+				}
+			} while ( array() !== $ids );
+		} finally {
+			delete_option( 'vkbm_guest_request_cleanup_lock' );
+		}
+	}
+
+	/**
+	 * 経過時間の計測に使う現在時刻（秒、小数あり）を返す。
+	 *
+	 * @return float 現在時刻。
+	 */
+	protected function now(): float {
+		return microtime( true );
+	}
+
+	/**
+	 * 続きの削除を単発イベントで予約する。続きが無い、または予約済みなら何もしない。
+	 *
+	 * @param int $cursor 最後に試した記録の ID。
+	 */
+	private function schedule_continuation( int $cursor ): void {
+		if ( array() === $this->find_expired_ids( 1, $cursor ) ) {
+			return;
+		}
+		foreach ( (array) _get_cron_array() as $hooks ) {
+			foreach ( (array) ( $hooks[ self::CRON_HOOK ] ?? array() ) as $event ) {
+				if ( false === ( $event['schedule'] ?? false ) ) {
+					return; // 予約済みの単発イベントがある。
+				}
+			}
+		}
+		wp_schedule_single_event( time() + self::CLEANUP_CONTINUE_DELAY, self::CRON_HOOK, array( $cursor ) );
+	}
+
+	/**
+	 * 期限を過ぎた記録の ID を、指定 ID より後ろから昇順で取得する。
+	 *
+	 * @param int $limit    取得する最大件数。
+	 * @param int $after_id この ID より後ろだけを取得する。
+	 * @return int[] 投稿 ID の配列。
+	 */
+	private function find_expired_ids( int $limit, int $after_id ): array {
+		global $wpdb;
+		$where = static function ( string $clause ) use ( $wpdb, $after_id ): string {
+			return $clause . $wpdb->prepare( " AND {$wpdb->posts}.ID > %d", $after_id );
+		};
+		add_filter( 'posts_where', $where );
+		try {
 			$ids = get_posts(
 				array(
-					'post_type'   => self::POST_TYPE,
-					'post_status' => 'publish',
-					'fields'      => 'ids',
-					'numberposts' => 200, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_numberposts -- 日次処理を一度に 200 件へ制限する。
-					'meta_query'  => array(
+					'post_type'        => self::POST_TYPE,
+					'post_status'      => 'publish',
+					'fields'           => 'ids',
+					'orderby'          => 'ID',
+					'order'            => 'ASC',
+					'suppress_filters' => false,
+					'numberposts'      => $limit, // phpcs:ignore WordPress.WP.PostsPerPage.posts_per_page_numberposts -- 1 回に取得する件数を 200 件ずつに区切り、時間の上限内で繰り返し削除する。
+					'meta_query'       => array(
 						array(
 							'key'     => self::META_PREFIX . 'delete_at',
 							'value'   => time(),
@@ -250,12 +339,10 @@ class Guest_Request_Record {
 					),
 				)
 			);
-			foreach ( $ids as $id ) {
-				self::delete( (int) $id );
-			}
 		} finally {
-			delete_option( 'vkbm_guest_request_cleanup_lock' );
+			remove_filter( 'posts_where', $where );
 		}
+		return array_map( 'intval', $ids );
 	}
 
 	/**

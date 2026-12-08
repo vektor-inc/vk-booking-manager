@@ -52,9 +52,9 @@ import './lodging.scss';
 /**
  * 人数の入力値を、下限以上・上限以下の整数にそろえる。
  *
- * @param {*}      value 入力値。
- * @param {number} min   下限（1 以上）。
- * @param {number} max   上限。
+ * @param {unknown} value 入力値。
+ * @param {number}  min   下限（1 以上）。
+ * @param {number}  max   上限。
  * @return {number} min 以上 max 以下の整数。
  */
 const clampGuests = ( value, min, max ) =>
@@ -65,9 +65,9 @@ const clampGuests = ( value, min, max ) =>
  *
  * 見出し列を固定幅にして、値の左端を行をまたいでそろえる（lodging.scss の .vkbm-lodging__summary-list）。
  *
- * @param {Object} props
- * @param {string} props.label 見出し。
- * @param {*}      props.value 値。
+ * @param {Object}  props
+ * @param {string}  props.label 見出し。
+ * @param {unknown} props.value 値。
  * @return {JSX.Element} 1 行（dt と dd）。
  */
 const SummaryLine = ( { label, value } ) => (
@@ -98,26 +98,26 @@ const DateTimeValue = ( date, time ) => (
  * 選択中の表示 → 予約へ進む」。料金は人数で変わるため人数を先に入力する。
  * 空室と料金はサーバー（/vkbm/v1/lodging-availabilities）が計算した値をそのまま表示する。
  *
- * @param {Object}                         props
- * @param {number}                         props.menuId                  選択中のメニュー（泊単位のプラン）の ID。
- * @param {string}                         props.menuTitle               メニュー名。
- * @param {number[]}                       props.assignableRoomIds       プランを担当する客室 ID。
- * @param {Object}                         props.lodging                 メニューの REST フィールド vkbm_lodging（人数の上限・料金区分・料金の単位・時刻）。
- * @param {number}                         props.minGuests               最低申し込み人数（REST フィールド vkbm_nomination_min_guests。0 は制限なし）。
- * @param {?{year: number, month: number}} props.servicePeriodStartMonth 提供期間の開始日が今日より先のときの開始日の年月（カレンダーの初期表示月に使う。なければ null）。
- * @param {string}                         props.siteToday               サイト時刻（WordPress のタイムゾーン）の今日（YYYY-MM-DD。カレンダーの上限年の基準。空文字ならブラウザの日付で代用する）。
- * @param {string}                         props.locale                  WordPress のロケール。
- * @param {string}                         props.guestsCountLabel        人数の見出し（業種プリセットの呼び方）。
- * @param {string}                         props.guestsUnitLabel         人数の単位。
- * @param {?string}                        props.currencySymbol          通貨記号。
- * @param {string}                         props.resourceLabelSingular   客室の呼び方。
- * @param {boolean}                        props.isEditor                ブロックエディターの中か。
- * @param {string}                         props.initialCheckIn          最初から選んでおくチェックイン日（YYYY-MM-DD。絞り込み検索で選んだ日程の引き継ぎ。空文字は引き継ぎなし）。
- * @param {string}                         props.initialCheckOut         最初から選んでおくチェックアウト日（YYYY-MM-DD。空文字は引き継ぎなし）。
- * @param {Object|null}                    props.restoredDraft           確認画面から戻ったときの所有者確認済み下書き。
- * @param {() => void}                     props.onDraftRestored         下書きの人数・客室を戻し終えたときに呼ぶ関数。
- * @param {boolean}                        props.isCarriedDatePast       URL で受け取った日程が過ぎていて引き継げなかったか（日程選択の直上で案内する）。
- * @param {Function}                       props.onSubmitDraft           下書きの内容を渡して保存・確認画面へ移動する関数（Promise を返す）。
+ * @param {Object}                          props
+ * @param {number}                          props.menuId                  選択中のメニュー（泊単位のプラン）の ID。
+ * @param {string}                          props.menuTitle               メニュー名。
+ * @param {number[]}                        props.assignableRoomIds       プランを担当する客室 ID。
+ * @param {Object}                          props.lodging                 メニューの REST フィールド vkbm_lodging（人数の上限・料金区分・料金の単位・時刻）。
+ * @param {number}                          props.minGuests               最低申し込み人数（REST フィールド vkbm_nomination_min_guests。0 は制限なし）。
+ * @param {?{year: number, month: number}}  props.servicePeriodStartMonth 提供期間の開始日が今日より先のときの開始日の年月（カレンダーの初期表示月に使う。なければ null）。
+ * @param {string}                          props.siteToday               サイト時刻（WordPress のタイムゾーン）の今日（YYYY-MM-DD。カレンダーの上限年の基準。空文字ならブラウザの日付で代用する）。
+ * @param {string}                          props.locale                  WordPress のロケール。
+ * @param {string}                          props.guestsCountLabel        人数の見出し（業種プリセットの呼び方）。
+ * @param {string}                          props.guestsUnitLabel         人数の単位。
+ * @param {?string}                         props.currencySymbol          通貨記号。
+ * @param {string}                          props.resourceLabelSingular   客室の呼び方。
+ * @param {boolean}                         props.isEditor                ブロックエディターの中か。
+ * @param {string}                          props.initialCheckIn          最初から選んでおくチェックイン日（YYYY-MM-DD。絞り込み検索で選んだ日程の引き継ぎ。空文字は引き継ぎなし）。
+ * @param {string}                          props.initialCheckOut         最初から選んでおくチェックアウト日（YYYY-MM-DD。空文字は引き継ぎなし）。
+ * @param {Object|null}                     props.restoredDraft           確認画面から戻ったときの所有者確認済み下書き。
+ * @param {() => void}                      props.onDraftRestored         下書きの人数・客室を戻し終えたときに呼ぶ関数。
+ * @param {boolean}                         props.isCarriedDatePast       URL で受け取った日程が過ぎていて引き継げなかったか（日程選択の直上で案内する）。
+ * @param {(...args: unknown[]) => unknown} props.onSubmitDraft           下書きの内容を渡して保存・確認画面へ移動する関数（Promise を返す）。
  * @return {JSX.Element} 宿泊用の予約画面。
  */
 const LodgingBookingPanel = ( {

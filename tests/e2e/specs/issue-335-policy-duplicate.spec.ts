@@ -32,7 +32,7 @@
  */
 // @category 予約の確定・確認・キャンセル
 import { test, expect, Page } from '@playwright/test';
-import { wpEvalPhp, getServiceMenuId } from '../utils/helpers';
+import { getServiceMenuId } from '../utils/helpers';
 import { configureProviderSettings } from '../utils/setup';
 import { selectAvailableCalendarDay } from '../utils/calendar-helpers';
 
@@ -59,6 +59,7 @@ const DEFAULT_CANCELLATION = 'キャンセルポリシーに同意してくだ�
  * 予約ページを開き、日付・スロットまで進めて確認画面を開くヘルパー。
  * Open the booking page using the "Service Menu 1" seeded by global-setup,
  * pick a date/slot and open the confirm screen.
+ * @param page
  */
 async function gotoConfirmScreen( page: Page ) {
 	// baseURL（playwright.config）に対する相対パスで開く。

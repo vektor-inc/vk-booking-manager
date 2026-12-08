@@ -17,7 +17,7 @@ export const BOOKING_CUSTOMER_MODE = {
 /**
  * 受付方法を検査して返す。許可外の値は「会員のみ」に倒す（今までの動きを変えないため）。
  *
- * @param {*} value provider-settings の booking_customer_mode。
+ * @param {unknown} value provider-settings の booking_customer_mode。
  * @return {string} 'member' / 'guest' / 'both' のいずれか。
  */
 export const normalizeBookingCustomerMode = ( value ) =>

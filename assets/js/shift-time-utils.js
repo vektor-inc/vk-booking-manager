@@ -22,7 +22,7 @@
 	 * 00:00〜23:59 に加えて、終了時刻として使う 24:00 も受け付ける。24:01〜24:59 は不正とする
 	 * （PHP 側 Shift_Editor::sanitize_time() と同じ基準。#501）。
 	 *
-	 * @param {*} time 検査する値。
+	 * @param {unknown} time 検査する値。
 	 * @return {string} 正しい時刻ならその値、不正なら空文字。
 	 */
 	function sanitizeTime( time ) {
@@ -39,8 +39,8 @@
 	/**
 	 * 開始・終了の時刻から時間帯を作る。どちらかが不正、または終了が開始より後でなければ null。
 	 *
-	 * @param {*} start 開始時刻。
-	 * @param {*} end   終了時刻。
+	 * @param {unknown} start 開始時刻。
+	 * @param {unknown} end   終了時刻。
 	 * @return {{start: string, end: string}|null} 時間帯、または保存できない場合は null。
 	 */
 	function buildSlot( start, end ) {
@@ -122,7 +122,7 @@
 	/**
 	 * 保存済みデータなどから受け取った時間帯の一覧を検査し、保存できるものだけを返す。
 	 *
-	 * @param {*} slots 時間帯（{start, end}）の配列。
+	 * @param {unknown} slots 時間帯（{start, end}）の配列。
 	 * @return {Array<{start: string, end: string}>} 検査を通った時間帯の配列。
 	 */
 	function normalizeSlotList( slots ) {

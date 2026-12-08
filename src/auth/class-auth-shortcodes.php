@@ -27,6 +27,7 @@ use VKBookingManager\Common\Rate_Limit_Trait;
 use VKBookingManager\Common\Site_Url;
 use VKBookingManager\Common\VKBM_Helper;
 use VKBookingManager\Integrations\SiteGuard\SiteGuard_Login_Captcha;
+use VKBookingManager\Integrations\SiteGuard\SiteGuard_Register_Captcha;
 use VKBookingManager\ProviderSettings\Provider_Display_Name;
 use VKBookingManager\ProviderSettings\Settings_Repository;
 use VKBookingManager\ProviderSettings\Settings_Service;
@@ -74,6 +75,13 @@ class Auth_Shortcodes {
 	 * @var SiteGuard_Login_Captcha
 	 */
 	private $login_captcha;
+
+	/**
+	 * SiteGuard WP Plugin の新規ユーザー登録の画像認証欄（#1215）。
+	 *
+	 * @var SiteGuard_Register_Captcha
+	 */
+	private $register_captcha;
 
 	/**
 	 * Login errors.
@@ -184,12 +192,14 @@ class Auth_Shortcodes {
 	/**
 	 * Constructor.
 	 *
-	 * @param Settings_Service             $settings_service Provider settings helper.
-	 * @param SiteGuard_Login_Captcha|null $login_captcha    SiteGuard の画像認証欄。null のときは実行中のサイトで判定するものを使う（テストで差し替えるための引数）。
+	 * @param Settings_Service                $settings_service Provider settings helper.
+	 * @param SiteGuard_Login_Captcha|null    $login_captcha    SiteGuard のログインの画像認証欄。null のときは実行中のサイトで判定するものを使う（テストで差し替えるための引数）。
+	 * @param SiteGuard_Register_Captcha|null $register_captcha SiteGuard の新規ユーザー登録の画像認証欄。null のときは実行中のサイトで判定するものを使う（テストで差し替えるための引数）。
 	 */
-	public function __construct( Settings_Service $settings_service, ?SiteGuard_Login_Captcha $login_captcha = null ) {
+	public function __construct( Settings_Service $settings_service, ?SiteGuard_Login_Captcha $login_captcha = null, ?SiteGuard_Register_Captcha $register_captcha = null ) {
 		$this->settings_service = $settings_service;
 		$this->login_captcha    = $login_captcha ?? new SiteGuard_Login_Captcha();
+		$this->register_captcha = $register_captcha ?? new SiteGuard_Register_Captcha();
 	}
 
 	/**
@@ -200,6 +210,8 @@ class Auth_Shortcodes {
 		add_action( 'template_redirect', array( $this, 'handle_email_verification' ) );
 		// #1111: 使い捨ての画像認証欄を含むページを、ページキャッシュに残さない。
 		add_action( 'template_redirect', array( $this, 'maybe_disable_page_cache_for_login_captcha' ) );
+		// #1215: 会員登録フォームの画像認証欄も同じ扱い。
+		add_action( 'template_redirect', array( $this, 'maybe_disable_page_cache_for_register_captcha' ) );
 		add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_assets_for_shortcode_page' ) );
 		add_action( 'login_form_register', array( $this, 'redirect_wp_register_to_vkbm' ) );
 		add_action( 'login_form_login', array( $this, 'redirect_wp_login_to_vkbm' ) );
@@ -214,6 +226,12 @@ class Auth_Shortcodes {
 		// 優先度 100 は本体のパスワード照合（20）より後。パスワードが正しいときだけ判定する。
 		add_filter( 'authenticate', array( $this, 'block_unverified_email_login' ), 100 );
 		add_action( 'wp_authenticate_application_password_errors', array( $this, 'block_unverified_email_application_password' ), 10, 2 );
+		// issue #1199: 予約顧客はアプリケーションパスワードを作成・使用できないようにする。
+		// 他のプラグインが遅い優先度で true に戻せるよう、既定の優先度 10 で登録する。
+		add_filter( 'wp_is_application_passwords_available_for_user', array( $this, 'disable_application_passwords_for_booking_customer' ), 10, 2 );
+		// 本体の承認画面は、承認の POST を受けるとフィルターを確かめる前にアプリケーションパスワードを作成するため、
+		// 本体が作成する前（load-authorize-application.php）に、同じ判定で止める。
+		add_action( 'load-authorize-application.php', array( $this, 'block_application_password_approval_for_booking_customer' ) );
 		add_action( 'wp_login_failed', array( $this, 'issue_resend_grant_on_native_login_failure' ), 10, 2 );
 		add_filter( 'wp_login_errors', array( $this, 'render_unverified_email_login_error' ) );
 		add_shortcode( 'vkbm_login_form', array( $this, 'render_login_form' ) );
@@ -260,6 +278,68 @@ class Auth_Shortcodes {
 			array_merge(
 				(array) $unverified_error->get_error_data(),
 				array( 'status' => 401 )
+			)
+		);
+	}
+
+	/**
+	 * 予約顧客のアプリケーションパスワードを使えなくする。
+	 *
+	 * `wp_is_application_passwords_available_for_user` フィルタ用。WordPress 本体はこの判定を
+	 * 作成・一覧・削除の REST、プロフィール画面の欄、外部アプリ接続の承認画面、認証のすべてで
+	 * 確かめるため、ここで false を返すと作成済みのものも含めて使えなくなる（issue #1199）。
+	 * 予約顧客以外と、すでに false になっている場合は受け取った値をそのまま返す。
+	 *
+	 * @param bool    $available 本体・他のプラグインによるここまでの判定結果。
+	 * @param WP_User $user      判定対象のユーザー。
+	 * @return bool 使える場合 true。
+	 */
+	public function disable_application_passwords_for_booking_customer( $available, $user ): bool {
+		// すでに使えない判定になっているか、ユーザーを特定できない場合は変更しない.
+		if ( ! $available || ! $user instanceof WP_User ) {
+			return (bool) $available;
+		}
+
+		// 予約顧客は使えなくする.
+		if ( self::is_booking_customer( $user ) ) {
+			return false;
+		}
+
+		return true;
+	}
+
+	/**
+	 * 予約顧客による、承認画面（authorize-application.php）からのアプリケーションパスワード作成を止める。
+	 *
+	 * 本体は承認の POST を受けると、利用可否の判定より先にアプリケーションパスワードを作成する。
+	 * 予約顧客になる前に開いた承認フォームを送信されても保存されないよう、本体が作成する前に
+	 * 同じフィルターの判定結果で止める（issue #1199）。他のプラグインが優先度 11 以上で true に戻した
+	 * 場合や、予約顧客以外の承認フローは変えない。
+	 */
+	public function block_application_password_approval_for_booking_customer(): void {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce の確認は本体が行う。ここは止めるかの判定だけで、値は文字列の比較にのみ使う.
+		$action = isset( $_POST['action'] ) ? sanitize_text_field( wp_unslash( $_POST['action'] ) ) : '';
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- 同上.
+		if ( 'authorize_application_password' !== $action || ! isset( $_POST['approve'] ) ) {
+			return;
+		}
+
+		$user = wp_get_current_user();
+		if ( ! $user->exists() || ! self::is_booking_customer( $user ) ) {
+			return;
+		}
+
+		if ( wp_is_application_passwords_available_for_user( $user ) ) {
+			return;
+		}
+
+		wp_die(
+			// phpcs:ignore WordPress.WP.I18n.TextDomainMismatch -- 本体の既存の文言を使う（新しい翻訳文は足さない）.
+			esc_html__( 'Application passwords are not available for your account. Please contact the site administrator for assistance.', 'default' ),
+			'',
+			array(
+				'response'  => 403,
+				'back_link' => true,
 			)
 		);
 	}
@@ -533,6 +613,31 @@ class Auth_Shortcodes {
 		}
 
 		if ( ! $this->login_captcha->is_available() ) {
+			return;
+		}
+
+		$this->disable_page_cache();
+	}
+
+	/**
+	 * 会員登録フォームのショートコードを本文に置いたページで、画像認証欄を出すときにページキャッシュから外す（#1215）。
+	 *
+	 * 理由と扱いは `maybe_disable_page_cache_for_login_captcha()` と同じ。`template_redirect` 用。
+	 *
+	 * @return void
+	 */
+	public function maybe_disable_page_cache_for_register_captcha(): void {
+		// ログイン中・登録を受け付けていないときはフォームを出さない。
+		if ( is_user_logged_in() || ! get_option( 'users_can_register' ) ) {
+			return;
+		}
+
+		$post = get_queried_object();
+		if ( ! $post instanceof WP_Post || ! has_shortcode( (string) $post->post_content, 'vkbm_register_form' ) ) {
+			return;
+		}
+
+		if ( ! $this->register_captcha->is_available() ) {
 			return;
 		}
 
@@ -1506,6 +1611,15 @@ else :
 						<?php endif; ?>
 					</div>
 				<?php endif; ?>
+				<?php
+				// #1215: SiteGuard WP Plugin の新規ユーザー登録の画像認証欄。照合は SiteGuard が registration_errors で行う。
+				$captcha_field = $this->register_captcha->render_field();
+				if ( '' !== $captcha_field ) {
+					// ショートコードを本文以外（ウィジェット等）に置いた場合の保険。本文のときは template_redirect で済んでいる。
+					$this->disable_page_cache();
+				}
+				echo $captcha_field; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- SiteGuard_Register_Captcha::render_field() が許可したタグ・属性だけに絞っている。
+				?>
 				<div class="vkbm-auth-form__honeypot" aria-hidden="true">
 					<label for="vkbm-register-honeypot"><?php esc_html_e( 'Email address (for confirmation)', 'vk-booking-manager' ); ?></label>
 					<input type="text" class="vkbm-auth-form__input" id="vkbm-register-honeypot" name="vkbm_hp_email" value="" autocomplete="off" tabindex="-1">
@@ -2398,6 +2512,14 @@ else :
 		}
 		if ( username_exists( $username ) ) {
 			$this->registration_errors->add( 'username_exists', __( 'This username is already in use.', 'vk-booking-manager' ) );
+		}
+
+		// #1215: WordPress 本体の register_new_user() と同じ形で registration_errors を通す。
+		// SiteGuard の画像認証など、登録時の入力を確かめるプラグインがここでエラーを足せる。
+		// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- WordPress 本体のフィルター（wp-includes/user.php）。
+		$filtered_errors = apply_filters( 'registration_errors', $this->registration_errors, $username, $email );
+		if ( $filtered_errors instanceof WP_Error ) {
+			$this->registration_errors = $filtered_errors;
 		}
 
 		if ( $this->registration_errors->has_errors() ) {

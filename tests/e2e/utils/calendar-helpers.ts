@@ -30,10 +30,15 @@ import type { Page, Locator } from '@playwright/test';
  * @param calendarMetaResponse reserve ボタンのクリック前に caller がセットアップした
  *                             page.waitForResponse(/calendar-meta/) の promise（任意）。
  *                             渡された場合はレスポンス着信を待ってから日付選択へ進む。
+ * @param options              オプション。
+ * @param options.skipToday    true にすると「今日」の日付を選ばない（既定は false）。
+ *                             今日の枠は受付の締め切りが近く、選んでから確定ボタンを押すまでの間に
+ *                             予約できなくなる（409）ことがあるため、時間のかかるテストで使う。
  */
 export async function selectAvailableCalendarDay(
 	page: Page,
-	calendarMetaResponse?: Promise< unknown >
+	calendarMetaResponse?: Promise< unknown >,
+	options: { skipToday?: boolean } = {}
 ): Promise< void > {
 	// 1. カレンダー表示を待つ。
 	await page.waitForSelector( '.vkbm-calendar', {
@@ -63,7 +68,7 @@ export async function selectAvailableCalendarDay(
 
 	// 2-c. 掴める日（available 優先・無ければ enabled）が出現するか判定する。
 	//      この処理は表示月ごとに行うため、ヘルパー化して翌月送りでも再利用する。
-	const availableDays = page.locator(
+	const availableDaysIncludingToday = page.locator(
 		'.vkbm-calendar__day--available:not(:disabled):not([aria-disabled="true"]):not(.vkbm-calendar__day--disabled)'
 	);
 	// readiness 判定には available だけでなく enabled 件数も含める。
@@ -71,9 +76,31 @@ export async function selectAvailableCalendarDay(
 	// タイムアウト（例外）になり、下のフォールバックに到達できずデッドコードになる。
 	// available があれば available 件数を、無ければ enabled 件数を返して、
 	// どちらか1つでも掴める日が現れた時点で待機を抜ける。
-	const enabledDays = page.locator(
+	const enabledDaysIncludingToday = page.locator(
 		'.vkbm-calendar__day:not(:disabled):not([aria-disabled="true"]):not(.vkbm-calendar__day--disabled)'
 	);
+
+	// skipToday のときは、初期表示月（ブラウザの現在月。翌月送りの前）にある「今日」のボタンを候補から外す。
+	// ブラウザのタイムゾーンは playwright.config.ts で Asia/Tokyo に固定済みで、画面の「今日」と同じ日になる。
+	// 表示月が翌月以降なら今日は含まれないため、外すのは翌月送りの前だけ。
+	let monthAdvances = 0;
+	const todayDate = await page.evaluate( () => new Date().getDate() );
+	const withoutToday = ( days: Locator ): Locator =>
+		options.skipToday && monthAdvances === 0
+			? days.filter( {
+					hasNot: page.locator( '.vkbm-calendar__day-label', {
+						hasText: new RegExp( `^\\s*${ todayDate }\\s*$` ),
+					} ),
+			  } )
+			: days;
+	const availableDays = {
+		count: () => withoutToday( availableDaysIncludingToday ).count(),
+		first: () => withoutToday( availableDaysIncludingToday ).first(),
+	};
+	const enabledDays = {
+		count: () => withoutToday( enabledDaysIncludingToday ).count(),
+		first: () => withoutToday( enabledDaysIncludingToday ).first(),
+	};
 
 	// 表示中の月に掴める日があるかを軽く待って判定する内部ヘルパー。
 	// 見つかれば true、タイムアウトすれば false を返す（例外は投げない）。
@@ -125,6 +152,7 @@ export async function selectAvailableCalendarDay(
 			break;
 		}
 		await nextMonthButton.first().click();
+		monthAdvances++;
 		// 月遷移に伴う再フェッチ（spinner 表示→消滅）を待ってから再判定する。
 		await spinner
 			.waitFor( { state: 'detached', timeout: 15000 } )

@@ -80,7 +80,10 @@ test.describe( '#968: 貸し切り予約ONの最少人数欄の表記', () => {
 		if ( menuId ) {
 			try {
 				wpEvalPhp(
-					`wp_delete_post( ${ Number.parseInt( menuId, 10 ) }, true );`
+					`wp_delete_post( ${ Number.parseInt(
+						menuId,
+						10
+					) }, true );`
 				);
 			} catch ( e ) {
 				console.warn( 'Failed to delete menu:', e );

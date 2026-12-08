@@ -35,9 +35,9 @@
 	/**
 	 * 確認ダイアログを開く。
 	 *
-	 * @param {Element}  triggerEl 起点要素（押された「適用」ボタン）。
-	 * @param {number}   count     選択された予約の件数。
-	 * @param {Function} onProceed 「匿名化する」が押されたときに呼ぶ。
+	 * @param {Element}                         triggerEl 起点要素（押された「適用」ボタン）。
+	 * @param {number}                          count     選択された予約の件数。
+	 * @param {(...args: unknown[]) => unknown} onProceed 「匿名化する」が押されたときに呼ぶ。
 	 */
 	function showConfirmDialog( triggerEl, count, onProceed ) {
 		dialogKit.openAlertDialog( {

@@ -19,7 +19,6 @@
 // @category 人数・定員・貸し切り
 import { test, expect, type Page } from '@playwright/test';
 import {
-	wpCliArgs,
 	wpEvalPhp,
 	getServiceMenuId,
 	getStaffId,
@@ -166,20 +165,14 @@ test.describe( 'PR #311: 最小催行人数 - 管理UI（欄表示・保存・�
 		// 最小催行人数の入力欄が出力されていること
 		// @check 「予約枠の定員」欄のすぐ下に「最少催行人数」欄があり、説明文が付いていて、0 以上の数を入れられる
 		expect( html ).toContain( 'id="vkbm_service_menu_min_capacity"' );
-		expect( html ).toContain(
-			'name="vkbm_service_menu[min_capacity]"'
-		);
+		expect( html ).toContain( 'name="vkbm_service_menu[min_capacity]"' );
 
 		// 最大受付数欄も同時に出ていること（直下に配置される前提）
 		expect( html ).toContain( 'id="vkbm_service_menu_max_capacity"' );
 
 		// 配置順: 最大受付数欄 → 最小催行人数欄 の順で出力されること（直下確認）
-		const maxIndex = html.indexOf(
-			'id="vkbm_service_menu_max_capacity"'
-		);
-		const minIndex = html.indexOf(
-			'id="vkbm_service_menu_min_capacity"'
-		);
+		const maxIndex = html.indexOf( 'id="vkbm_service_menu_max_capacity"' );
+		const minIndex = html.indexOf( 'id="vkbm_service_menu_min_capacity"' );
 		expect( maxIndex ).toBeGreaterThan( -1 );
 		expect( minIndex ).toBeGreaterThan( maxIndex );
 
@@ -392,15 +385,11 @@ function resolveNextMonthFirstDay(): {
 		year: 'numeric',
 		month: 'numeric',
 	} ).formatToParts( new Date() );
-	const curYear = Number(
-		parts.find( ( p ) => p.type === 'year' )?.value
-	);
+	const curYear = Number( parts.find( ( p ) => p.type === 'year' )?.value );
 	// month は 1-12。Date.UTC は 0-11 なので、当月の数値（1-12）をそのまま
 	// 月インデックスに渡すと「翌月」を指す（例: 当月7 → index 7 = 8月ではなく、
 	// 当月7を 0-based に直すと 6、+1 して 7 = 翌月の 0-based index）。
-	const curMonth = Number(
-		parts.find( ( p ) => p.type === 'month' )?.value
-	);
+	const curMonth = Number( parts.find( ( p ) => p.type === 'month' )?.value );
 
 	// 当月(1-12)を 0-based(curMonth-1) に直し +1 した index で「翌月1日」を作る。
 	// Date.UTC は 12（範囲外）を翌年1月へ正しく繰り上げてくれる。
@@ -523,13 +512,13 @@ const CLEAR_TRANSIENTS_PHP = `
  * vkbm_booking を1件作成して特定スロットに予約人数を投入するヘルパー。
  * 値はすべて整数・固定書式の文字列のみ埋め込む（PHP 脱出リスクを排除）。
  *
- * @param serviceId  サービスメニューID
- * @param staffId    スタッフID
- * @param date       対象日（Y-m-d）
- * @param startTime  開始時刻（HH:MM）
- * @param endTime    終了時刻（HH:MM）
- * @param guests     予約人数
- * @param status     予約ステータス（confirmed / pending / cancelled / no_show）
+ * @param serviceId サービスメニューID
+ * @param staffId   スタッフID
+ * @param date      対象日（Y-m-d）
+ * @param startTime 開始時刻（HH:MM）
+ * @param endTime   終了時刻（HH:MM）
+ * @param guests    予約人数
+ * @param status    予約ステータス（confirmed / pending / cancelled / no_show）
  * @return 作成した予約の投稿ID
  */
 function createBooking(
@@ -548,7 +537,10 @@ function createBooking(
 	if ( ! /^\d{4}-\d{2}-\d{2}$/.test( date ) ) {
 		throw new Error( `Invalid date: ${ date }` );
 	}
-	if ( ! /^\d{2}:\d{2}$/.test( startTime ) || ! /^\d{2}:\d{2}$/.test( endTime ) ) {
+	if (
+		! /^\d{2}:\d{2}$/.test( startTime ) ||
+		! /^\d{2}:\d{2}$/.test( endTime )
+	) {
 		throw new Error( `Invalid time: ${ startTime }-${ endTime }` );
 	}
 	if (
@@ -598,10 +590,10 @@ function deleteAllBookings(): void {
  * Availability はトランジェントでキャッシュされるが、キャッシュは予約の投入・削除（createBooking /
  * deleteAllBookings）が同じ WP-CLI 呼び出しの中で消すため、ここでは消さない（nocache も付ける）。
  *
- * @param page       Playwright Page（baseURL 相対の request に使う）
- * @param menuId     サービスメニューID
- * @param date       対象日（Y-m-d）
- * @param startHHMM  取得したいスロットの開始時刻（HH:MM）
+ * @param page      Playwright Page（baseURL 相対の request に使う）
+ * @param menuId    サービスメニューID
+ * @param date      対象日（Y-m-d）
+ * @param startHHMM 取得したいスロットの開始時刻（HH:MM）
  * @return 該当スロットのオブジェクト（無ければ null）
  */
 async function fetchSlotByStart(
@@ -814,7 +806,10 @@ test.describe( 'PR #311: 最小催行人数 - フロント空きスロットの�
 		// 最小催行人数を 0（未設定）に戻す
 		// @step サービスメニューの「最少催行人数」を未設定（0）に戻し、翌月 1 日の 9:00 の枠に 2 名の確定予約を入れておく
 		wpEvalPhp(
-			`delete_post_meta( ${ Number.parseInt( menuId, 10 ) }, '_vkbm_min_capacity' );`
+			`delete_post_meta( ${ Number.parseInt(
+				menuId,
+				10
+			) }, '_vkbm_min_capacity' );`
 		);
 		createBooking(
 			menuId,
@@ -839,7 +834,10 @@ test.describe( 'PR #311: 最小催行人数 - フロント空きスロットの�
 
 		// 後続テストのために最小3へ戻す
 		wpEvalPhp(
-			`update_post_meta( ${ Number.parseInt( menuId, 10 ) }, '_vkbm_min_capacity', 3 );`
+			`update_post_meta( ${ Number.parseInt(
+				menuId,
+				10
+			) }, '_vkbm_min_capacity', 3 );`
 		);
 	} );
 } );
@@ -867,8 +865,10 @@ async function selectNextMonthDayOne(
 		.first();
 	await reserveLink.waitFor( { state: 'visible', timeout: 15000 } );
 
-	const isCalendarMeta = ( res: { url(): string; status(): number } ) =>
-		res.url().includes( 'calendar-meta' ) && res.status() === 200;
+	const isCalendarMeta = ( res: {
+		url: () => string;
+		status: () => number;
+	} ) => res.url().includes( 'calendar-meta' ) && res.status() === 200;
 
 	// 最初の月の応答を取りこぼさないよう、押す前に待ち受けを作る。
 	const initialMeta = page.waitForResponse( isCalendarMeta, {
@@ -1259,9 +1259,7 @@ test.describe( 'PR #311: 最小催行人数 - 管理ダッシュボードの未�
 		await expect( pendingCard.first() ).toBeVisible();
 
 		// 未達ラベル（色だけに頼らないテキスト併記）が表示される
-		const minCapLabel = page.locator(
-			'.vkbm-booking-card__min-capacity'
-		);
+		const minCapLabel = page.locator( '.vkbm-booking-card__min-capacity' );
 		await expect( minCapLabel.first() ).toBeVisible();
 		// i18n 修正の確認: ラベルが日本語「最少催行人数に未達」であること
 		await expect( minCapLabel.first() ).toContainText(
@@ -1281,9 +1279,7 @@ test.describe( 'PR #311: 最小催行人数 - 管理ダッシュボードの未�
 		// outline スタイルが実際に当たっていること（CSS で 2px dashed が適用される）
 		const outlineStyle = await pendingCard
 			.first()
-			.evaluate(
-				( el ) => window.getComputedStyle( el ).outlineStyle
-			);
+			.evaluate( ( el ) => window.getComputedStyle( el ).outlineStyle );
 		expect( outlineStyle ).toBe( 'dashed' );
 
 		// スクリーンショット（管理ダッシュボードの未達枠可視化）

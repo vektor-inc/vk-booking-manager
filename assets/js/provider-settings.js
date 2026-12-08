@@ -116,7 +116,7 @@
 	/**
 	 * 業種プリセットの値をフォーム用の文字列へ変換する。
 	 *
-	 * @param {*} value プリセット値。
+	 * @param {unknown} value プリセット値。
 	 * @return {string} フォームへ設定する値。
 	 */
 	function getIndustryFormValue( value ) {
@@ -132,7 +132,7 @@
 	/**
 	 * 業種プリセットの要約に表示する値を返す。
 	 *
-	 * @param {*} value プリセット値。
+	 * @param {unknown} value プリセット値。
 	 * @return {string} 読み取り専用プレビュー文字列。
 	 */
 	function getIndustryPreviewValue( value ) {

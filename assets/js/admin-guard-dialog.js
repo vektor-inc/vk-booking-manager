@@ -38,7 +38,7 @@
 	 *                                         が false のボタン（無ければ最後のボタン）に初期フォーカスを当てる。
 	 *                                         isDestructive が true のボタンは削除系の赤い見た目にする。
 	 * @param {Element}   options.triggerEl    ダイアログを開いた起点要素（閉じたときにフォーカスを戻す）。
-	 * @return {{close: Function}} 呼び出し側から閉じるための制御オブジェクト。
+	 * @return {{close: (...args: unknown[]) => unknown}} 呼び出し側から閉じるための制御オブジェクト。
 	 */
 	function openAlertDialog( options ) {
 		const overlay = document.createElement( 'div' );
