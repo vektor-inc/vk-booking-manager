@@ -10,16 +10,76 @@ declare( strict_types=1 );
 namespace VKBookingManager\Tests\Admin;
 
 use VKBookingManager\Admin\Post_Duplicator;
+use VKBookingManager\Common\Booking_Custom_Fields;
 use VKBookingManager\Admin\Pro_Upsell;
 use VKBookingManager\Admin\Service_Menu_Editor;
 use VKBookingManager\PostTypes\Resource_Post_Type;
 use VKBookingManager\PostTypes\Service_Menu_Post_Type;
+use VKBookingManager\ProviderSettings\Settings_Repository;
 use WP_UnitTestCase;
 
 /**
  * 管理画面の投稿複製テスト。
  */
 class Post_Duplicator_Test extends WP_UnitTestCase {
+	/**
+	 * 複製先メニューを、元のメニュー固有項目の対象に追加する。
+	 */
+	public function test_duplicate_post_extends_booking_field_targets(): void {
+		wp_set_current_user( $this->factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$source_id = $this->factory()->post->create( array( 'post_type' => Service_Menu_Post_Type::POST_TYPE, 'post_status' => 'publish' ) );
+		$original  = get_option( 'vkbm_provider_settings', false );
+		$settings  = is_array( $original ) ? $original : array();
+		$settings[ Booking_Custom_Fields::SETTINGS_KEY ] = array(
+			array( 'id' => 'cf_one', 'label' => '固有', 'type' => 'text', 'target' => 'selected', 'menu_ids' => array( $source_id ) ),
+		);
+		update_option( 'vkbm_provider_settings', $settings );
+		try {
+			$copy_id = ( new Post_Duplicator() )->duplicate_post( $source_id );
+			$this->assertIsInt( $copy_id );
+			$stored = get_option( Settings_Repository::OPTION_KEY );
+			$this->assertSame( array_keys( $settings ), array_keys( $stored ), '未保存の既定値は書き込まない' );
+			$this->assertSame( array( $source_id, $copy_id ), $stored[ Booking_Custom_Fields::SETTINGS_KEY ][0]['menu_ids'] );
+		} finally {
+			if ( false === $original ) {
+				delete_option( 'vkbm_provider_settings' );
+			} else {
+				update_option( 'vkbm_provider_settings', $original );
+			}
+		}
+	}
+
+	/**
+	 * 保存済みの対象 ID が文字列でも複製先を追加し、項目全体が不正でも複製する。
+	 */
+	public function test_duplicate_post_handles_malformed_booking_field_settings(): void {
+		wp_set_current_user( $this->factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$source_id = $this->factory()->post->create( array( 'post_type' => Service_Menu_Post_Type::POST_TYPE, 'post_status' => 'publish' ) );
+		$original  = get_option( Settings_Repository::OPTION_KEY, false );
+		$settings  = is_array( $original ) ? $original : array();
+		try {
+			$settings[ Booking_Custom_Fields::SETTINGS_KEY ] = array(
+				array( 'id' => 'cf_one', 'target' => 'selected', 'menu_ids' => (string) $source_id ),
+			);
+			update_option( Settings_Repository::OPTION_KEY, $settings );
+			$copy_id = ( new Post_Duplicator() )->duplicate_post( $source_id );
+			$this->assertIsInt( $copy_id );
+			$this->assertSame( array( $source_id, $copy_id ), get_option( Settings_Repository::OPTION_KEY )[ Booking_Custom_Fields::SETTINGS_KEY ][0]['menu_ids'] );
+
+			$settings[ Booking_Custom_Fields::SETTINGS_KEY ] = 'invalid';
+			update_option( Settings_Repository::OPTION_KEY, $settings );
+			$another_copy_id = ( new Post_Duplicator() )->duplicate_post( $source_id );
+			$this->assertIsInt( $another_copy_id );
+			$this->assertSame( 'draft', get_post_status( $another_copy_id ) );
+			$this->assertSame( 'invalid', get_option( Settings_Repository::OPTION_KEY )[ Booking_Custom_Fields::SETTINGS_KEY ] );
+		} finally {
+			if ( false === $original ) {
+				delete_option( Settings_Repository::OPTION_KEY );
+			} else {
+				update_option( Settings_Repository::OPTION_KEY, $original );
+			}
+		}
+	}
 	/**
 	 * 両投稿タイプの本文・メタ・分類を下書きへ複製することを確認する。
 	 *

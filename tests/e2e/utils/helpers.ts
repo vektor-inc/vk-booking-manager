@@ -858,3 +858,13 @@ export const extractElementTextById = ( html: string, id: string ): string => {
 
 	return html.slice( startIndex, endIndex ).trim();
 };
+
+/**
+ * ブロックエディタの上部に出る「警告」の通知（core/notices の warning）を指すセレクタ。
+ *
+ * WordPress 7.2 で通知の部品が変わり、通知の要素のクラスが `.components-notice` から
+ * `.notices-inline-notices__notice` になった。どちらの版にもある通知の一覧（`.editor-notices__dismissible`）と、
+ * どちらの版でも通知の要素に付く種類のクラス（`.is-warning`）で指す。
+ */
+export const EDITOR_WARNING_NOTICE_SELECTOR =
+	'.editor-notices__dismissible .is-warning';

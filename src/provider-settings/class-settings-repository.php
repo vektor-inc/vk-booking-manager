@@ -157,6 +157,7 @@ class Settings_Repository {
 			// メニューの呼び方（単数・複数形）。空文字の場合は「メニュー」へフォールバックする。
 			'menu_label'                                 => '',
 			'menu_label_plural'                          => '',
+			'menu_loop_ended_label'                      => '',
 			'provider_business_hours'                    => '',
 			'provider_reservation_deadline_hours'        => 3,
 			'provider_max_advance_booking_days'          => self::DEFAULT_MAX_ADVANCE_BOOKING_DAYS,

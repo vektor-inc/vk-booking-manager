@@ -12,6 +12,7 @@ namespace VKBookingManager\Tests\Integrations\SiteGuard;
 use RuntimeException;
 use VKBookingManager\Integrations\SiteGuard\SiteGuard_Login_Captcha;
 use VKBookingManager\Integrations\SiteGuard\SiteGuard_Rest_Api_Check;
+use WP_HTML_Tag_Processor;
 use WP_UnitTestCase;
 
 /**
@@ -320,7 +321,12 @@ class SiteGuard_Login_Captcha_Test extends WP_UnitTestCase {
 				// 照合に使う値（入力欄と、画像の識別子の隠し項目）がそのまま送信される。
 				$this->assertStringContainsString( 'name="siteguard_captcha_prefix"', $html, $case['test_condition_name'] );
 				$this->assertStringContainsString( 'value="123456"', $html, $case['test_condition_name'] );
-				$this->assertStringContainsString( '<img src="http://example.org/wp-content/siteguard/123456.png" alt="CAPTCHA"', $html, $case['test_condition_name'] );
+				// 画像の URL と代替テキストがそのまま残る。属性の並び順は WordPress の版で変わる
+				// （WordPress 7.2 から wp_kses() が属性を名前順に並べ替える）ため、属性ごとに確かめる。
+				$processor = new WP_HTML_Tag_Processor( $html );
+				$this->assertTrue( $processor->next_tag( 'IMG' ), $case['test_condition_name'] . '（画像）' );
+				$this->assertSame( 'http://example.org/wp-content/siteguard/123456.png', $processor->get_attribute( 'src' ), $case['test_condition_name'] . '（画像の URL）' );
+				$this->assertSame( 'CAPTCHA', $processor->get_attribute( 'alt' ), $case['test_condition_name'] . '（画像の代替テキスト）' );
 			} else {
 				$this->assertSame( '', $html, $case['test_condition_name'] );
 			}

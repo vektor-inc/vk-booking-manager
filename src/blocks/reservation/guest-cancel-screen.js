@@ -58,6 +58,14 @@ export const GuestCancelScreen = ( { view } ) => {
 					token={ token }
 					reservationPageUrl={ reservationPageUrl }
 					{ ...getSummaryLabels( settings ) }
+					guestsLabel={
+						view?.booking?.guestsCountLabel ??
+						getSummaryLabels( settings ).guestsLabel
+					}
+					guestsUnitLabel={
+						view?.booking?.guestsUnitLabel ??
+						getSummaryLabels( settings ).guestsUnitLabel
+					}
 					containerRef={ containerRef }
 				/>
 			) }

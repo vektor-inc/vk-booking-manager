@@ -1360,6 +1360,16 @@
 		$( '#vkbm-service-period-mode' ).prop( 'hidden', isNight );
 		$( '#vkbm-service-period-range-help' ).prop( 'hidden', isSingle );
 		$( '.vkbm-service-period-end-group' ).prop( 'hidden', isSingle );
+		const hasEndDate = ( isSingle ? start : end ) !== '';
+		$( '#vkbm-keep-ended-in-list-field' ).prop( 'hidden', ! hasEndDate );
+		// 単日の日付が空なら期間保存が見送られるため、チェック値は送信する。
+		$( '#vkbm-keep-ended-in-list' ).prop(
+			'disabled',
+			! isSingle && ! hasEndDate
+		);
+		const keepEnded = $( '#vkbm-keep-ended-in-list' ).prop( 'checked' );
+		$( '#vkbm-service-period-ended-default' ).prop( 'hidden', keepEnded );
+		$( '#vkbm-service-period-ended-kept' ).prop( 'hidden', ! keepEnded );
 		$(
 			'#vkbm-service-period-single-help, #vkbm-reservation-day-field'
 		).each( function () {
@@ -1410,7 +1420,7 @@
 
 	$( document ).on(
 		'input change',
-		'#vkbm_service_menu_service_period_start, #vkbm_service_menu_service_period_end, input[name="vkbm_service_menu[service_period_mode]"], input[name="vkbm_service_menu[booking_unit]"]',
+		'#vkbm_service_menu_service_period_start, #vkbm_service_menu_service_period_end, #vkbm-keep-ended-in-list, input[name="vkbm_service_menu[service_period_mode]"], input[name="vkbm_service_menu[booking_unit]"]',
 		syncServicePeriod
 	);
 	$( syncServicePeriod );

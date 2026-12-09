@@ -104,6 +104,15 @@ class Menu_Preview_Controller_Hidden_Menus_Test extends WP_UnitTestCase {
 				'expected_status'     => 404,
 			),
 			array(
+				'test_condition_name' => '一覧に残す終了済みもプレビューでは 404',
+				'post_args'           => array(),
+				'meta'                => array(
+					'_vkbm_service_period_end' => $yesterday,
+					'_vkbm_keep_ended_in_list' => '1',
+				),
+				'expected_status'     => 404,
+			),
+			array(
 				'test_condition_name' => '提供期間の終了日が未来（提供中） => 200',
 				'post_args'           => array(),
 				'meta'                => array( '_vkbm_service_period_end' => $tomorrow ),

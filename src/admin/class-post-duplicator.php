@@ -9,6 +9,8 @@ declare( strict_types=1 );
 
 namespace VKBookingManager\Admin;
 
+use VKBookingManager\Common\Booking_Custom_Fields;
+use VKBookingManager\ProviderSettings\Settings_Repository;
 use VKBookingManager\PostTypes\Resource_Post_Type;
 use VKBookingManager\PostTypes\Service_Menu_Post_Type;
 use WP_Error;
@@ -218,6 +220,35 @@ class Post_Duplicator {
 			if ( is_wp_error( $result ) ) {
 				wp_delete_post( $new_id, true );
 				return $result;
+			}
+		}
+		// メニューを複製したら、元を対象にした予約項目も新しいメニューへ引き継ぐ。
+		if ( Service_Menu_Post_Type::POST_TYPE === $post->post_type ) {
+			$stored = get_option( Settings_Repository::OPTION_KEY, array() );
+			if ( ! is_array( $stored ) ) {
+				return $new_id;
+			}
+			$fields = $stored[ Booking_Custom_Fields::SETTINGS_KEY ] ?? array();
+			if ( ! is_array( $fields ) ) {
+				return $new_id;
+			}
+			$changed = false;
+			foreach ( $fields as &$field ) {
+				if ( ! is_array( $field ) || Booking_Custom_Fields::TARGET_SELECTED !== ( $field['target'] ?? '' ) ) {
+					continue;
+				}
+				$menu_ids = array_map( 'absint', (array) ( $field['menu_ids'] ?? array() ) );
+				if ( ! in_array( $post_id, $menu_ids, true ) || in_array( $new_id, $menu_ids, true ) ) {
+					continue;
+				}
+				$field['menu_ids']   = $menu_ids;
+				$field['menu_ids'][] = $new_id;
+				$changed             = true;
+			}
+			unset( $field );
+			if ( $changed ) {
+				$stored[ Booking_Custom_Fields::SETTINGS_KEY ] = $fields;
+				update_option( Settings_Repository::OPTION_KEY, $stored );
 			}
 		}
 		return $new_id;

@@ -88,7 +88,7 @@ test.describe( 'issue #1152: 予約時の入力項目', () => {
 		await expect(
 			age.locator( 'input[name$="[default_value]"]' )
 		).toHaveValue( '0' );
-		// @step 共通の必須設定を先に置き、種類固有の入力を子グループに収める。
+		// @step 共通の必須設定、操作ボタン、種類固有の入力の順に置き、最後を子グループに収める。
 		await expect(
 			age.locator( '.vkbm-booking-custom-field-row__required' )
 		).toBeVisible();
@@ -106,10 +106,14 @@ test.describe( 'issue #1152: 予約時の入力項目', () => {
 		expect(
 			await age
 				.locator( '.vkbm-booking-custom-field-row__required' )
-				.evaluate(
-					( element ) =>
-						element.nextElementSibling?.tagName === 'FIELDSET'
-				)
+				.evaluate( ( element ) => {
+					const actions = element.nextElementSibling;
+					return (
+						actions?.classList.contains(
+							'vkbm-booking-custom-field-row__actions'
+						) && actions.nextElementSibling?.tagName === 'FIELDSET'
+					);
+				} )
 		).toBe( true );
 	} );
 

@@ -20,6 +20,7 @@ import {
 	getCurrentAndNextTokyoMonths,
 	loginAsAdmin,
 	setAdminBlockEditorPreferences,
+	EDITOR_WARNING_NOTICE_SELECTOR,
 } from '../utils/helpers';
 import { configureProviderSettings } from '../utils/setup';
 import { selectAvailableCalendarDay } from '../utils/calendar-helpers';
@@ -337,7 +338,7 @@ test.describe
 
 		// @check 保存後、料金区分を削除したことが画面上部の通知に出る
 		await expect(
-			page.locator( '.components-notice' ).filter( {
+			page.locator( EDITOR_WARNING_NOTICE_SELECTOR ).filter( {
 				hasText: '料金区分を削除しました',
 			} )
 		).toBeVisible( { timeout: 20000 } );

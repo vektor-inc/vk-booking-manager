@@ -324,6 +324,7 @@ class Booking_Notification_Service {
 		}
 
 		// 料金は、泊の予約では確定時に計算するため出さない。料金区分があれば区分の合計、無ければ基本料金×人数。
+		$guests_labels         = Service_Menu_Post_Type::resolve_menu_guests_labels( $menu_id );
 		$price_label           = '';
 		$price_breakdown_lines = array();
 		if ( 0 === $nights && ! $price_hidden ) {
@@ -345,7 +346,7 @@ class Booking_Notification_Service {
 						)
 					)
 				);
-				$price_breakdown_lines = $this->build_extra_guest_breakdown_lines( $base_price, $extra_guest_tiers, $nomination_fee, Service_Menu_Post_Type::get_included_guests( $menu_id ) );
+				$price_breakdown_lines = $this->build_extra_guest_breakdown_lines( $base_price, $extra_guest_tiers, $nomination_fee, Service_Menu_Post_Type::get_included_guests( $menu_id ), $guests_labels['guests_unit_label'] );
 			} elseif ( ! empty( $guest_tiers ) && ! Booking_Price::is_per_booking( $price_unit ) ) {
 				$price_label = $this->format_price_with_tax_label( max( 0, Price_Tiers::total_price( $guest_tiers ) + $nomination_fee ) );
 			} else {
@@ -364,10 +365,11 @@ class Booking_Notification_Service {
 			'attendee_name_label'     => \VKBookingManager\Common\Attendee_Name::get_label( $settings ),
 			'duration_label'          => $duration,
 			'guests'                  => $guests,
+			'guests_labels'           => $guests_labels,
 			// #1126: 複数人予約を受け付けるメニューは、1 名でも人数の行を出す。
 			'multi_guest_enabled'     => $this->is_multi_guest_booking_accepted( $menu_id ),
 			'guest_tiers'             => $price_hidden ? array() : $guest_tiers,
-			'guest_composition'       => ! $price_hidden && Booking_Price::is_per_booking( Service_Menu_Post_Type::get_price_unit( $menu_id ) ) ? Booking_Price_Display::format_guest_composition( $guests, $guest_tiers ) : '',
+			'guest_composition'       => ! $price_hidden && Booking_Price::is_per_booking( Service_Menu_Post_Type::get_price_unit( $menu_id ) ) ? Booking_Price_Display::format_guest_composition( $guests, $guest_tiers, $guests_labels['guests_unit_label'] ) : '',
 			'price_label'             => $price_label,
 			'price_hidden'            => $price_hidden,
 			'price_breakdown_lines'   => $price_breakdown_lines,
@@ -1271,7 +1273,8 @@ class Booking_Notification_Service {
 			: (int) get_post_meta( $menu_id, '_vkbm_base_price', true );
 		$base_price         = max( 0, $base_price );
 		// 予約人数（複数人予約）。未設定の既存予約は1名として扱う。
-		$guests = $this->get_booking_guests( $booking_id );
+		$guests        = $this->get_booking_guests( $booking_id );
+		$guests_labels = Service_Menu_Post_Type::resolve_booking_guests_labels( $booking_id );
 		// 料金区分の人数内訳スナップショット。未設定の既存予約は空配列（従来表示）。
 		$guest_tiers  = Price_Tiers::normalize_guest_tiers( get_post_meta( $booking_id, self::META_GUEST_TIERS, true ) );
 		$price_hidden = Booking_Price::is_booking_price_hidden( $booking_id );
@@ -1318,7 +1321,7 @@ class Booking_Notification_Service {
 		}
 		// 1ツアーあたりで規定人数を超えた分の追加料金がある予約は、ツアー料金と追加料金を分けた内訳も添える（#1003）。
 		$extra_guests          = Booking_Price::normalize_extra_guests( get_post_meta( $booking_id, Booking_Price::META_BOOKING_EXTRA_GUESTS, true ) );
-		$price_breakdown_lines = array() !== $extra_guests ? $this->build_extra_guest_breakdown_lines( $base_price, $extra_guests['tiers'], $nomination_fee, $extra_guests['included_guests'] ) : array();
+		$price_breakdown_lines = array() !== $extra_guests ? $this->build_extra_guest_breakdown_lines( $base_price, $extra_guests['tiers'], $nomination_fee, $extra_guests['included_guests'], $guests_labels['guests_unit_label'] ) : array();
 		// 無料版では保存値ではなく既定値を返す共通関数を通す。
 		$resource_label_singular = $localized ? vkbm_get_resource_label_singular() : vkbm_get_base_resource_label_singular();
 		// Use the shared helper to get the duration label with fallback.
@@ -1365,10 +1368,11 @@ class Booking_Notification_Service {
 			'attendee_name_label'          => \VKBookingManager\Common\Attendee_Name::get_label( $settings ),
 			'duration_label'               => $duration,
 			'guests'                       => $guests,
+			'guests_labels'                => $guests_labels,
 			// #1126: 複数人予約を受け付けるメニューは、1 名でも人数の行を出す。
 			'multi_guest_enabled'          => $this->is_multi_guest_booking_accepted( $menu_id ),
 			'guest_tiers'                  => $price_hidden ? array() : $guest_tiers,
-			'guest_composition'            => ! $price_hidden && Booking_Price::is_per_booking( $price_unit ) ? Booking_Price_Display::format_guest_composition( $guests, $guest_tiers ) : '',
+			'guest_composition'            => ! $price_hidden && Booking_Price::is_per_booking( $price_unit ) ? Booking_Price_Display::format_guest_composition( $guests, $guest_tiers, $guests_labels['guests_unit_label'] ) : '',
 			'price_label'                  => $price_label,
 			'price_hidden'                 => $price_hidden,
 			'price_breakdown_lines'        => $price_breakdown_lines,
@@ -1536,17 +1540,21 @@ class Booking_Notification_Service {
 		}
 		// 人数の行は、2 名以上の予約と、複数人予約を受け付けるメニューの予約（1 名でも）に出力する（#1126）。
 		// 1 人ずつしか予約できないメニューの 1 名の予約には出さない。
-		// 見出し・単位は基本設定でカスタマイズ可能（単位が空なら数値のみ）。
+		// 見出し・単位は予約時の保存値を優先し、保存値がなければ基本設定に従う。
 		// 1ツアーあたりの予約は、人数の行に区分ごとの構成を添え、区分ごとの行は重ねて出さない（#1003）。
 		$guest_composition   = isset( $payload['guest_composition'] ) ? (string) $payload['guest_composition'] : '';
 		$guests_count        = isset( $payload['guests'] ) ? (int) $payload['guests'] : 0;
+		$guests_labels       = $payload['guests_labels'] ?? array(
+			'guests_count_label' => vkbm_get_guests_count_label(),
+			'guests_unit_label'  => vkbm_get_guests_unit_label(),
+		);
 		$multi_guest_enabled = ! empty( $payload['multi_guest_enabled'] );
 		if ( $guests_count > 1 || ( $multi_guest_enabled && 1 === $guests_count ) ) {
 			$lines[] = sprintf(
 				/* translators: 1: Quantity label heading, 2: Quantity value (with unit). */
 				__( '%1$s: %2$s', 'vk-booking-manager' ),
-				vkbm_get_guests_count_label(),
-				'' !== $guest_composition ? $guest_composition : vkbm_format_guests_count( $guests_count )
+				$guests_labels['guests_count_label'],
+				'' !== $guest_composition ? $guest_composition : vkbm_format_guests_count( $guests_count, $guests_labels['guests_unit_label'] )
 			);
 		}
 		// 料金区分が定義されている予約は、区分ごとの人数内訳を出力する（0名の区分は省略する）。
@@ -1563,7 +1571,7 @@ class Booking_Notification_Service {
 					/* translators: 1: Price category label, 2: Quantity value (with unit). */
 					__( '%1$s: %2$s', 'vk-booking-manager' ),
 					(string) ( $tier['label'] ?? '' ),
-					vkbm_format_guests_count( $count )
+					vkbm_format_guests_count( $count, $guests_labels['guests_unit_label'] )
 				);
 			}
 		}
@@ -1980,16 +1988,17 @@ class Booking_Notification_Service {
 	 * @param array<int, array{label: string, price: int, count: int}> $extra_guest_tiers 超過した人がいる区分と超過人数。
 	 * @param int                                                      $nomination_fee    指名料。0 のときは指名料の行を出さない。
 	 * @param int                                                      $included_guests   基本料金に含まれる人数。0 のときは人数を添えない。
+	 * @param string|null                                              $unit              数量の単位。省略時は共通設定。
 	 * @return array<int, string> メールの行。
 	 */
-	private function build_extra_guest_breakdown_lines( int $base_price, array $extra_guest_tiers, int $nomination_fee = 0, int $included_guests = 0 ): array {
+	private function build_extra_guest_breakdown_lines( int $base_price, array $extra_guest_tiers, int $nomination_fee = 0, int $included_guests = 0, ?string $unit = null ): array {
 		if ( array() === $extra_guest_tiers ) {
 			return array();
 		}
 
 		$details = array();
 		foreach ( $extra_guest_tiers as $tier ) {
-			$details[] = Booking_Price_Display::format_extra_guest_tier_text( $tier );
+			$details[] = Booking_Price_Display::format_extra_guest_tier_text( $tier, $unit );
 		}
 
 		// ツアー料金の行。基本料金に含まれる人数が分かるときは見出しに添える。
@@ -1998,7 +2007,7 @@ class Booking_Notification_Service {
 			$tour_fee_line = sprintf(
 				/* translators: 1: number of guests included in the tour fee with unit (e.g. 3 guests), 2: tour fee (the basic price of one tour). */
 				__( 'Tour fee (up to %1$s): %2$s', 'vk-booking-manager' ),
-				vkbm_format_guests_count( $included_guests ),
+				vkbm_format_guests_count( $included_guests, $unit ),
 				$tour_fee
 			);
 		} else {

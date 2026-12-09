@@ -41,7 +41,7 @@ class Shift_Editor_Auto_Register_Test extends WP_UnitTestCase {
 	/**
 	 * 各テスト後に設定オプション・ロック・WP-Cron の予約を掃除し、他のテストへ影響しないようにする。
 	 *
-	 * 'wp_doing_ajax' / 'pre_schedule_event' は、アサーション失敗などでテスト内の
+	 * 'wp_doing_ajax' / 'pre_schedule_event' / 'schedule_event' は、アサーション失敗などでテスト内の
 	 * remove_filter() 呼び出しまで到達しなかった場合に備えた安全策として、無条件に剥がしておく
 	 * （このテストクラス以外でこれらのフックに依存する処理は無い）。
 	 */
@@ -51,6 +51,7 @@ class Shift_Editor_Auto_Register_Test extends WP_UnitTestCase {
 		wp_clear_scheduled_hook( self::CRON_HOOK );
 		remove_filter( 'wp_doing_ajax', '__return_true' );
 		remove_all_filters( 'pre_schedule_event' );
+		remove_all_filters( 'schedule_event' );
 		parent::tearDown();
 	}
 
@@ -334,36 +335,66 @@ class Shift_Editor_Auto_Register_Test extends WP_UnitTestCase {
 
 	/**
 	 * ensure_auto_register_schedule()（プラグイン有効化時・admin_init の自己修復から呼ばれる）が、
-	 * 新規に daily スケジュールを登録した場合は、これまでどおり反映用の単発実行も1件予約すること
-	 * を検証する。管理画面の表示を遅くしないよう、この経路では同期実行しない（司からの指示）。
+	 * 新規 daily の実行時刻が単発予約から10分より離れていれば、反映用の単発実行を予約することと、
+	 * 10分以内なら WordPress の重複抑止で予約されないことを検証する。単発が予約されなくても daily が10分以内に実行されるため反映は遅れず、issue #1073 では製品コードを変更しないと決定した。この経路では同期実行しない。
 	 */
 	public function test_ensure_auto_register_schedule_still_schedules_single_event_for_activation_and_self_heal(): void {
+		$test_cases = array(
+			array(
+				'test_condition_name' => 'daily が現在時刻から十分離れている => 単発実行が1件予約される',
+				'daily_offset'        => 12 * HOUR_IN_SECONDS,
+				'expected_single'     => 1,
+			),
+			// wp-includes/cron.php の wp_schedule_single_event() は、前後10分以内の重複イベントを登録しない。
+			array(
+				'test_condition_name' => 'daily が単発実行の60秒後から10分以内 => WordPress の重複抑止で単発実行は予約されない',
+				'daily_offset'        => 5 * MINUTE_IN_SECONDS,
+				'expected_single'     => 0,
+			),
+		);
+
 		$this->save_auto_register_setting( 1 );
-		wp_clear_scheduled_hook( self::CRON_HOOK );
-		$this->assertFalse( wp_next_scheduled( self::CRON_HOOK ), '前提: 未予約' );
 
-		( new Shift_Editor() )->ensure_auto_register_schedule();
+		foreach ( $test_cases as $case ) {
+			wp_clear_scheduled_hook( self::CRON_HOOK );
+			$this->assertFalse( wp_next_scheduled( self::CRON_HOOK ), '前提: 未予約 / ' . $case['test_condition_name'] );
 
-		$events    = $this->get_cron_events_for_hook();
-		$recurring = array_values(
-			array_filter(
-				$events,
-				static function ( array $event ): bool {
-					return 'daily' === $event['schedule'];
+			// daily の時刻を固定し、実行時刻によらず単発イベントとの重複を再現する。
+			$schedule_event_filter = static function ( $event ) use ( $case ) {
+				if ( self::CRON_HOOK === $event->hook && 'daily' === $event->schedule ) {
+					$event->timestamp = time() + $case['daily_offset'];
 				}
-			)
-		);
-		$single    = array_values(
-			array_filter(
-				$events,
-				static function ( array $event ): bool {
-					return false === $event['schedule'];
-				}
-			)
-		);
+				return $event;
+			};
+			add_filter( 'schedule_event', $schedule_event_filter );
 
-		$this->assertCount( 1, $recurring, '有効化・自己修復では daily スケジュールが登録される' );
-		$this->assertCount( 1, $single, '有効化・自己修復では、その場で実行せず反映用の単発実行を1件予約する' );
+			try {
+				( new Shift_Editor() )->ensure_auto_register_schedule();
+			} finally {
+				remove_filter( 'schedule_event', $schedule_event_filter );
+			}
+
+			$events    = $this->get_cron_events_for_hook();
+			$recurring = array_values(
+				array_filter(
+					$events,
+					static function ( array $event ): bool {
+						return 'daily' === $event['schedule'];
+					}
+				)
+			);
+			$single    = array_values(
+				array_filter(
+					$events,
+					static function ( array $event ): bool {
+						return false === $event['schedule'];
+					}
+				)
+			);
+
+			$this->assertCount( 1, $recurring, $case['test_condition_name'] . ' / daily' );
+			$this->assertCount( $case['expected_single'], $single, $case['test_condition_name'] . ' / single' );
+		}
 	}
 
 	/**

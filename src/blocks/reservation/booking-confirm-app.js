@@ -78,6 +78,7 @@ import { AttendeeSelector } from './components/attendee-selector';
 import { RequiredLabelText } from './components/required-label-text';
 import BookingCustomFields, {
 	buildCustomFieldsPayload,
+	filterCustomFieldDefinitions,
 	normalizeCustomFieldDefinitions,
 	normalizeCustomFieldValues,
 	validateCustomFieldValues,
@@ -87,6 +88,7 @@ import {
 	buildDatetimeReselectUrl,
 	buildReservationStartUrl,
 	clearConfirmFields,
+	filterCommonConfirmFields,
 	loadConfirmFields,
 	saveConfirmFields,
 } from './draft-reselect';
@@ -188,6 +190,7 @@ export const BookingConfirmApp = ( {
 	// 日時を選び直す前に退避した入力値。下書きのメニューと照合してから、最初の取得で1回だけ戻す。
 	const [ savedFields, setSavedFields ] = useState( null );
 	const savedFieldsStateRef = useRef( 'pending' );
+	const menuChangedRestoreRef = useRef( false );
 	const [ draft, setDraft ] = useState( null );
 	const [ menu, setMenu ] = useState( null );
 	// #391: このメニューで指名機能を使うか。サーバ（Booking_Draft_Controller::get_draft）が
@@ -210,8 +213,24 @@ export const BookingConfirmApp = ( {
 	const [ customFieldDefinitions, setCustomFieldDefinitions ] = useState(
 		[]
 	);
+	const applicableCustomFieldDefinitions = filterCustomFieldDefinitions(
+		customFieldDefinitions,
+		draft?.menu_id
+	);
 	const [ customFieldValues, setCustomFieldValues ] = useState( {} );
 	const [ customFieldErrors, setCustomFieldErrors ] = useState( {} );
+	useEffect( () => {
+		if (
+			! menuChangedRestoreRef.current ||
+			! customFieldDefinitions.length
+		) {
+			return;
+		}
+		menuChangedRestoreRef.current = false;
+		setCustomFieldValues( ( values ) =>
+			filterCommonConfirmFields( values, customFieldDefinitions )
+		);
+	}, [ customFieldDefinitions, savedFields ] );
 	// フォーカスを移す入力項目の ID。描画が終わってから移す（定義を取り直した直後は、まだ欄が無いため）。
 	const [ customFieldFocusRequest, setCustomFieldFocusRequest ] =
 		useState( null );
@@ -315,6 +334,11 @@ export const BookingConfirmApp = ( {
 	);
 	// 数量の単位。REST が実効値（null はロケール既定に解決済み）を返す。空文字は単位なし。
 	const [ guestsUnitLabel, setGuestsUnitLabel ] = useState( '' );
+	// 確認画面は下書き REST が解決したメニューの表記を使う。
+	const menuGuestsCountLabel =
+		draft?.menu_guests_count_label ?? guestsCountLabel;
+	const menuGuestsUnitLabel =
+		draft?.menu_guests_unit_label ?? guestsUnitLabel;
 	// メニューの呼び方（既定のままなら空文字）。REST を待たずに最初の描画から出すため、ページに埋め込まれた値を初期値にする。
 	const [ menuLabel, setMenuLabel ] = useState(
 		() => readMenuLabelsFromConfig().menuLabel
@@ -444,7 +468,7 @@ export const BookingConfirmApp = ( {
 				? Number( draft?.extra_guest?.included_guests ) || 0
 				: 0,
 			currencySymbol: currencySymbolValue,
-			guestsUnitLabel,
+			guestsUnitLabel: menuGuestsUnitLabel,
 		} );
 
 		let formattedBase = '';
@@ -524,7 +548,7 @@ export const BookingConfirmApp = ( {
 		const tierRows = buildPriceTierRows( {
 			tiers: tiersWithGuests,
 			currencySymbol: currencySymbolValue,
-			guestsUnitLabel,
+			guestsUnitLabel: menuGuestsUnitLabel,
 		} ).map( ( tierRow, index ) => {
 			const subtotalFormatted =
 				tiersWithGuests[ index ]?.subtotal_formatted;
@@ -548,7 +572,7 @@ export const BookingConfirmApp = ( {
 		const extraGuestRows = buildExtraGuestFeeRows( {
 			extraTiers: extraGuestTiers,
 			currencySymbol: currencySymbolValue,
-			guestsUnitLabel,
+			guestsUnitLabel: menuGuestsUnitLabel,
 		} ).map( ( extraRow, index ) => {
 			const subtotalFormatted =
 				extraGuestTiers[ index ]?.subtotal_formatted;
@@ -583,7 +607,7 @@ export const BookingConfirmApp = ( {
 		nominationEnabledForMenu,
 		taxLabelText,
 		currencySymbol,
-		guestsUnitLabel,
+		menuGuestsUnitLabel,
 	] );
 
 	useEffect( () => {
@@ -611,7 +635,9 @@ export const BookingConfirmApp = ( {
 						saved = loadConfirmFields(
 							window.sessionStorage,
 							draftToken,
-							data?.menu_id
+							data?.menu_id,
+							Date.now(),
+							true
 						);
 					} catch ( error ) {
 						saved = null;
@@ -619,6 +645,9 @@ export const BookingConfirmApp = ( {
 					savedFieldsStateRef.current = saved ? 'restored' : 'none';
 				}
 				if ( saved ) {
+					menuChangedRestoreRef.current = Boolean(
+						saved.previousMenuId
+					);
 					setMemo( saved.memo );
 					setAttendeeName( saved.attendeeName );
 					setCustomFieldValues( saved.customFields );
@@ -1460,7 +1489,9 @@ export const BookingConfirmApp = ( {
 			return false;
 		}
 		const hasField = ( definitions, id ) =>
-			definitions.some( ( definition ) => definition.id === id );
+			filterCustomFieldDefinitions( definitions, draft?.menu_id ).some(
+				( definition ) => definition.id === id
+			);
 
 		// 項目の追加だけでなく選択肢の変更も反映するため、今の設定を取り直す。
 		let definitions = customFieldDefinitions;
@@ -1519,7 +1550,7 @@ export const BookingConfirmApp = ( {
 					memo,
 					attendeeName,
 					customFields: buildCustomFieldsPayload(
-						customFieldDefinitions,
+						applicableCustomFieldDefinitions,
 						customFieldValues
 					),
 					...agreement,
@@ -1656,12 +1687,12 @@ export const BookingConfirmApp = ( {
 
 		// 予約時の入力項目。代理予約では必須を強制しない。エラーは全項目に出し、最初の欄へフォーカスを移す。
 		const nextCustomFieldErrors = validateCustomFieldValues(
-			customFieldDefinitions,
+			applicableCustomFieldDefinitions,
 			customFieldValues,
 			! canManageReservations
 		);
 		setCustomFieldErrors( nextCustomFieldErrors );
-		const firstCustomFieldError = customFieldDefinitions.find(
+		const firstCustomFieldError = applicableCustomFieldDefinitions.find(
 			( definition ) => nextCustomFieldErrors[ definition.id ]
 		);
 		if ( firstCustomFieldError ) {
@@ -1718,10 +1749,10 @@ export const BookingConfirmApp = ( {
 			...( attendeeRosterActive
 				? attendee.buildPayload()
 				: { attendee_name: attendeeName } ),
-			...( customFieldDefinitions.length
+			...( applicableCustomFieldDefinitions.length
 				? {
 						custom_fields: buildCustomFieldsPayload(
-							customFieldDefinitions,
+							applicableCustomFieldDefinitions,
 							customFieldValues
 						),
 				  }
@@ -2428,7 +2459,7 @@ export const BookingConfirmApp = ( {
 			{ renderAttendeeStatus() }
 			{ /* 3. 予約時の入力項目 */ }
 			<BookingCustomFields
-				definitions={ customFieldDefinitions }
+				definitions={ applicableCustomFieldDefinitions }
 				values={ customFieldValues }
 				errors={ customFieldErrors }
 				enforceRequired={ ! canManageReservations }
@@ -2983,9 +3014,11 @@ export const BookingConfirmApp = ( {
 												otherConditionsLabel
 											}
 											guestsCountLabel={
-												guestsCountLabel
+												menuGuestsCountLabel
 											}
-											guestsUnitLabel={ guestsUnitLabel }
+											guestsUnitLabel={
+												menuGuestsUnitLabel
+											}
 											emptyValue="—"
 											currencySymbol={
 												currencySymbol.trim() !== ''
@@ -3031,10 +3064,10 @@ export const BookingConfirmApp = ( {
 									nights={
 										Number( draft.lodging.nights ) || 0
 									}
-									guestsLabel={ guestsCountLabel }
+									guestsLabel={ menuGuestsCountLabel }
 									guestsText={ formatGuestsCount(
 										Number( draft.guests ),
-										guestsUnitLabel
+										menuGuestsUnitLabel
 									) }
 									pricePerNightText={
 										draft.lodging.price_per_night ===
@@ -3061,7 +3094,7 @@ export const BookingConfirmApp = ( {
 										draft.lodging.rate_tiers_enabled ===
 										true
 									}
-									guestsUnitLabel={ guestsUnitLabel }
+									guestsUnitLabel={ menuGuestsUnitLabel }
 									locale={ userBootstrap?.locale }
 									currencySymbol={
 										currencySymbol.trim() !== ''
@@ -3130,7 +3163,7 @@ export const BookingConfirmApp = ( {
 												)
 											) }
 										<SummaryRow
-											label={ guestsCountLabel }
+											label={ menuGuestsCountLabel }
 											value={
 												isPerBookingDraft
 													? buildGuestCompositionText(
@@ -3139,14 +3172,15 @@ export const BookingConfirmApp = ( {
 																	draft.guests
 																),
 																tiers: draft.guest_tiers,
-																guestsUnitLabel,
+																guestsUnitLabel:
+																	menuGuestsUnitLabel,
 															}
 													  )
 													: formatGuestsCount(
 															Number(
 																draft.guests
 															),
-															guestsUnitLabel
+															menuGuestsUnitLabel
 													  )
 											}
 										/>
@@ -3154,10 +3188,10 @@ export const BookingConfirmApp = ( {
 								) : (
 									Number( draft?.guests ) > 1 && (
 										<SummaryRow
-											label={ guestsCountLabel }
+											label={ menuGuestsCountLabel }
 											value={ formatGuestsCount(
 												Number( draft.guests ),
-												guestsUnitLabel
+												menuGuestsUnitLabel
 											) }
 										/>
 									)

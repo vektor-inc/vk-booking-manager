@@ -138,6 +138,7 @@ class Provider_Settings_Page_Tab_Form_Fields_Test extends WP_UnitTestCase {
 			'other_conditions_label',
 			'closed_day_label',
 			'menu_loop_reserve_button_label',
+			'menu_loop_ended_label',
 			'menu_loop_detail_button_label',
 			'menu_label',
 			'guests_count_label',

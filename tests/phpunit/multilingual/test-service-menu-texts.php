@@ -524,11 +524,21 @@ class Service_Menu_Texts_Test extends WP_UnitTestCase {
 					),
 				),
 			),
+			// 抜粋は wp_kses_post() で整える。WordPress 7.2 から wp_kses() が script の中身ごと取り除くようになったため、
+			// script の中身の文字列が残るかどうかは WordPress の版で変わる。
 			array(
-				'test_condition_name' => 'HTML を自由に書けない利用者の抜粋 => script を除き、許可されたタグは残す',
+				'test_condition_name' => 'HTML を自由に書けない利用者の抜粋（WordPress 7.2 未満） => script のタグを除き、許可されたタグは残す',
 				'raw'                 => array( 'en_US' => array( 'excerpt' => '<strong>Hi</strong><script>alert(1)</script>' ) ),
 				'allow_unfiltered'    => false,
+				'wp_version_compare'  => array( '<', '7.2' ),
 				'expected'            => array( 'en_US' => array( 'excerpt' => '<strong>Hi</strong>alert(1)' ) ),
+			),
+			array(
+				'test_condition_name' => 'HTML を自由に書けない利用者の抜粋（WordPress 7.2 以上） => script を中身ごと除き、許可されたタグは残す',
+				'raw'                 => array( 'en_US' => array( 'excerpt' => '<strong>Hi</strong><script>alert(1)</script>' ) ),
+				'allow_unfiltered'    => false,
+				'wp_version_compare'  => array( '>=', '7.2' ),
+				'expected'            => array( 'en_US' => array( 'excerpt' => '<strong>Hi</strong>' ) ),
 			),
 			array(
 				'test_condition_name' => 'HTML を自由に書ける利用者の抜粋 => そのまま',
@@ -569,6 +579,11 @@ class Service_Menu_Texts_Test extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
+			// 実行中の WordPress の版に当てはまらないケースは飛ばす。
+			if ( isset( $case['wp_version_compare'] ) && ! version_compare( get_bloginfo( 'version' ), $case['wp_version_compare'][1], $case['wp_version_compare'][0] ) ) {
+				continue;
+			}
+
 			$actual = Service_Menu_Texts::sanitize_input( $case['raw'], array( 'en_US', 'de_DE' ), $case['allow_unfiltered'] );
 
 			$this->assertSame( $case['expected'], $actual, $case['test_condition_name'] );

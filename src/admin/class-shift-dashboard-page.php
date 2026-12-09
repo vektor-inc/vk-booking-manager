@@ -696,14 +696,17 @@ class Shift_Dashboard_Page {
 						</header>
 
 						<div class="vkbm-month-view__content">
-							<div class="vkbm-month-calendar">
+							<div class="vkbm-month-calendar<?php echo Industry_Presets::supports( 'lodging' ) ? ' vkbm-month-calendar--lodging' : ''; ?>">
 								<div class="vkbm-month-calendar__weekdays">
 									<?php foreach ( $month_weekdays as $weekday ) : ?>
 										<span class="vkbm-month-calendar__weekday"><?php echo esc_html( $weekday ); ?></span>
 									<?php endforeach; ?>
 								</div>
 								<div class="vkbm-month-calendar__grid">
-									<?php foreach ( $month_view['weeks'] as $week ) : ?>
+									<?php foreach ( $month_view['weeks'] as $week_index => $week ) : ?>
+										<?php if ( Industry_Presets::supports( 'lodging' ) ) : ?>
+											<div class="vkbm-month-calendar__week" style="--vkbm-lanes: <?php echo esc_attr( (string) ( $month_view['lane_counts'][ $week_index ] ?? 0 ) ); ?>">
+										<?php endif; ?>
 										<?php foreach ( $week as $cell ) : ?>
 											<?php
 											$cell_classes = array( 'vkbm-month-calendar__cell' );
@@ -722,7 +725,16 @@ class Shift_Dashboard_Page {
 														<?php else : ?>
 															<span class="vkbm-month-calendar__day"><?php echo esc_html( (string) $cell['day'] ); ?></span>
 														<?php endif; ?>
+														<?php if ( Industry_Presets::supports( 'lodging' ) ) : ?>
+															<span class="vkbm-month-calendar__availability"><?php echo esc_html( null === ( $cell['available'] ?? null ) ? __( 'Available —', 'vk-booking-manager' ) : sprintf( /* translators: %d: number of available rooms. */ __( 'Available %d', 'vk-booking-manager' ), $cell['available'] ) ); ?></span>
+														<?php endif; ?>
 													</div>
+													<?php if ( Industry_Presets::supports( 'lodging' ) ) : ?>
+														<?php
+														if ( ! empty( $cell['slot_count'] ) ) :
+															?>
+															<a class="vkbm-month-calendar__slot-count" href="<?php echo esc_url( $cell['url'] ); ?>"><?php echo esc_html( sprintf( /* translators: %d: number of time-slot bookings. */ _n( '%d booking', '%d bookings', $cell['slot_count'], 'vk-booking-manager' ), $cell['slot_count'] ) ); ?></a><?php endif; ?>
+													<?php endif; ?>
 
 													<?php if ( ! empty( $cell['entries'] ) ) : ?>
 														<div class="vkbm-month-calendar__bookings">
@@ -753,6 +765,12 @@ class Shift_Dashboard_Page {
 												<div class="<?php echo esc_attr( implode( ' ', $cell_classes ) ); ?>"></div>
 											<?php endif; ?>
 										<?php endforeach; ?>
+											<?php foreach ( $month_view['bars'][ $week_index ] ?? array() as $bar ) : ?>
+												<a class="vkbm-month-calendar__bar vkbm-month-booking--<?php echo esc_attr( $bar['modifier'] ); ?><?php echo $bar['continued_start'] ? ' vkbm-month-calendar__bar--continued-start' : ''; ?><?php echo $bar['continued_end'] ? ' vkbm-month-calendar__bar--continued-end' : ''; ?>" style="--bar-start: <?php echo esc_attr( (string) $bar['start'] ); ?>; --bar-end: <?php echo esc_attr( (string) $bar['end'] ); ?>; --bar-lane: <?php echo esc_attr( (string) $bar['lane'] ); ?>" href="<?php echo esc_url( $bar['url'] ); ?>" title="<?php echo esc_attr( $bar['title'] ); ?>" aria-label="<?php echo esc_attr( $bar['title'] ); ?>"><?php echo $bar['continued_start'] ? '◀ ' : ''; ?><?php echo esc_html( $bar['label'] ); ?></a>
+											<?php endforeach; ?>
+										<?php if ( Industry_Presets::supports( 'lodging' ) ) : ?>
+											</div>
+										<?php endif; ?>
 									<?php endforeach; ?>
 								</div>
 							</div>
@@ -1468,6 +1486,9 @@ class Shift_Dashboard_Page {
 					'start_label'      => $start->format( 'H:i' ),
 					'end_label'        => $label_end->format( 'H:i' ),
 					'start_date'       => $start->format( 'm/d' ),
+					'start_full_date'  => $start->format( 'Y-m-d H:i' ),
+					'end_full_date'    => $label_end->format( 'Y-m-d H:i' ),
+					'stay_end_date'    => $block_end->format( 'Y-m-d' ),
 					'end_date'         => $label_end->format( 'm/d' ),
 					'time_range'       => $is_stay
 						? sprintf(
@@ -1761,22 +1782,38 @@ class Shift_Dashboard_Page {
 			if ( $is_lodging ) {
 				$occupied_bookings = array_filter(
 					$day_bookings,
-					static fn( array $booking ): bool => 'out' !== ( $booking['stay_type'] ?? '' ) && ! in_array( (string) ( $booking['status'] ?? '' ), array( 'cancelled', 'no_show' ), true )
+					static fn( array $booking ): bool => '' !== ( $booking['stay_type'] ?? '' ) && 'out' !== ( $booking['stay_type'] ?? '' ) && ! in_array( (string) ( $booking['status'] ?? '' ), array( 'cancelled', 'no_show' ), true )
 				);
 				$booking_count     = count( array_unique( array_column( $occupied_bookings, 'resource_id' ) ) );
 			} else {
 				$booking_count = count( $day_bookings );
 			}
-			$cell_type = $this->resolve_month_cell_type( $working_count, $closed_count, $resource_count, $booking_count );
-			$entries   = $this->format_month_cell_bookings( $monthly_bookings[ $day ] ?? array(), $resource_names );
+			$cell_type  = $this->resolve_month_cell_type( $working_count, $closed_count, $resource_count, $booking_count );
+			$entries    = $is_lodging ? array() : $this->format_month_cell_bookings( $monthly_bookings[ $day ] ?? array(), $resource_names );
+			$slot_count = count( array_filter( $day_bookings, static fn( array $booking ): bool => '' === ( $booking['stay_type'] ?? '' ) && ! in_array( (string) ( $booking['status'] ?? '' ), array( 'cancelled', 'no_show' ), true ) ) );
+			$sale_count = 0;
+			$available  = 0;
+			if ( $is_lodging ) {
+				$occupied_stay_resources = array_column( $occupied_bookings, 'resource_id' );
+				foreach ( $shift_map as $resource_id => $data ) {
+					if ( Shift_Sale_Days::is_sale_entry( $data['days'][ $day ] ?? null ) ) {
+						++$sale_count;
+						if ( ! in_array( (int) $resource_id, $occupied_stay_resources, true ) ) {
+							++$available;
+						}
+					}
+				}
+			}
 
 			$cell_date = sprintf( '%04d-%02d-%02d', $year, $month, $day );
 
 			$week[] = array(
-				'day'     => $day,
-				'type'    => $cell_type,
-				'entries' => $entries,
-				'url'     => $this->get_dashboard_url(
+				'day'        => $day,
+				'type'       => $cell_type,
+				'entries'    => $entries,
+				'available'  => $sale_count ? $available : null,
+				'slot_count' => $slot_count,
+				'url'        => $this->get_dashboard_url(
 					array(
 						'vkbm_date' => $cell_date,
 						'vkbm_view' => 'day',
@@ -1804,9 +1841,113 @@ class Shift_Dashboard_Page {
 			$weeks[] = $week;
 		}
 
+		$bars        = $is_lodging ? self::build_lodging_week_bars( $monthly_bookings, $year, $month ) : array();
+		$lane_counts = array();
+		foreach ( $bars as $week_index => &$week_bars ) {
+			foreach ( $week_bars as &$bar ) {
+				$status                     = (string) $bar['status'];
+				$room                       = $resource_names[ (int) $bar['resource_id'] ] ?? __( 'Person in charge not set', 'vk-booking-manager' );
+				$customer                   = trim( (string) $bar['customer'] );
+				$customer                   = '' !== $customer ? $customer : $this->get_empty_customer_label( (int) $bar['post_id'], __( 'Name not entered', 'vk-booking-manager' ) );
+				$bar['modifier']            = $this->booking_status_to_month_modifier( $status );
+				$bar['label']               = trim( $this->get_booking_status_short_label( $status ) . ' ' . $room . ' ' . $customer . ' ' . Lodging_Booking::format_nights_label( (int) $bar['nights'] ) );
+				$bar['title']               = implode( ' / ', array( $room, $customer, $bar['start_full_date'] . ' ～ ' . $bar['end_full_date'], Lodging_Booking::format_nights_label( (int) $bar['nights'] ), $this->get_booking_status_labels()[ $status ] ?? $status ) );
+				$bar['url']                 = $bar['edit_url'];
+				$lane_counts[ $week_index ] = max( $lane_counts[ $week_index ] ?? 0, $bar['lane'] + 1 );
+			}
+			unset( $bar );
+		}
+		unset( $week_bars );
 		return array(
-			'weeks' => $weeks,
+			'weeks'       => $weeks,
+			'bars'        => $bars,
+			'lane_counts' => $lane_counts,
 		);
+	}
+
+	/**
+	 * 月内の泊予約を週単位の帯に分割し、重ならない段へ配置する。
+	 *
+	 * @param array<int, array<int, array<string, mixed>>> $monthly_bookings 日別の予約。
+	 * @param int                                          $year 表示年。
+	 * @param int                                          $month 表示月。
+	 * @return array<int, array<int, array<string, mixed>>> 週別の帯。
+	 */
+	private static function build_lodging_week_bars( array $monthly_bookings, int $year, int $month ): array {
+		$first    = new DateTimeImmutable( sprintf( '%04d-%02d-01', $year, $month ) );
+		$offset   = (int) $first->format( 'N' ) - 1;
+		$last_day = (int) $first->format( 't' );
+		$stays    = array();
+		// 日別の行を予約 ID ごとにまとめる。
+		foreach ( $monthly_bookings as $rows ) {
+			foreach ( $rows as $row ) {
+				if ( '' !== ( $row['stay_type'] ?? '' ) ) {
+					$stays[ (int) $row['post_id'] ] = $row;
+				}
+			}
+		}
+		$weeks = array();
+		// 表示月の範囲で切り、週の終わりごとに帯を分ける。
+		foreach ( $stays as $stay ) {
+			$start          = new DateTimeImmutable( substr( (string) $stay['start_full_date'], 0, 10 ) );
+			$end            = new DateTimeImmutable( (string) ( $stay['stay_end_date'] ?? substr( (string) $stay['end_full_date'], 0, 10 ) ) );
+			$first_position = max( $offset, $offset + (int) $first->diff( $start )->format( '%r%a' ) );
+			$last_position  = min( $offset + $last_day - 1, $offset + (int) $first->diff( $end )->format( '%r%a' ) );
+			if ( $last_position < $first_position ) {
+				continue;
+			}
+			for ( $position = $first_position; $position <= $last_position; ) {
+				$week             = intdiv( $position, 7 );
+				$week_end         = min( $last_position, $week * 7 + 6 );
+				$continued_start  = $position > $offset + (int) $first->diff( $start )->format( '%r%a' );
+				$continued_end    = $week_end < $offset + (int) $first->diff( $end )->format( '%r%a' );
+				$weeks[ $week ][] = array_merge(
+					$stay,
+					array(
+						'start'           => $position % 7 + ( $continued_start ? 0.0 : 0.5 ),
+						'end'             => $week_end % 7 + ( $continued_end ? 1.0 : 0.5 ),
+						'continued_start' => $continued_start,
+						'continued_end'   => $continued_end,
+					)
+				);
+				$position         = $week_end + 1;
+			}
+		}
+		// 有効な予約を先に置き、各週で空いている段を割り当てる。
+		foreach ( $weeks as &$bars ) {
+			usort(
+				$bars,
+				static function ( array $a, array $b ): int {
+					$a_inactive = in_array( $a['status'], array( 'cancelled', 'no_show' ), true );
+					$b_inactive = in_array( $b['status'], array( 'cancelled', 'no_show' ), true );
+					return ( $a_inactive <=> $b_inactive ) ? ( $a_inactive <=> $b_inactive ) : ( ( $a['start'] <=> $b['start'] ) ? ( $a['start'] <=> $b['start'] ) : ( $a['post_id'] <=> $b['post_id'] ) );
+				}
+			);
+			$lane_ends    = array();
+			$active_lanes = 0;
+			foreach ( $bars as &$bar ) {
+				$inactive = in_array( $bar['status'], array( 'cancelled', 'no_show' ), true );
+				$lane     = $inactive ? $active_lanes : 0;
+				while ( isset( $lane_ends[ $lane ] ) && $lane_ends[ $lane ] > $bar['start'] ) {
+					++$lane;
+				}
+				$bar['lane']        = $lane;
+				$lane_ends[ $lane ] = $bar['end'];
+				if ( ! $inactive ) {
+					$active_lanes = max( $active_lanes, $lane + 1 );
+				}
+			}
+			unset( $bar );
+			// 無効な帯は、有効な帯より下へ詰め直す。
+			foreach ( $bars as &$bar ) {
+				if ( in_array( $bar['status'], array( 'cancelled', 'no_show' ), true ) ) {
+					$bar['lane'] = max( $active_lanes, $bar['lane'] );
+				}
+			}
+			unset( $bar );
+		}
+		unset( $bars );
+		return $weeks;
 	}
 
 	/**

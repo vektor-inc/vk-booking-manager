@@ -21,6 +21,14 @@ use WP_UnitTestCase;
  * @group provider-settings
  */
 class Settings_Sanitizer_Test extends WP_UnitTestCase {
+	/** 表記設定はサニタイズし、他タブの送信では保存済み値を保つ。 */
+	public function test_menu_loop_ended_label(): void {
+		$sanitizer = new Settings_Sanitizer();
+		$defaults  = ( new Settings_Repository() )->get_default_settings();
+		$result    = $sanitizer->sanitize( array( 'menu_loop_ended_label' => '<b>受付終了</b>' ), $defaults );
+		$this->assertSame( '受付終了', $result['menu_loop_ended_label'] );
+		$this->assertSame( '受付終了', $sanitizer->sanitize( array(), $result )['menu_loop_ended_label'] );
+	}
 	/** 予約一覧の画像比率は許可した5値だけを保存する。 */
 	public function test_reservation_menu_list_image_aspect_ratio(): void {
 		$defaults = ( new Settings_Repository() )->get_default_settings();

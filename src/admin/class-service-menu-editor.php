@@ -18,6 +18,7 @@ use VKBookingManager\Availability\Availability_Service;
 use VKBookingManager\Capabilities\Capabilities;
 use VKBookingManager\Common\Nomination_Min_Guests_Message;
 use VKBookingManager\Common\Booking_Price;
+use VKBookingManager\Common\Booking_Custom_Fields;
 use VKBookingManager\Common\Price_Tiers;
 use VKBookingManager\Common\Reservation_Day;
 use VKBookingManager\Common\Service_Period;
@@ -537,6 +538,7 @@ class Service_Menu_Editor {
 			<tbody>
 				<?php
 				$this->render_basic_meta_box( $post );
+				$this->render_booking_custom_fields_summary( $post );
 				$this->render_conditions_meta_box( $post );
 				$this->render_booking_window_field( $post );
 				$this->render_internal_memo_field( $post );
@@ -544,6 +546,37 @@ class Service_Menu_Editor {
 				?>
 			</tbody>
 		</table>
+		<?php
+	}
+
+	/**
+	 * このメニューの予約に表示する入力項目を読み取り専用で示す。
+	 *
+	 * @param WP_Post $post サービスメニュー。
+	 * @return void
+	 */
+	private function render_booking_custom_fields_summary( WP_Post $post ): void {
+		$fields = Booking_Custom_Fields::get_definitions_for_menu( $post->ID );
+		$url    = admin_url( 'admin.php?page=vkbm-provider-settings&tab=booking-fields' );
+		?>
+		<tr>
+			<th scope="row"><?php esc_html_e( 'Booking input items', 'vk-booking-manager' ); ?></th>
+			<td>
+				<p class="description"><?php esc_html_e( 'These are the items customers fill in when booking this service menu.', 'vk-booking-manager' ); ?></p>
+				<?php if ( $fields ) : ?>
+					<ul>
+						<?php foreach ( $fields as $field ) : ?>
+							<li><?php echo esc_html( $field['label'] . ( $field['required'] ? __( ' (required)', 'vk-booking-manager' ) : '' ) ); ?></li>
+						<?php endforeach; ?>
+						</ul>
+				<?php else : ?>
+					<p><?php esc_html_e( 'No items are displayed when booking this service menu.', 'vk-booking-manager' ); ?></p>
+				<?php endif; ?>
+				<?php if ( current_user_can( Capabilities::MANAGE_PROVIDER_SETTINGS ) ) : ?>
+					<p><a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer"><?php $fields ? esc_html_e( 'Edit booking input items', 'vk-booking-manager' ) : esc_html_e( 'Add booking input items', 'vk-booking-manager' ); ?></a></p>
+				<?php endif; ?>
+			</td>
+		</tr>
 		<?php
 	}
 
@@ -1048,6 +1081,32 @@ class Service_Menu_Editor {
 				// 1室1泊あたりのプランは、追加料金を使うときだけ料金区分の行を出す（#572、#934）。
 				// 1ツアーあたりも、規定人数を超えた分の追加料金を使うときだけ出す（#1002、#1003）。
 				$show_price_tiers = $show_multi_guest_dependent_fields && ( ! $is_per_room_night || $is_extra_guest_fee ) && ( ! $is_per_booking || $is_per_booking_extra_guest_fee );
+				?>
+				<tr id="vkbm-guests-labels-field" class="vkbm-booking-unit-slot-only" <?php echo esc_attr( $slot_only_hidden ); ?>>
+					<th scope="row"><?php esc_html_e( 'Quantity labels', 'vk-booking-manager' ); ?></th>
+					<td>
+						<fieldset>
+							<legend class="screen-reader-text"><?php esc_html_e( 'Quantity labels', 'vk-booking-manager' ); ?></legend>
+							<p class="vkbm-guests-labels__field"><label for="vkbm-guests-count-label"><?php esc_html_e( 'Heading', 'vk-booking-manager' ); ?></label>
+							<input type="text" id="vkbm-guests-count-label" name="vkbm_service_menu[guests_count_label]" maxlength="20" aria-describedby="vkbm-guests-labels-description" value="<?php echo esc_attr( get_post_meta( $post->ID, Service_Menu_Post_Type::META_GUESTS_COUNT_LABEL, true ) ); ?>" /></p>
+							<p class="vkbm-guests-labels__field"><label for="vkbm-guests-unit-label"><?php esc_html_e( 'Unit', 'vk-booking-manager' ); ?></label>
+							<input type="text" id="vkbm-guests-unit-label" name="vkbm_service_menu[guests_unit_label]" maxlength="20" aria-describedby="vkbm-guests-labels-description" value="<?php echo esc_attr( get_post_meta( $post->ID, Service_Menu_Post_Type::META_GUESTS_UNIT_LABEL, true ) ); ?>" /></p>
+							<p class="description" id="vkbm-guests-labels-description">
+							<?php
+							/* translators: %1$s: shared quantity heading, %2$s: shared quantity unit. */
+							printf( esc_html__( 'Blank fields use the shared settings (currently heading: %1$s / unit: %2$s).', 'vk-booking-manager' ), esc_html( vkbm_get_guests_count_label() ), esc_html( '' !== vkbm_get_guests_unit_label() ? vkbm_get_guests_unit_label() : __( 'Do not display', 'vk-booking-manager' ) ) );
+							?>
+							<br>
+							<?php esc_html_e( 'A blank shared quantity unit hides the unit, but a blank field here follows the shared setting.', 'vk-booking-manager' ); ?><br>
+							<?php esc_html_e( 'Entered labels take priority for this menu only.', 'vk-booking-manager' ); ?><br>
+							<?php esc_html_e( 'Entering a unit here displays it for this menu even when the shared unit is hidden.', 'vk-booking-manager' ); ?><br>
+							<?php esc_html_e( 'Only the wording changes; capacity, prices and availability are counted the same way.', 'vk-booking-manager' ); ?><br>
+							<?php esc_html_e( 'Entering or changing these fields does not change the labels of previously accepted bookings.', 'vk-booking-manager' ); ?>
+							</p>
+						</fieldset>
+					</td>
+				</tr>
+				<?php
 				// アクティビティのサイトでは、基本料金の直前に「料金の単位」の行を出す（#1002）。
 				$this->render_price_unit_field( $post );
 				// #514: 基本料金の行を料金区分の行の直前に配置する。
@@ -1097,6 +1156,7 @@ class Service_Menu_Editor {
 		$period      = Service_Period::get_period( $post->ID );
 		$mode        = $is_night_unit ? 'range' : Service_Period::get_mode( $post->ID );
 		$is_ended    = Service_Period::is_ended( $period['end'], Service_Period::get_today() );
+		$keep_ended  = '1' === (string) get_post_meta( $post->ID, '_vkbm_keep_ended_in_list', true );
 		$label_id    = 'vkbm-service-period-label';
 		$error_id    = 'vkbm-service-period-error';
 		$end_id      = 'vkbm-service-period-ended';
@@ -1124,11 +1184,19 @@ class Service_Menu_Editor {
 						</span>
 					</div>
 				</div>
+				<div id="vkbm-keep-ended-in-list-field" class="vkbm-keep-ended-in-list-field" <?php echo '' !== $period['end'] ? '' : 'hidden'; ?>>
+					<label><input type="checkbox" id="vkbm-keep-ended-in-list" name="vkbm_service_menu[keep_ended_in_list]" value="1" <?php checked( $keep_ended ); ?> <?php disabled( '' === $period['end'] ); ?> /> <?php esc_html_e( 'Keep showing this menu in the menu list after its service period ends', 'vk-booking-manager' ); ?></label>
+					<p class="description">
+						<?php esc_html_e( 'The reservation button will instead say “Reservations have ended”. Reservations will not be accepted. The order follows the manual order or other sorting settings.', 'vk-booking-manager' ); ?>
+						<a href="<?php echo esc_url( admin_url( 'admin.php?page=vkbm-provider-settings&tab=notation#vkbm-menu-loop-ended-label' ) ); ?>"><?php esc_html_e( 'Display text settings', 'vk-booking-manager' ); ?></a>
+					</p>
+				</div>
 				<p id="<?php echo esc_attr( $error_id ); ?>" class="vkbm-service-period-error" role="alert" hidden><?php esc_html_e( 'Choose an end date that is the same as or later than the start date.', 'vk-booking-manager' ); ?></p>
 				<p id="<?php echo esc_attr( $end_id ); ?>" class="description vkbm-service-period-ended" data-range-text="<?php echo esc_attr( __( 'This period has ended.', 'vk-booking-manager' ) ); ?>" data-single-text="<?php echo esc_attr( __( 'This event date has ended.', 'vk-booking-manager' ) ); ?>" <?php echo $is_ended ? '' : 'hidden'; ?>>
 					<?php
 					echo '<span id="vkbm-service-period-ended-label">' . esc_html( $ended_label ) . '</span>' . ( preg_match( '/[\x00-\x7F]$/', $ended_label ) ? ' ' : '' );
-					echo esc_html__( 'The menu is not shown in the menu list on the reservation page.', 'vk-booking-manager' );
+					echo '<span id="vkbm-service-period-ended-default"' . ( $keep_ended ? ' hidden' : '' ) . '>' . esc_html__( 'The menu is not shown in the menu list on the reservation page.', 'vk-booking-manager' ) . '</span>';
+					echo '<span id="vkbm-service-period-ended-kept"' . ( $keep_ended ? '' : ' hidden' ) . '>' . esc_html__( 'The menu is not shown in the reservation page menu selection, but remains in the menu list as “Reservations have ended”.', 'vk-booking-manager' ) . '</span>';
 					?>
 				</p>
 				<p id="vkbm-service-period-range-help" class="description" <?php echo 'single' === $mode ? 'hidden' : ''; ?>>
@@ -2795,6 +2863,7 @@ class Service_Menu_Editor {
 		}
 		$online_unavailable     = isset( $data['online_unavailable'] ) ? '1' : '';
 		$archive                = isset( $data['is_archived'] ) ? '1' : '';
+		$keep_ended             = isset( $data['keep_ended_in_list'] ) ? '1' : '';
 		$use_detail_page        = isset( $data['use_detail_page'] ) ? '1' : '';
 		$disable_nomination_fee = isset( $data['disable_nomination_fee'] ) ? '1' : '';
 		$max_capacity           = max( 1, $this->sanitize_integer_value( $data, 'max_capacity' ) );
@@ -2847,6 +2916,7 @@ class Service_Menu_Editor {
 		$this->update_meta_value( $post_id, '_vkbm_online_unavailable', $online_unavailable );
 		delete_post_meta( $post_id, '_vkbm_online_available' );
 		$this->update_meta_value( $post_id, '_vkbm_is_archived', $archive );
+		$this->update_meta_value( $post_id, '_vkbm_keep_ended_in_list', $keep_ended );
 		$this->update_meta_value( $post_id, self::META_USE_DETAIL_PAGE, $use_detail_page );
 		// 宿泊のサイトではこの欄を出さず送信されないため、保存済みの値を空で上書きしない（プリセットを戻したときに元へ戻すため）。
 		if ( ! Industry_Presets::supports( 'lodging' ) ) {
@@ -2871,6 +2941,24 @@ class Service_Menu_Editor {
 			}
 		}
 
+		// 欄が送信されない条件では既存値を保持する。
+		if ( $is_pro_edition && Staff_Editor::is_slot_capacity_enabled() && ! $is_night_unit ) {
+			foreach ( array(
+				'guests_count_label' => Service_Menu_Post_Type::META_GUESTS_COUNT_LABEL,
+				'guests_unit_label'  => Service_Menu_Post_Type::META_GUESTS_UNIT_LABEL,
+			) as $field => $meta_key ) {
+				if ( ! array_key_exists( $field, $data ) ) {
+					continue;
+				}
+				$value = is_scalar( $data[ $field ] ) ? trim( sanitize_text_field( (string) $data[ $field ] ) ) : '';
+				$value = trim( mb_substr( $value, 0, 20 ) );
+				if ( '' === $value ) {
+					delete_post_meta( $post_id, $meta_key );
+				} else {
+					update_post_meta( $post_id, $meta_key, $value );
+				}
+			}
+		}
 		$this->save_booking_unit_meta( $post_id, $data );
 		$this->save_price_unit_meta( $post_id, $data );
 

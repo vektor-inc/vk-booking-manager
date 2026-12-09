@@ -4,7 +4,7 @@ Tags: booking, reservations, appointment, salon, beauty
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.22.0
+Stable tag: 3.23.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,15 @@ Do not add `wp/v2` to the exclusion list: it also opens the list of user names t
 5. Provider settings - Configure business hours, notifications, and policies
 
 == Changelog ==
+
+= 3.23.0 =
+* [ 機能追加 ][ サービスメニュー ] 提供期間が終了したメニューを一覧に残し、予約終了を案内できる設定を追加
+* [ 機能追加 ][ 予約時の入力項目 ] 項目ごとに表示対象のサービスメニューを選べるようにし、登録上限を30件に拡張
+* [ 機能追加 ][ サービスメニュー ] メニュー編集画面に数量の見出し・単位を個別に設定できる項目を追加
+* [ 機能追加 ][ 予約画面 ] メニューごとの数量の見出し・単位を予約画面・確認画面・予約管理画面・マイ予約・通知メールなどに表示
+* [ 仕様変更 ][ シフト・予約表 ] 宿泊の月表示で泊予約を週ごとの帯にまとめ、空室数を表示
+* [ 不具合修正 ] 更新確認時のライセンスキーの送信方法を HTTP ヘッダーに変更
+* [ その他 ][ 予約ブロック・メニューループブロック ] 指名を使うサイトで、メニュー一覧の表示時にメニュー1件ごとにデータベースへ問い合わせていたのを、まとめて読み込むように改善
 
 = 3.22.0 =
 * [ 機能追加 ][ 会員登録 ] SiteGuard WP Plugin の「新規ユーザー登録」の画像認証がオンのとき、予約ブロックと `[vkbm_register_form]` の会員登録フォームに画像認証の欄を表示

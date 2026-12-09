@@ -623,7 +623,7 @@ class Booking_Draft_Controller {
 		}
 
 		$attendee_name_mode       = Attendee_Name::get_mode( $this->settings_repository->get_settings() );
-		$custom_field_definitions = Booking_Custom_Fields::get_definitions( $this->settings_repository->get_settings() );
+		$custom_field_definitions = Booking_Custom_Fields::get_definitions_for_menu( $menu_id, $this->settings_repository->get_settings() );
 		$payload                  = array(
 			// 確定 REST はページの言語へ切り替えないため、下書き時の言語を引き継ぐ。
 			'locale'                    => determine_locale(),
@@ -809,9 +809,12 @@ class Booking_Draft_Controller {
 		}
 
 		// メニューIDを先に確定し、以降の判定・料金計算・フロントへの返却値の全てで同じ値を使う。
-		$menu_id_for_price       = (int) ( $payload['menu_id'] ?? 0 );
-		$price_hidden            = Service_Menu_Post_Type::is_price_hidden( $menu_id_for_price );
-		$payload['price_hidden'] = $price_hidden;
+		$menu_id_for_price                  = (int) ( $payload['menu_id'] ?? 0 );
+		$guests_labels                      = Service_Menu_Post_Type::resolve_menu_guests_labels( $menu_id_for_price );
+		$payload['menu_guests_count_label'] = $guests_labels['guests_count_label'];
+		$payload['menu_guests_unit_label']  = $guests_labels['guests_unit_label'];
+		$price_hidden                       = Service_Menu_Post_Type::is_price_hidden( $menu_id_for_price );
+		$payload['price_hidden']            = $price_hidden;
 
 		// このメニューで指名機能が有効か（サイト全体の設定とメニュー単位の設定の両方を反映）。
 		// #391: サイト全体の判定からメニュー単位の判定へ置き換え。既存メニュー（新メタ未設定＝指名を使う）は

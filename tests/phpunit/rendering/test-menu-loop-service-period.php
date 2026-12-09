@@ -206,6 +206,89 @@ class Menu_Loop_Service_Period_Test extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'data-menu-id="' . $ongoing . '"', $html, '期間中は出る' );
 		$this->assertStringNotContainsString( 'data-menu-id="' . $ended . '"', $html, '終了済みは出ない' );
 	}
+
+	/** 既定オフで全件終了すると、表示形式とグループ設定にかかわらず空表示になる。 */
+	public function test_loop_block_default_off_empty_across_display_modes(): void {
+		$ended = $this->create_menu( '終了のみ', $this->date_after( -10 ), $this->date_after( -1 ) );
+		$term  = wp_insert_term( '終了グループ', Service_Menu_Post_Type::TAXONOMY_GROUP );
+		$this->assertIsArray( $term );
+		wp_set_post_terms( $ended, array( (int) $term['term_id'] ), Service_Menu_Post_Type::TAXONOMY_GROUP );
+		foreach ( array( 'card', 'text' ) as $display_mode ) {
+			foreach ( array( true, false ) as $show_group ) {
+				$html = $this->block->render_block(
+					array(
+						'loopId'            => 'ended-empty-test',
+						'displayMode'       => $display_mode,
+						'showGroupHeadings' => $show_group,
+						'emptyMessage'      => '該当メニューなし',
+					)
+				);
+				$this->assertStringContainsString( '該当メニューなし', $html );
+				$this->assertStringNotContainsString( '終了のみ', $html );
+				$this->assertStringNotContainsString( '終了グループ', $html );
+			}
+		}
+	}
+
+	/** 単体カードはメタ無しの終了済みでも従来の予約リンクを維持する。 */
+	public function test_render_menu_card_without_keep_setting_preserves_link(): void {
+		$ended = $this->create_menu( '従来カード', $this->date_after( -10 ), $this->date_after( -1 ) );
+		$html  = $this->block->render_menu_card( $ended, array( 'showReserveButton' => true ) );
+		$this->assertStringContainsString( '<a ', $html );
+		$this->assertStringNotContainsString( 'is-ended', $html );
+		$this->assertStringNotContainsString( 'vkbm-reservation-ended', $html );
+		update_post_meta( $ended, '_vkbm_keep_ended_in_list', '0' );
+		$this->assertSame( $html, $this->block->render_menu_card( $ended, array( 'showReserveButton' => true ) ) );
+	}
+
+	/** 終了前の各期間で、表示継続メタの有無がカードと一覧の HTML を変えない。 */
+	public function test_keep_setting_preserves_active_menu_markup(): void {
+		$test_cases = array(
+			'無期限'         => array( '', '' ),
+			'期間中'         => array( $this->date_after( -1 ), $this->date_after( 1 ) ),
+			'開始前'         => array( $this->date_after( 1 ), $this->date_after( 2 ) ),
+			'終了日が今日'   => array( '', $this->date_after( 0 ) ),
+		);
+		foreach ( $test_cases as $name => $period ) {
+			$menu_id = $this->create_menu( $name . 'の HTML 比較', $period[0], $period[1] );
+			foreach ( array( 'card', 'text' ) as $display_mode ) {
+				$attributes = array(
+					'loopId'            => 'keep-setting-markup-test',
+					'displayMode'       => $display_mode,
+					'showReserveButton' => true,
+				);
+				$card_before = $this->block->render_menu_card( $menu_id, $attributes );
+				$loop_before = $this->block->render_block( $attributes );
+				update_post_meta( $menu_id, '_vkbm_keep_ended_in_list', '1' );
+				$this->assertSame( $card_before, $this->block->render_menu_card( $menu_id, $attributes ), $name . ' の単体表示 (' . $display_mode . ')' );
+				$this->assertSame( $loop_before, $this->block->render_block( $attributes ), $name . ' の一覧表示 (' . $display_mode . ')' );
+				delete_post_meta( $menu_id, '_vkbm_keep_ended_in_list' );
+			}
+		}
+	}
+
+	/** 一覧ブロックだけに終了済みの保存メニューを戻し、予約ページ選択一覧には漏らさない。 */
+	public function test_kept_ended_menu_appears_only_in_public_loop(): void {
+		$ended = $this->create_menu( '残す終了メニュー', $this->date_after( -10 ), $this->date_after( -1 ) );
+		update_post_meta( $ended, '_vkbm_keep_ended_in_list', '1' );
+		foreach ( array( 'card', 'text' ) as $display_mode ) {
+			foreach ( array( true, false ) as $show_group ) {
+				$html = $this->block->render_block(
+					array(
+						'loopId'            => 'kept-ended-test',
+						'displayMode'       => $display_mode,
+						'showMeta'          => true,
+						'showGroupHeadings' => $show_group,
+						'showReserveButton' => true,
+					)
+				);
+				$this->assertStringContainsString( 'data-menu-id="' . $ended . '"', $html );
+				$this->assertStringContainsString( __( 'Reservations have ended', 'vk-booking-manager' ), $html );
+				$this->assertStringNotContainsString( 'href="' . home_url( '/booking/?menu_id=' . $ended ), $html );
+			}
+		}
+		$this->assertNotContains( $ended, $this->block->get_selection_list( 0, array(), '', false )['menu_ids'] );
+	}
 	/** 1日のみは開催日を曜日付きで表示する。 */
 	public function test_render_menu_card_single_day(): void {
 		$menu_id = $this->create_menu( 'セミナー', '2027-12-05', '2027-12-05' );

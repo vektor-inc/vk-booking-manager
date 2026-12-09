@@ -141,6 +141,109 @@ class Shift_Dashboard_Lodging_Stays_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * 週分割、半日端、同日の入れ替えと状態別の段を確かめる。
+	 */
+	public function test_month_bars_split_and_assign_lanes(): void {
+		$this->create_booking( '2026-10-03 15:00:00', '2026-10-06 10:00:00', 3, 20, 'confirmed' );
+		$this->create_booking( '2026-10-06 15:00:00', '2026-10-08 10:00:00', 2, 20, 'pending' );
+		$this->create_booking( '2026-10-04 15:00:00', '2026-10-07 10:00:00', 3, 21, 'cancelled' );
+		$this->create_booking( '2026-10-05 15:00:00', '2026-10-06 10:00:00', 1, 22, 'no_show' );
+		$rows    = $this->get_occurrences( '2026-10-01', '2026-10-31' );
+		$monthly = array();
+		foreach ( $rows as $date => $bookings ) {
+			$monthly[ (int) substr( $date, 8, 2 ) ] = $bookings;
+		}
+		$method = new ReflectionMethod( Shift_Dashboard_Page::class, 'build_lodging_week_bars' );
+		$method->setAccessible( true );
+		$bars = $method->invoke( null, $monthly, 2026, 10 );
+		$this->assertCount( 2, $bars[0] );
+		$this->assertSame( 5.5, $bars[0][0]['start'] );
+		$this->assertSame( 7.0, $bars[0][0]['end'] );
+		$this->assertTrue( $bars[1][0]['continued_start'] );
+		$this->assertSame( $bars[1][0]['end'], $bars[1][1]['start'] );
+		$this->assertGreaterThan( $bars[1][0]['lane'], $bars[1][2]['lane'] );
+		$this->assertGreaterThan( $bars[1][2]['lane'], $bars[1][3]['lane'] );
+	}
+
+	/**
+	 * 空室には販売中でその夜に泊予約がない客室を数え、時間枠は件数へまとめる。
+	 */
+	public function test_month_view_counts_available_rooms_and_slots(): void {
+		$this->create_booking( '2026-10-14 15:00:00', '2026-10-15 10:00:00', 1, 20 );
+		$this->create_booking( '2026-10-14 15:00:00', '2026-10-15 10:00:00', 1, 21 );
+		$this->create_booking( '2026-10-15 15:00:00', '2026-10-16 10:00:00', 1, 21, 'cancelled' );
+		$this->create_booking( '2026-10-15 12:00:00', '2026-10-15 13:00:00', 0, 20 );
+		$this->create_booking( '2026-10-15 13:00:00', '2026-10-15 14:00:00', 0, 20, 'cancelled' );
+		$this->create_booking( '2026-10-15 14:00:00', '2026-10-15 15:00:00', 0, 20, 'no_show' );
+		$rows    = $this->get_occurrences( '2026-10-01', '2026-10-31' );
+		$monthly = array();
+		foreach ( $rows as $date => $bookings ) {
+			$monthly[ (int) substr( $date, 8, 2 ) ] = $bookings;
+		}
+		$shift_map = array(
+			20 => array( 'days' => array( 14 => array( 'slots' => array( array( 'start' => '15:00', 'end' => '16:00' ) ) ), 15 => array( 'slots' => array( array( 'start' => '12:00', 'end' => '13:00' ) ), 'status' => 'open' ) ) ),
+			21 => array( 'days' => array( 14 => array( 'slots' => array( array( 'start' => '15:00', 'end' => '16:00' ) ) ), 15 => array( 'slots' => array( array( 'start' => '12:00', 'end' => '13:00' ) ), 'status' => 'open' ) ) ),
+		);
+		$method    = new ReflectionMethod( Shift_Dashboard_Page::class, 'build_month_view_data' );
+		$method->setAccessible( true );
+		$data = $method->invoke(
+			new Shift_Dashboard_Page(),
+			$shift_map,
+			2026,
+			10,
+			2,
+			array(
+				20 => 'Room A',
+				21 => 'Room B',
+			),
+			$monthly
+		);
+		$cell = $data['weeks'][2][3];
+		$this->assertSame( 'busy', $data['weeks'][2][2]['type'], '泊予約で2室埋まった日は混雑すること' );
+		$this->assertSame( 'light', $cell['type'], '時間枠予約だけの日は混雑しないこと' );
+		$this->assertSame( 2, $cell['available'] );
+		$this->assertSame( 1, $cell['slot_count'] );
+		$this->assertSame( array(), $cell['entries'] );
+		$this->assertStringContainsString( 'Name not entered', $data['bars'][2][0]['title'] );
+	}
+
+	/**
+	 * 年境界をまたぐ予約の先頭を継続として表示する。
+	 */
+	public function test_month_bars_continue_from_previous_year(): void {
+		$this->create_booking( '2026-12-30 15:00:00', '2027-01-02 10:00:00', 3 );
+		$rows    = $this->get_occurrences( '2027-01-01', '2027-01-31' );
+		$monthly = array();
+		foreach ( $rows as $date => $bookings ) {
+			$monthly[ (int) substr( $date, 8, 2 ) ] = $bookings;
+		}
+		$method = new ReflectionMethod( Shift_Dashboard_Page::class, 'build_lodging_week_bars' );
+		$method->setAccessible( true );
+		$bars = $method->invoke( null, $monthly, 2027, 1 );
+		$this->assertTrue( $bars[0][0]['continued_start'] );
+		$this->assertSame( 4.0, $bars[0][0]['start'] );
+		$this->assertSame( 5.5, $bars[0][0]['end'] );
+	}
+
+	/**
+	 * 帯の終端は表示用の終了日時でなく、OUT 判定と同じ total_end の日付に揃える。
+	 */
+	public function test_month_bars_end_on_total_end_date(): void {
+		$this->create_booking( '2026-10-14 15:00:00', '2026-10-15 10:00:00', 1, 20, 'confirmed', '2026-10-16 10:00:00' );
+		$rows    = $this->get_occurrences( '2026-10-01', '2026-10-31' );
+		$monthly = array();
+		foreach ( $rows as $date => $bookings ) {
+			$monthly[ (int) substr( $date, 8, 2 ) ] = $bookings;
+		}
+		$method = new ReflectionMethod( Shift_Dashboard_Page::class, 'build_lodging_week_bars' );
+		$method->setAccessible( true );
+		$bars = $method->invoke( null, $monthly, 2026, 10 );
+		$this->assertSame( 'out', $rows['2026-10-16'][0]['stay_type'] );
+		$this->assertSame( '2026-10-15 10:00', $bars[2][0]['end_full_date'] );
+		$this->assertSame( 4.5, $bars[2][0]['end'] );
+	}
+
+	/**
 	 * 同じ客室の OUT と次の予約の IN を別々に残し、予約状態も維持する。
 	 */
 	public function test_get_booking_occurrences_for_range_keeps_turnover_and_statuses(): void {
@@ -160,6 +263,12 @@ class Shift_Dashboard_Lodging_Stays_Test extends WP_UnitTestCase {
 		update_option( Settings_Repository::OPTION_KEY, array_merge( $repository->get_default_settings(), array( 'industry_preset' => 'custom' ) ) );
 		$this->create_booking( '2026-10-14 23:00:00', '2026-10-15 01:00:00', 0 );
 		$this->assertArrayNotHasKey( '2026-10-15', $this->get_occurrences( '2026-10-15', '2026-10-15' ), '翌日には表示しないこと' );
+		$method = new ReflectionMethod( Shift_Dashboard_Page::class, 'build_month_view_data' );
+		$method->setAccessible( true );
+		$monthly = array( 14 => $this->get_occurrences( '2026-10-14', '2026-10-14' )['2026-10-14'] );
+		$data    = $method->invoke( new Shift_Dashboard_Page(), array(), 2026, 10, 1, array( 10 => 'Staff A' ), $monthly );
+		$this->assertSame( array(), $data['bars'], '宿泊以外の月表示に帯を出さないこと' );
+		$this->assertCount( 1, $data['weeks'][2][2]['entries'], '従来の月表示カードを残すこと' );
 	}
 
 	/**

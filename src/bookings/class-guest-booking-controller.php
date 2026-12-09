@@ -22,6 +22,7 @@ use VKBookingManager\Common\Rate_Limit_Trait;
 use VKBookingManager\Common\VKBM_Helper;
 use VKBookingManager\Multilingual\Multilingual_Labels;
 use VKBookingManager\Notifications\Booking_Notification_Service;
+use VKBookingManager\PostTypes\Service_Menu_Post_Type;
 use VKBookingManager\ProviderSettings\Settings_Repository;
 use VKBookingManager\Common\Customer_Address;
 use WP_Error;
@@ -355,9 +356,10 @@ class Guest_Booking_Controller {
 	 * @return array<string,mixed> startAt・endAt・timezone・menuName・resourceName（指名したときだけ）・guests・estimatedCheckInTime（泊の予約のみ）。
 	 */
 	public static function build_booking_summary( int $booking_id ): array {
-		$menu_id     = (int) get_post_meta( $booking_id, '_vkbm_booking_service_id', true );
-		$resource_id = (int) get_post_meta( $booking_id, Booking_Overlap::META_RESOURCE, true );
-		$preferred   = '1' === (string) get_post_meta( $booking_id, '_vkbm_booking_is_staff_preferred', true );
+		$menu_id       = (int) get_post_meta( $booking_id, '_vkbm_booking_service_id', true );
+		$resource_id   = (int) get_post_meta( $booking_id, Booking_Overlap::META_RESOURCE, true );
+		$preferred     = '1' === (string) get_post_meta( $booking_id, '_vkbm_booking_is_staff_preferred', true );
+		$guests_labels = Service_Menu_Post_Type::resolve_booking_guests_labels( $booking_id );
 
 		return array(
 			'startAt'              => self::to_iso8601( (string) get_post_meta( $booking_id, Booking_Overlap::META_START, true ) ),
@@ -367,6 +369,8 @@ class Guest_Booking_Controller {
 			'menuName'             => $menu_id > 0 ? wp_strip_all_tags( get_the_title( $menu_id ) ) : '',
 			'resourceName'         => ( $preferred && $resource_id > 0 ) ? wp_strip_all_tags( get_the_title( $resource_id ) ) : '',
 			'guests'               => max( 1, (int) get_post_meta( $booking_id, '_vkbm_booking_guests', true ) ),
+			'guestsCountLabel'     => $guests_labels['guests_count_label'],
+			'guestsUnitLabel'      => $guests_labels['guests_unit_label'],
 		);
 	}
 
@@ -591,7 +595,7 @@ class Guest_Booking_Controller {
 
 		// 予約時の入力項目（#1147）の必須と文字数も、ここ（申し込みの時点）で確かめる（リンクを開いた後に失敗させない）。
 		// 確認待ちデータには、申し込み時点の設定にある項目の値だけを残す。確定時は確定時点の設定で選び直す。
-		$custom_field_definitions = Booking_Custom_Fields::get_definitions( $settings );
+		$custom_field_definitions = Booking_Custom_Fields::get_definitions_for_menu( (int) ( $draft['menu_id'] ?? 0 ), $settings );
 		$custom_field_values      = Booking_Custom_Fields::sanitize_values( $form[ Booking_Custom_Fields::REQUEST_PARAM ], $custom_field_definitions );
 		$custom_field_error       = Booking_Custom_Fields::create_error( Booking_Custom_Fields::validate_values( $custom_field_values, $custom_field_definitions, true ) );
 		if ( null !== $custom_field_error ) {

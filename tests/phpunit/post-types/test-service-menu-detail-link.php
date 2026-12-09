@@ -274,8 +274,9 @@ class Service_Menu_Detail_Link_Test extends WP_UnitTestCase {
 			);
 			// WP の版による実体参照の表記差を除き、タイトルのリンク先を厳密に比較する。
 			$this->assertSame( 1, preg_match( '/<a href="([^"]+)">カット<\/a>/', $card_html, $matches ), $case['test_condition_name'] . '（タイトル）' );
+			// & の書き方は版で異なる（&amp; / &#038; / WordPress 7.2 からは &#38;）。どれも正しいエスケープとして扱う。
 			$this->assertDoesNotMatchRegularExpression(
-				'/&(?!amp;|#038;)/',
+				'/&(?!amp;|#0*38;|#x0*26;)/i',
 				$matches[1],
 				$case['test_condition_name'] . '（タイトルのリンク先に未エスケープの & がない）'
 			);

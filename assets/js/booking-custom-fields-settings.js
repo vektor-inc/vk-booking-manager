@@ -99,6 +99,26 @@
 		const rows = getRows( list );
 		rows.forEach( ( row, index ) => {
 			const type = row.querySelector( 'select[name$="[type]"]' )?.value;
+			const target = row.querySelector(
+				'select[name$="[target]"]'
+			)?.value;
+			const menus = row.querySelector(
+				'.vkbm-booking-custom-field-row__menus'
+			);
+			if ( menus ) {
+				menus.hidden = target !== 'selected';
+				const legend = menus.querySelector( 'legend' );
+				if ( legend ) {
+					legend.textContent = format(
+						legend.dataset.menuLabelTemplate,
+						[
+							row
+								.querySelector( LABEL_INPUT_SELECTOR )
+								?.value.trim() || '',
+						]
+					);
+				}
+			}
 			const choices = row.querySelector(
 				'.vkbm-booking-custom-field-row__choices'
 			);
@@ -316,7 +336,9 @@
 		if (
 			list &&
 			event.target instanceof Element &&
-			event.target.matches( 'select[name$="[type]"]' ) &&
+			event.target.matches(
+				'select[name$="[type]"], select[name$="[target]"]'
+			) &&
 			list.contains( event.target )
 		) {
 			refresh( list );

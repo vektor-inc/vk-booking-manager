@@ -120,6 +120,13 @@ class Service_Menu_Rest_Collection_Hidden_Menus_Test extends WP_UnitTestCase {
 			array( 'post_title' => '提供終了一覧検証' ),
 			array( '_vkbm_service_period_end' => $yesterday )
 		);
+		$kept_ended_id = $this->create_menu(
+			array( 'post_title' => '表示継続の提供終了一覧検証' ),
+			array(
+				'_vkbm_service_period_end' => $yesterday,
+				'_vkbm_keep_ended_in_list'  => '1',
+			)
+		);
 		$upcoming_id = $this->create_menu(
 			array( 'post_title' => '提供開始前一覧検証' ),
 			array( '_vkbm_service_period_start' => $tomorrow )
@@ -136,6 +143,7 @@ class Service_Menu_Rest_Collection_Hidden_Menus_Test extends WP_UnitTestCase {
 		$this->assertContains( $flag_off_id, $ids, 'アーカイブフラグが 0 => 残る' );
 		$this->assertNotContains( $archived_id, $ids, 'アーカイブ済み => 外す' );
 		$this->assertNotContains( $ended_id, $ids, '提供期間終了 => 外す' );
+		$this->assertNotContains( $kept_ended_id, $ids, '表示継続メタありの提供期間終了も REST 一覧から外す' );
 	}
 
 	/**

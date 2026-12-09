@@ -472,6 +472,15 @@ class Provider_Settings_Page_Old_Input_Test extends WP_UnitTestCase {
 	 *
 	 * @return Provider_Settings_Page 設定画面。
 	 */
+	/** 予約終了の文言は入力エラー時に送信値を復元し、未送信なら保存済み値を保つ。 */
+	public function test_sanitize_old_input_preserves_menu_loop_ended_label(): void {
+		update_option( Settings_Repository::OPTION_KEY, array( 'menu_loop_ended_label' => '保存済み' ) );
+		$method = new \ReflectionMethod( Provider_Settings_Page::class, 'sanitize_old_input' );
+		$page   = $this->create_page();
+		$this->assertSame( '入力中', $method->invoke( $page, array( 'menu_loop_ended_label' => '<b>入力中</b>' ) )['menu_loop_ended_label'] );
+		$this->assertSame( '保存済み', $method->invoke( $page, array() )['menu_loop_ended_label'] );
+	}
+
 	private function create_page(): Provider_Settings_Page {
 		$service = new Settings_Service( new Settings_Repository(), new Settings_Sanitizer() );
 

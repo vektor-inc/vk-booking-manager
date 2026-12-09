@@ -723,7 +723,8 @@ class Booking_Admin {
 			$nomination_fee = 0;
 		}
 		// 予約人数（複数人予約）。未設定の既存予約は1名として扱う。
-		$guests = max( 1, (int) get_post_meta( $post->ID, self::META_GUESTS, true ) );
+		$guests        = max( 1, (int) get_post_meta( $post->ID, self::META_GUESTS, true ) );
+		$guests_labels = Service_Menu_Post_Type::resolve_booking_guests_labels( $post->ID );
 		// 料金区分の人数内訳スナップショット。区分定義予約は人数編集UIの代わりに内訳を表示する。
 		$guest_tiers = $this->get_saved_guest_tiers( $post->ID );
 		// 1ツアーあたりで規定人数を超えた分の追加料金の内訳スナップショット（超過した人がいない予約は空配列。#1003）。
@@ -1028,9 +1029,9 @@ class Booking_Admin {
 							$vkbm_guests_locked = ! empty( $guest_tiers ) || ( 1 === $vkbm_max_capacity && (int) $guests > 1 ) || $is_stay_booking;
 							?>
 							<?php if ( $vkbm_guests_locked ) : ?>
-								<?php $vkbm_guests_unit = vkbm_get_guests_unit_label(); ?>
+								<?php $vkbm_guests_unit = $guests_labels['guests_unit_label']; ?>
 								<p class="vkbm-booking-guests">
-									<?php echo esc_html( vkbm_get_guests_count_label() ); ?>
+									<?php echo esc_html( $guests_labels['guests_count_label'] ); ?>
 									<span class="vkbm-booking-meta__value"><?php echo esc_html( vkbm_format_guests_count( (int) $guests, $vkbm_guests_unit ) ); ?></span>
 								</p>
 								<?php if ( ! empty( $guest_tiers ) ) : ?>
@@ -1072,7 +1073,7 @@ class Booking_Admin {
 								?>
 								<p class="vkbm-booking-guests">
 									<label>
-										<?php echo esc_html( vkbm_get_guests_count_label() ); ?>
+										<?php echo esc_html( $guests_labels['guests_count_label'] ); ?>
 										<input type="number" class="small-text" name="vkbm_booking[guests]" min="1" max="<?php echo esc_attr( (string) $vkbm_max_capacity ); ?>" step="1" value="<?php echo esc_attr( (string) max( 1, (int) $guests ) ); ?>" aria-describedby="<?php echo esc_attr( $vkbm_guests_description_id ); ?>" />
 									</label>
 								</p>
@@ -1208,7 +1209,7 @@ class Booking_Admin {
 							<td>
 								<ul class="vkbm-booking-extra-guests">
 									<?php foreach ( $extra_guests['tiers'] as $extra_tier ) : ?>
-										<li><?php echo esc_html( $price_hidden ? (string) $extra_tier['label'] . ' × ' . vkbm_format_guests_count( (int) $extra_tier['count'] ) : Booking_Price_Display::format_extra_guest_tier_text( $extra_tier ) ); ?></li>
+										<li><?php echo esc_html( $price_hidden ? (string) $extra_tier['label'] . ' × ' . vkbm_format_guests_count( (int) $extra_tier['count'], $guests_labels['guests_unit_label'] ) : Booking_Price_Display::format_extra_guest_tier_text( $extra_tier, $guests_labels['guests_unit_label'] ) ); ?></li>
 									<?php endforeach; ?>
 								</ul>
 								<span class="vkbm-booking-meta__value"><?php echo esc_html( $price_hidden ? '—' : VKBM_Helper::format_currency( Price_Tiers::total_price( $extra_guests['tiers'] ) ) ); ?></span>
@@ -1633,6 +1634,10 @@ class Booking_Admin {
 		$this->update_meta_value( $post_id, self::META_TOTAL_END, $end );
 		$this->update_meta_value( $post_id, self::META_RESOURCE_ID, $resource_id );
 		$this->update_meta_value( $post_id, self::META_SERVICE_ID, $service_id );
+		// 新規作成・メニュー変更のときだけ表記を固定し、人数だけの編集では保持する。
+		if ( $service_id > 0 && $service_id !== $saved_service_id ) {
+			Service_Menu_Post_Type::save_booking_guests_labels( $post_id, $service_id );
+		}
 		if ( $should_fill_base_price_snapshot ) {
 			$this->update_meta_value_allow_zero( $post_id, self::META_SERVICE_BASE_PRICE, $service_base_price );
 			// 料金の単位も同じタイミングで予約に固定する（1ツアーあたりのときだけ保存）。保存しないと、管理画面で新規に作った予約の合計が人数倍になる。
@@ -3153,7 +3158,7 @@ class Booking_Admin {
 			return;
 		}
 
-		$rows = \VKBookingManager\Common\Booking_Custom_Fields::merge_snapshot_with_definitions( $snapshot, \VKBookingManager\Common\Booking_Custom_Fields::get_definitions() );
+		$rows = \VKBookingManager\Common\Booking_Custom_Fields::merge_snapshot_with_definitions( $snapshot, \VKBookingManager\Common\Booking_Custom_Fields::get_definitions_for_menu( (int) get_post_meta( $post_id, self::META_SERVICE_ID, true ) ) );
 		foreach ( $rows as $row ) {
 			$field_id   = 'vkbm-booking-custom-field-' . $row['id'];
 			$field_name = 'vkbm_booking[custom_fields][' . $row['id'] . ']';
@@ -3183,7 +3188,7 @@ class Booking_Admin {
 	 */
 	public static function update_custom_fields_meta( int $post_id, $raw ): void {
 		$snapshot = \VKBookingManager\Common\Booking_Custom_Fields::get_booking_snapshot( $post_id );
-		$updated  = \VKBookingManager\Common\Booking_Custom_Fields::apply_admin_input( $snapshot, \VKBookingManager\Common\Booking_Custom_Fields::get_definitions(), $raw );
+		$updated  = \VKBookingManager\Common\Booking_Custom_Fields::apply_admin_input( $snapshot, \VKBookingManager\Common\Booking_Custom_Fields::get_definitions_for_menu( (int) get_post_meta( $post_id, self::META_SERVICE_ID, true ) ), $raw );
 		if ( array() === $snapshot && ! \VKBookingManager\Common\Booking_Custom_Fields::has_any_value( $updated ) ) {
 			return;
 		}

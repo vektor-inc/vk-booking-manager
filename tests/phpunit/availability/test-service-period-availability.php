@@ -303,6 +303,14 @@ class Service_Period_Availability_Test extends WP_UnitTestCase {
 				'expected'            => 'menu_service_period_ended',
 			),
 			array(
+				'test_condition_name' => '一覧に残す終了済みも予約不可',
+				'meta'                => array(
+					Service_Period::META_END   => $this->date_after( -1 ),
+					'_vkbm_keep_ended_in_list' => '1',
+				),
+				'expected'            => 'menu_service_period_ended',
+			),
+			array(
 				'test_condition_name' => '終了日が今日 => まだ選べる',
 				'meta'                => array( Service_Period::META_END => $this->date_after( 0 ) ),
 				'expected'            => '',

@@ -6,6 +6,28 @@
 
 @use "breakpoints" as *;
 
+/* ==========================================================================
+   サービスメニューの数量表記
+   ========================================================================== */
+
+.form-table td p.vkbm-guests-labels__field {
+	margin: 0;
+}
+
+.form-table td p.vkbm-guests-labels__field + .vkbm-guests-labels__field {
+	margin-top: 12px;
+}
+
+.form-table td p.vkbm-guests-labels__field label {
+	display: block;
+	// WordPress 本体の fieldset label の !important 指定を打ち消し、入力欄との距離を保つ。
+	margin: 0 0 3px !important;
+}
+
+.form-table td p.vkbm-guests-labels__field + .description {
+	margin-top: 7px;
+}
+
 .vkbm-booking-meta {
 
 	.form-table {
@@ -304,6 +326,31 @@ label.vkbm-price-hidden-readonly {
 
 // hidden 属性が inline-flex より優先されるようにする.
 .vkbm-service-period-end-group[hidden] {
+	display: none;
+}
+
+.vkbm-keep-ended-in-list-field {
+	margin-top: var(--vkbm--spacing--sm);
+
+	// チェックボックスの下に文字を回り込ませず、日本語は文節の境目で折り返す.
+	label {
+		display: flex;
+		align-items: flex-start;
+		gap: 6px;
+		word-break: auto-phrase;
+	}
+
+	label input {
+		flex: none;
+		margin: 2px 0 0;
+	}
+
+	.description {
+		margin-top: var(--vkbm--spacing--xs);
+	}
+}
+
+.vkbm-keep-ended-in-list-field[hidden] {
 	display: none;
 }
 

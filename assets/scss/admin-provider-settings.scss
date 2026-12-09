@@ -653,11 +653,46 @@ $vkbm-provider-settings-tabs: store, system, notation, multilingual, attendees,
 		grid-column: 1 / -1;
 		min-width: 0;
 		margin: 0;
-		padding: var(--vkbm--spacing--xs);
+		padding: var(--vkbm--spacing--sm);
 		border: 1px solid #dcdcde;
 
 		&[hidden] {
 			display: none;
+		}
+	}
+
+	// 対象メニューの設定は、種類ごとの設定の下に全幅で並べる。
+	// -----------------------------------------------------------------------------
+	.vkbm-booking-custom-field-row__target,
+	.vkbm-booking-custom-field-row__menus {
+		grid-column: 1 / -1;
+	}
+
+	.vkbm-booking-custom-field-row__menus {
+		min-width: 0;
+		margin: 0;
+		padding: var(--vkbm--spacing--sm);
+		border: 1px solid #dcdcde;
+
+		&[hidden] {
+			display: none;
+		}
+
+		label {
+			display: block;
+			margin-bottom: var(--vkbm--spacing--xs);
+		}
+	}
+
+	@media (max-width: 782px) {
+		// WordPress 本体の fieldset label の余白指定を上書きし、選択肢の間隔を保つ。
+		.vkbm-booking-custom-field-row__menus label {
+			margin: 0 0 12px !important;
+		}
+
+		// 最後の項目から補足文までが箱の内側の余白を超えないようにする。
+		.vkbm-booking-custom-field-row__menus label:last-of-type {
+			margin-bottom: 10px !important;
 		}
 	}
 

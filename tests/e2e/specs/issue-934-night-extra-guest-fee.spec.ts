@@ -25,6 +25,7 @@ import {
 	getTokyoDateParts,
 	loginAsAdmin,
 	setAdminBlockEditorPreferences,
+	EDITOR_WARNING_NOTICE_SELECTOR,
 } from '../utils/helpers';
 import { configureProviderSettings } from '../utils/setup';
 
@@ -372,7 +373,7 @@ test.describe
 
 		// @check 保存後、手動で再読み込みしなくても、人数を最大人数に丸めた警告がエディタの通知に出る
 		await expect(
-			page.locator( '.components-notice.is-warning' )
+			page.locator( EDITOR_WARNING_NOTICE_SELECTOR )
 		).toContainText( `${ MAX_GUESTS }人に変更しました`, {
 			timeout: 20000,
 		} );
@@ -436,7 +437,7 @@ test.describe
 
 		// @check 保存後、手動で再読み込みしなくても、料金区分が無いため追加料金が加算されない旨の警告がエディタの通知に出る
 		await expect(
-			page.locator( '.components-notice.is-warning' )
+			page.locator( EDITOR_WARNING_NOTICE_SELECTOR )
 		).toContainText(
 			'料金区分が入力されていないため、追加料金は加算されません',
 			{
@@ -466,7 +467,7 @@ test.describe
 
 		// @check 同じ警告が2回続けて出ても、通知は積み重ならず1つだけになる
 		await expect(
-			page.locator( '.components-notice.is-warning' )
+			page.locator( EDITOR_WARNING_NOTICE_SELECTOR )
 		).toHaveCount( 1 );
 	} );
 

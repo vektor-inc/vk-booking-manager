@@ -2754,6 +2754,13 @@ class Provider_Settings_Page {
 								</p>
 							</td>
 						</tr>
+						<tr class="vkbm-provider-settings__tab-notation" id="vkbm-menu-loop-ended-label">
+							<th scope="row"><label for="vkbm-menu-loop-ended-label-input"><?php esc_html_e( 'Reservation ended display', 'vk-booking-manager' ); ?></label></th>
+							<td>
+								<input type="text" class="regular-text" id="vkbm-menu-loop-ended-label-input" name="vkbm_provider_settings[menu_loop_ended_label]" value="<?php echo esc_attr( $settings['menu_loop_ended_label'] ?? '' ); ?>" />
+								<p class="description"><?php esc_html_e( 'Text shown instead of the reservation button when a menu remains listed after its service period ends. If empty, “Reservations have ended” is shown.', 'vk-booking-manager' ); ?></p>
+							</td>
+						</tr>
 						<tr class="vkbm-provider-settings__tab-notation">
 							<th scope="row">
 								<label for="vkbm-menu-loop-detail-button-label"><?php esc_html_e( 'Detail button text', 'vk-booking-manager' ); ?></label>
@@ -4677,6 +4684,7 @@ class Provider_Settings_Page {
 	 * @return array<string, mixed>
 	 */
 	private function sanitize_old_input( array $input ): array {
+		$data                      = $this->settings_service->get_settings();
 		$output                    = array();
 		$output['industry_preset'] = Industry_Presets::sanitize_preset_key( $input['industry_preset'] ?? 'custom' );
 
@@ -4757,6 +4765,7 @@ class Provider_Settings_Page {
 		$output['provider_business_hours_basic']            = $this->sanitize_basic_posted_slots( $input['provider_business_hours_basic'] ?? array() );
 		$output['provider_business_hours_weekly']           = $this->sanitize_weekly_posted_slots( $input['provider_business_hours_weekly'] ?? array() );
 		$output['menu_loop_reserve_button_label']           = sanitize_text_field( $input['menu_loop_reserve_button_label'] ?? '' );
+		$output['menu_loop_ended_label']                    = sanitize_text_field( (string) ( $input['menu_loop_ended_label'] ?? ( $data['menu_loop_ended_label'] ?? '' ) ) );
 		$output['menu_loop_detail_button_label']            = sanitize_text_field( $input['menu_loop_detail_button_label'] ?? '' );
 		$output['closed_day_label']                         = sanitize_text_field( $input['closed_day_label'] ?? '' );
 		// 宿泊プランの休前日の曜日・特定日（#737）。欄が送られた保存だけ、直前の入力を復元する（送られなければ保存済みの値の表示に任せる）。
@@ -5444,7 +5453,7 @@ class Provider_Settings_Page {
 		<tr class="vkbm-provider-settings__tab-booking-fields">
 			<th scope="row"><?php esc_html_e( 'Input items', 'vk-booking-manager' ); ?></th>
 			<td>
-				<p class="description vkbm-booking-custom-fields__description"><?php esc_html_e( 'Add items that customers fill in on the booking confirmation screen.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'The answers appear on the booking edit screen and in notification emails.', 'vk-booking-manager' ); ?></p>
+				<p class="description vkbm-booking-custom-fields__description"><?php esc_html_e( 'Add items that customers fill in on the booking confirmation screen.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'The answers appear on the booking edit screen and in notification emails.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'You can choose which service menus display each item.', 'vk-booking-manager' ); ?></p>
 				<input type="hidden" name="vkbm_provider_settings[<?php echo esc_attr( Booking_Custom_Fields::SETTINGS_SUBMITTED_KEY ); ?>]" value="1" />
 				<?php if ( '' !== $all_error ) : ?>
 					<p class="vkbm-alert vkbm-alert__danger" role="alert"><?php echo esc_html( $all_error ); ?></p>
@@ -5491,6 +5500,8 @@ class Provider_Settings_Page {
 							'required'      => false,
 							'choices'       => '',
 							'default_value' => '',
+							'target'        => Booking_Custom_Fields::TARGET_ALL,
+							'menu_ids'      => array(),
 						),
 						''
 					);
@@ -5525,6 +5536,8 @@ class Provider_Settings_Page {
 				'required'      => ! empty( $row['required'] ),
 				'choices'       => is_array( $row['choices'] ?? null ) ? implode( "\n", $row['choices'] ) : ( is_scalar( $row['choices'] ?? null ) ? (string) $row['choices'] : '' ),
 				'default_value' => is_scalar( $row['default_value'] ?? null ) ? (string) $row['default_value'] : '',
+				'target'        => Booking_Custom_Fields::TARGET_SELECTED === ( $row['target'] ?? '' ) ? Booking_Custom_Fields::TARGET_SELECTED : Booking_Custom_Fields::TARGET_ALL,
+				'menu_ids'      => is_array( $row['menu_ids'] ?? null ) ? array_map( 'absint', $row['menu_ids'] ) : array(),
 			);
 		}
 
@@ -5560,9 +5573,30 @@ class Provider_Settings_Page {
 	 * @return string 行のマークアップ。
 	 */
 	private function render_booking_custom_field_row( string $index, array $value, string $error, string $error_field = 'label' ): string {
+		static $menus = null;
+		if ( null === $menus ) {
+			$menus = array_values(
+				array_filter(
+					get_posts(
+						array(
+							'post_type'   => Service_Menu_Post_Type::POST_TYPE,
+							'post_status' => 'publish',
+							'numberposts' => -1,
+							'orderby'     => 'title',
+							'order'       => 'ASC',
+						)
+					),
+					static function ( WP_Post $menu ): bool {
+						return Booking_Custom_Fields::is_available_menu( $menu->ID );
+					}
+				)
+			);
+		}
 		$name_base = 'vkbm_provider_settings[' . Booking_Custom_Fields::SETTINGS_KEY . '][' . $index . ']';
 		$id_base   = 'vkbm-booking-custom-field-' . $index;
 		$error_id  = $id_base . '-error';
+		/* translators: %s: Booking input item name. */
+		$menu_legend_format = __( 'Service menus that display “%s”', 'vk-booking-manager' );
 
 		ob_start();
 		?>
@@ -5596,6 +5630,11 @@ class Provider_Settings_Page {
 					<input type="checkbox" name="<?php echo esc_attr( $name_base ); ?>[required]" value="1" <?php checked( $value['required'] ); ?> />
 					<?php esc_html_e( 'Make this input required', 'vk-booking-manager' ); ?>
 				</label>
+				<span class="vkbm-booking-custom-field-row__actions">
+					<button type="button" class="vkbm-button vkbm-button__sm vkbm-button-outline vkbm-button-outline__secondary vkbm-booking-custom-field-row__up"><?php esc_html_e( 'Move up', 'vk-booking-manager' ); ?></button>
+					<button type="button" class="vkbm-button vkbm-button__sm vkbm-button-outline vkbm-button-outline__secondary vkbm-booking-custom-field-row__down"><?php esc_html_e( 'Move down', 'vk-booking-manager' ); ?></button>
+					<button type="button" class="vkbm-button vkbm-button__sm vkbm-button-outline vkbm-button-outline__danger vkbm-booking-custom-field-row__remove"><?php esc_html_e( 'Delete', 'vk-booking-manager' ); ?></button>
+				</span>
 				<fieldset class="vkbm-booking-custom-field-row__type-options" <?php echo in_array( $value['type'], array( Booking_Custom_Fields::TYPE_SELECT, Booking_Custom_Fields::TYPE_RADIO, Booking_Custom_Fields::TYPE_NUMBER ), true ) ? '' : 'hidden'; ?>>
 					<legend><?php esc_html_e( 'Type-specific settings', 'vk-booking-manager' ); ?></legend>
 				<div class="vkbm-booking-custom-field-row__field vkbm-booking-custom-field-row__choices" <?php echo in_array( $value['type'], array( Booking_Custom_Fields::TYPE_SELECT, Booking_Custom_Fields::TYPE_RADIO ), true ) ? '' : 'hidden'; ?>>
@@ -5613,11 +5652,32 @@ class Provider_Settings_Page {
 					<?php endif; ?>
 				</div>
 				</fieldset>
-				<span class="vkbm-booking-custom-field-row__actions">
-					<button type="button" class="vkbm-button vkbm-button__sm vkbm-button-outline vkbm-button-outline__secondary vkbm-booking-custom-field-row__up"><?php esc_html_e( 'Move up', 'vk-booking-manager' ); ?></button>
-					<button type="button" class="vkbm-button vkbm-button__sm vkbm-button-outline vkbm-button-outline__secondary vkbm-booking-custom-field-row__down"><?php esc_html_e( 'Move down', 'vk-booking-manager' ); ?></button>
-					<button type="button" class="vkbm-button vkbm-button__sm vkbm-button-outline vkbm-button-outline__danger vkbm-booking-custom-field-row__remove"><?php esc_html_e( 'Delete', 'vk-booking-manager' ); ?></button>
-				</span>
+				<div class="vkbm-booking-custom-field-row__field vkbm-booking-custom-field-row__target">
+					<label for="<?php echo esc_attr( $id_base ); ?>-target"><?php esc_html_e( 'Service menus to display this item', 'vk-booking-manager' ); ?></label>
+					<select id="<?php echo esc_attr( $id_base ); ?>-target" name="<?php echo esc_attr( $name_base ); ?>[target]" aria-controls="<?php echo esc_attr( $id_base ); ?>-menus" <?php echo '' !== $error && 'menu_ids' === $error_field ? 'aria-invalid="true" aria-describedby="' . esc_attr( $error_id ) . '"' : ''; ?>>
+						<option value="all" <?php selected( $value['target'] ?? 'all', 'all' ); ?>><?php esc_html_e( 'All', 'vk-booking-manager' ); ?></option>
+						<option value="selected" <?php selected( $value['target'] ?? 'all', 'selected' ); ?>><?php esc_html_e( 'Selected service menus only', 'vk-booking-manager' ); ?></option>
+					</select>
+				</div>
+				<fieldset id="<?php echo esc_attr( $id_base ); ?>-menus" class="vkbm-booking-custom-field-row__menus" <?php echo Booking_Custom_Fields::TARGET_SELECTED === ( $value['target'] ?? 'all' ) ? '' : 'hidden'; ?>>
+					<legend class="screen-reader-text" data-menu-label-template="<?php echo esc_attr( $menu_legend_format ); ?>"><?php echo esc_html( sprintf( $menu_legend_format, $value['label'] ) ); ?></legend>
+					<?php if ( ! $menus ) : ?>
+						<p><?php esc_html_e( 'No service menus have been registered.', 'vk-booking-manager' ); ?> <a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=' . Service_Menu_Post_Type::POST_TYPE ) ); ?>"><?php esc_html_e( 'Add a service menu', 'vk-booking-manager' ); ?></a></p>
+					<?php endif; ?>
+					<?php foreach ( $menus as $menu ) : ?>
+						<label><input type="checkbox" name="<?php echo esc_attr( $name_base ); ?>[menu_ids][]" value="<?php echo esc_attr( (string) $menu->ID ); ?>" <?php checked( in_array( $menu->ID, $value['menu_ids'] ?? array(), true ) ); ?> /> <?php echo esc_html( get_the_title( $menu ) ); ?></label>
+					<?php endforeach; ?>
+					<?php foreach ( array_diff( $value['menu_ids'] ?? array(), wp_list_pluck( $menus, 'ID' ) ) as $missing_id ) : ?>
+						<input type="hidden" name="<?php echo esc_attr( $name_base ); ?>[menu_ids][]" value="<?php echo esc_attr( (string) $missing_id ); ?>" />
+					<?php endforeach; ?>
+					<?php if ( Booking_Custom_Fields::TARGET_SELECTED === ( $value['target'] ?? 'all' ) && ! array_intersect( $value['menu_ids'] ?? array(), wp_list_pluck( $menus, 'ID' ) ) && ! empty( $value['menu_ids'] ) ) : ?>
+						<div class="notice notice-warning inline"><p><?php esc_html_e( 'All selected service menus have been deleted or archived. Please choose service menus again.', 'vk-booking-manager' ); ?></p></div>
+					<?php endif; ?>
+					<?php if ( '' !== $error && 'menu_ids' === $error_field ) : ?>
+						<p id="<?php echo esc_attr( $error_id ); ?>" class="vkbm-alert vkbm-alert__danger" role="alert"><?php echo esc_html( $error ); ?></p>
+					<?php endif; ?>
+					<p class="description"><?php esc_html_e( 'After adding a service menu, check it here to display this item in its bookings.', 'vk-booking-manager' ); ?></p>
+				</fieldset>
 			</div>
 		</div>
 		<?php

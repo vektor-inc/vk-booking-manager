@@ -208,7 +208,7 @@ class Provider_Settings_Navigation_Test extends WP_UnitTestCase {
 		foreach ( $test_cases as $case ) {
 			$xpath = $this->render_page_xpath( $case['tab'] );
 			// 表示名とボタン文言は同じ表記設定の行へ集める。
-			foreach ( array( 'guests_unit_label', 'guests_count_label', 'duration_label', 'other_conditions_label', 'closed_day_label', 'menu_loop_reserve_button_label', 'menu_loop_detail_button_label' ) as $key ) {
+			foreach ( array( 'guests_unit_label', 'guests_count_label', 'duration_label', 'other_conditions_label', 'closed_day_label', 'menu_loop_reserve_button_label', 'menu_loop_ended_label', 'menu_loop_detail_button_label' ) as $key ) {
 				$fields = $xpath->query( '//tr[contains(@class,"vkbm-provider-settings__tab-notation")]//*[@name="vkbm_provider_settings[' . $key . ']"]' );
 				$this->assertSame( 1, $fields->length, $case['test_condition_name'] . '：' . $key . ' は表記設定に属する' );
 			}

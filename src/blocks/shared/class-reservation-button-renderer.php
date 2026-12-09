@@ -18,6 +18,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use VKBookingManager\Common\Reservation_Page_Url;
 use VKBookingManager\Availability\Menu_Date_Filter;
+use VKBookingManager\Common\Service_Period;
 use VKBookingManager\ProviderSettings\Settings_Repository;
 use WP_Post;
 use function add_query_arg;
@@ -174,6 +175,28 @@ class Reservation_Button_Renderer {
 	 * @return string ボタンHTML。生成できない場合は空文字。
 	 */
 	public function render_button( WP_Post $post, array $args = array() ): string {
+		// 終了案内も予約ボタンと同じサイズにする。任意のクラスは受け付けない。
+		$size       = (string) ( $args['size'] ?? '' );
+		$size_class = self::SIZE_CLASS_MAP[ $size ] ?? '';
+
+		$period = Service_Period::get_period( $post->ID );
+		if ( '1' === (string) get_post_meta( $post->ID, '_vkbm_keep_ended_in_list', true )
+			&& Service_Period::is_ended( $period['end'], Service_Period::get_today() ) ) {
+			$settings    = $this->get_provider_settings();
+			$ended_label = trim( (string) ( $settings['menu_loop_ended_label'] ?? '' ) );
+			if ( '' === $ended_label ) {
+				$ended_label = __( 'Reservations have ended', 'vk-booking-manager' );
+			}
+			$title      = trim( (string) ( $args['accessible_suffix'] ?? get_the_title( $post ) ) );
+			$class_attr = '' !== $size_class ? 'vkbm-reservation-ended ' . $size_class : 'vkbm-reservation-ended';
+			return sprintf(
+				'<span class="%3$s"><span aria-hidden="true">%1$s</span><span class="screen-reader-text">%1$s：%2$s</span></span>',
+				esc_html( $ended_label ),
+				esc_html( $title ),
+				esc_attr( $class_attr )
+			);
+		}
+
 		$label = trim( (string) ( $args['label'] ?? '' ) );
 		if ( '' === $label ) {
 			$label = $this->get_default_reserve_label();
@@ -181,10 +204,7 @@ class Reservation_Button_Renderer {
 
 		$extra_classes = trim( (string) ( $args['extra_classes'] ?? '' ) );
 
-		// サイズは対応表にある値のみ受け付け、省略・想定外の値は標準サイズ（サイズクラス無し）にする。
-		// 外部から任意のクラス文字列が入らないよう、クラス名は固定の対応表から取得する。
-		$size         = (string) ( $args['size'] ?? '' );
-		$size_class   = self::SIZE_CLASS_MAP[ $size ] ?? '';
+		// 終了案内と同じ固定のサイズ対応表を使う。
 		$base_classes = '' !== $size_class ? 'vkbm-button ' . $size_class : 'vkbm-button';
 		$class_attr   = '' !== $extra_classes ? $base_classes . ' ' . $extra_classes : $base_classes;
 

@@ -38,6 +38,10 @@ export const normalizeCustomFieldDefinitions = ( raw ) => {
 					: CUSTOM_FIELD_TEXT_MAX_LENGTH;
 			return {
 				id: item.id,
+				target: item.target === 'selected' ? 'selected' : 'all',
+				menuIds: Array.isArray( item.menu_ids )
+					? item.menu_ids.map( Number ).filter( Number.isInteger )
+					: [],
 				label: item.label,
 				type,
 				choices: Array.isArray( item.choices )
@@ -54,6 +58,20 @@ export const normalizeCustomFieldDefinitions = ( raw ) => {
 			};
 		} );
 };
+
+/**
+ * 選択中のサービスメニューに表示する項目だけを、設定順に返す。
+ *
+ * @param {Array}  definitions 項目の定義。
+ * @param {number} menuId      メニュー ID。
+ * @return {Array} 適用する定義。
+ */
+export const filterCustomFieldDefinitions = ( definitions, menuId ) =>
+	definitions.filter(
+		( definition ) =>
+			definition.target !== 'selected' ||
+			definition.menuIds?.includes( Number( menuId ) )
+	);
 
 /**
  * 入力値を検証し、項目ごとのエラーを返す（サーバーの Booking_Custom_Fields::validate_values() と同じ規則）。

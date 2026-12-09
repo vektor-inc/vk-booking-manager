@@ -36,6 +36,29 @@ use WP_UnitTestCase;
 class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 	use Customer_Flag_Options_Cleanup_Trait;
 
+	/**
+	 * ゲスト向け予約内容は予約に保存した表記を返す。
+	 */
+	public function test_booking_summary_uses_saved_quantity_labels(): void {
+		$booking_id = (int) $this->factory()->post->create(
+			array(
+				'post_type'   => Booking_Post_Type::POST_TYPE,
+				'post_status' => 'publish',
+			)
+		);
+		update_post_meta( $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_COUNT_LABEL, '参加組数' );
+		update_post_meta( $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL, '組' );
+		$summary = Guest_Booking_Controller::build_booking_summary( $booking_id );
+		$this->assertSame( '参加組数', $summary['guestsCountLabel'] );
+		$this->assertSame( '組', $summary['guestsUnitLabel'] );
+
+		delete_post_meta( $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_COUNT_LABEL );
+		delete_post_meta( $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL );
+		$summary = Guest_Booking_Controller::build_booking_summary( $booking_id );
+		$this->assertSame( vkbm_get_guests_count_label(), $summary['guestsCountLabel'] );
+		$this->assertSame( vkbm_get_guests_unit_label(), $summary['guestsUnitLabel'] );
+	}
+
 	private const DRAFT_PREFIX = 'vkbm_draft_';
 	private const OWNER_COOKIE = 'vkbm_draft_owner';
 	private const START        = '2026-12-01T10:00:00+09:00';
@@ -1640,6 +1663,13 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $index => $case ) {
+			if ( 0 === $index ) {
+				update_post_meta( $menu_id, Service_Menu_Post_Type::META_GUESTS_COUNT_LABEL, '参加組数' );
+				update_post_meta( $menu_id, Service_Menu_Post_Type::META_GUESTS_UNIT_LABEL, '組' );
+			} else {
+				delete_post_meta( $menu_id, Service_Menu_Post_Type::META_GUESTS_COUNT_LABEL );
+				delete_post_meta( $menu_id, Service_Menu_Post_Type::META_GUESTS_UNIT_LABEL );
+			}
 			$this->save_settings(
 				array(
 					'booking_customer_mode'        => 'both',
@@ -1671,6 +1701,15 @@ class Guest_Booking_Controller_Test extends WP_UnitTestCase {
 			$this->assertFalse( $result['repeat'], $case['test_condition_name'] );
 			$booking_id = $result['booking_id'];
 			$this->assertGreaterThan( 0, $booking_id, $case['test_condition_name'] );
+			// メニューの数量の見出し・単位を予約に残すのは Pro 版だけ。無料版ではメニューごとの個別値を使わないため、
+			// 個別値があっても予約には残さない（docs/specification-service-menu.md「数量の表記」）。
+			$labels_saved = 0 === $index && ! Pro_Upsell::is_free_edition();
+			$this->assertSame( $labels_saved, metadata_exists( 'post', $booking_id, '_vkbm_booking_guests_count_label' ), $case['test_condition_name'] . '（予約に残す数量の見出し）' );
+			$this->assertSame( $labels_saved, metadata_exists( 'post', $booking_id, '_vkbm_booking_guests_unit_label' ), $case['test_condition_name'] . '（予約に残す数量の単位）' );
+			if ( $labels_saved ) {
+				$this->assertSame( '参加組数', get_post_meta( $booking_id, '_vkbm_booking_guests_count_label', true ) );
+				$this->assertSame( '組', get_post_meta( $booking_id, '_vkbm_booking_guests_unit_label', true ) );
+			}
 
 			$post = get_post( $booking_id );
 			$this->assertSame( 0, (int) $post->post_author, $case['test_condition_name'] . '（予約したユーザーは無し）' );

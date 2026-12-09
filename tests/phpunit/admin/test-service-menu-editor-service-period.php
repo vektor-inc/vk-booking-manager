@@ -98,6 +98,22 @@ class Service_Menu_Editor_Service_Period_Test extends WP_UnitTestCase {
 		return ( new DateTimeImmutable( 'now', wp_timezone() ) )->modify( sprintf( '%+d days', $days ) )->format( 'Y-m-d' );
 	}
 
+	/** チェックは日付の検証で保存が止まっても独立して保存し、未送信なら削除する。 */
+	public function test_save_post_keeps_ended_menu_setting_independently(): void {
+		$menu_id = $this->create_menu();
+		$this->submit(
+			$menu_id,
+			array(
+				'service_period_start' => '2027-09-01',
+				'service_period_end'   => '2027-08-31',
+				'keep_ended_in_list'   => '1',
+			)
+		);
+		$this->assertSame( '1', get_post_meta( $menu_id, '_vkbm_keep_ended_in_list', true ) );
+		$this->submit( $menu_id, array() );
+		$this->assertFalse( metadata_exists( 'post', $menu_id, '_vkbm_keep_ended_in_list' ) );
+	}
+
 	/**
 	 * 保存: 両方・片側・空欄・過去の終了日・不正な値の扱い。
 	 */
@@ -356,7 +372,7 @@ class Service_Menu_Editor_Service_Period_Test extends WP_UnitTestCase {
 			}
 			$ended_label = 'single' === ( $case['mode'] ?? 'range' ) ? __( 'This event date has ended.', 'vk-booking-manager' ) : __( 'This period has ended.', 'vk-booking-manager' );
 			$this->assertStringContainsString(
-				'<span id="vkbm-service-period-ended-label">' . esc_html( $ended_label ) . '</span>' . substr( \VKBookingManager\Common\Nomination_Min_Guests_Message::join_sentences( $ended_label, __( 'The menu is not shown in the menu list on the reservation page.', 'vk-booking-manager' ) ), strlen( $ended_label ) ),
+				'<span id="vkbm-service-period-ended-label">' . esc_html( $ended_label ) . '</span>' . ( preg_match( '/[\x00-\x7F]$/', $ended_label ) ? ' ' : '' ) . '<span id="vkbm-service-period-ended-default">' . esc_html__( 'The menu is not shown in the menu list on the reservation page.', 'vk-booking-manager' ) . '</span>',
 				$html,
 				$case['test_condition_name'] . '（文の区切り）'
 			);

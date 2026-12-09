@@ -237,6 +237,7 @@ class Menu_Preview_Controller {
 			return true;
 		}
 
+		// プレビューは予約ページの公開判定に合わせ、一覧に残す設定を見ずに終了済みを 404 にする。
 		$period = Service_Period::get_period( $post->ID );
 		if ( Service_Period::is_ended( $period['end'], Service_Period::get_today() ) ) {
 			return true;

@@ -14,6 +14,7 @@ namespace VKBookingManager\Tests\Frontend;
 
 use VKBookingManager\Blocks\Reservation_Button_Block;
 use VKBookingManager\Blocks\Reservation_Button_Renderer;
+use VKBookingManager\Common\Service_Period;
 use VKBookingManager\PostTypes\Service_Menu_Post_Type;
 use VKBookingManager\ProviderSettings\Settings_Repository;
 use WP_UnitTestCase;
@@ -22,6 +23,89 @@ use WP_UnitTestCase;
  * Reservation_Button_Renderer の挙動を保証するテスト。
  */
 class Reservation_Button_Renderer_Test extends WP_UnitTestCase {
+	/** 終了後の表示はリンク先が未設定でも出し、既定・独自文言と読み上げ名を検証する。 */
+	public function test_kept_ended_menu_is_noninteractive_even_without_reservation_url(): void {
+		$post = $this->create_menu_post(
+			array(
+				Service_Period::META_END   => ( new \DateTimeImmutable( 'yesterday', wp_timezone() ) )->format( 'Y-m-d' ),
+				'_vkbm_keep_ended_in_list' => '1',
+				'_vkbm_online_unavailable' => '1',
+			)
+		);
+		$html = $this->make_renderer()->render_button( $post );
+		$this->assertStringContainsString( __( 'Reservations have ended', 'vk-booking-manager' ), $html );
+		$this->assertStringContainsString( __( 'Reservations have ended', 'vk-booking-manager' ) . '：Sample Plan', $html );
+		$this->assertStringNotContainsString( '<a ', $html );
+		$this->assertStringNotContainsString( 'href=', $html );
+		$this->assertStringNotContainsString( 'Online reservation unavailable', $html );
+
+		$this->set_settings( array( 'menu_loop_ended_label' => '受付終了' ) );
+		$custom_html = $this->make_renderer()->render_button( $post );
+		$this->assertStringContainsString( '受付終了', $custom_html );
+
+		$this->set_settings( array( 'menu_loop_ended_label' => '   ' ) );
+		$this->assertStringContainsString( __( 'Reservations have ended', 'vk-booking-manager' ), $this->make_renderer()->render_button( $post ) );
+	}
+
+	/** 終了案内は指定サイズだけを反映し、サイズ指定なしではカードの外形を維持する。 */
+	public function test_render_button_kept_ended_menu_uses_allowed_size_classes(): void {
+		$post = $this->create_menu_post(
+			array(
+				Service_Period::META_END   => ( new \DateTimeImmutable( 'yesterday', wp_timezone() ) )->format( 'Y-m-d' ),
+				'_vkbm_keep_ended_in_list' => '1',
+			)
+		);
+		$renderer = $this->make_renderer();
+		$cases    = array(
+			'省略'   => array( array(), 'vkbm-reservation-ended' ),
+			'極小'   => array( array( 'size' => 'xs' ), 'vkbm-reservation-ended vkbm-button__xs' ),
+			'小'     => array( array( 'size' => 'sm' ), 'vkbm-reservation-ended vkbm-button__sm' ),
+			'大'     => array( array( 'size' => 'lg' ), 'vkbm-reservation-ended vkbm-button__lg' ),
+			'想定外' => array( array( 'size' => 'evil-class' ), 'vkbm-reservation-ended' ),
+		);
+
+		foreach ( $cases as $name => $case ) {
+			list( $args, $expected_class ) = $case;
+			$html = $renderer->render_button( $post, $args );
+			$this->assertStringContainsString( 'class="' . $expected_class . '"', $html, $name );
+			$this->assertStringNotContainsString( 'evil-class', $html, $name );
+			$this->assertStringNotContainsString( '<a ', $html, $name );
+		}
+	}
+
+	/** 終了していなければ新メタの有無で既存 HTML は変わらない。 */
+	public function test_keep_setting_does_not_change_active_menu_html(): void {
+		$this->set_settings( array( 'reservation_page_url' => home_url( '/reserve/' ) ) );
+		$test_cases = array(
+			'無期限'     => array(),
+			'終了日が今日' => array( Service_Period::META_END => wp_date( 'Y-m-d' ) ),
+			'期間中'     => array(
+				Service_Period::META_START => ( new \DateTimeImmutable( 'yesterday', wp_timezone() ) )->format( 'Y-m-d' ),
+				Service_Period::META_END   => ( new \DateTimeImmutable( 'tomorrow', wp_timezone() ) )->format( 'Y-m-d' ),
+			),
+			'開始前'     => array(
+				Service_Period::META_START => ( new \DateTimeImmutable( 'tomorrow', wp_timezone() ) )->format( 'Y-m-d' ),
+				Service_Period::META_END   => ( new \DateTimeImmutable( '+2 days', wp_timezone() ) )->format( 'Y-m-d' ),
+			),
+		);
+		foreach ( $test_cases as $name => $period_meta ) {
+			$post   = $this->create_menu_post( $period_meta );
+			$before = $this->make_renderer()->render_button( $post );
+			update_post_meta( $post->ID, '_vkbm_keep_ended_in_list', '1' );
+			$this->assertSame( $before, $this->make_renderer()->render_button( $post ), $name );
+		}
+	}
+
+	/** 終了済みで表示継続メタが無い場合、従来どおりの予約リンク HTML を返す。 */
+	public function test_render_button_ended_without_keep_setting(): void {
+		$this->set_settings( array( 'reservation_page_url' => home_url( '/reserve/' ) ) );
+		$post   = $this->create_menu_post( array( Service_Period::META_END => ( new \DateTimeImmutable( 'yesterday', wp_timezone() ) )->format( 'Y-m-d' ) ) );
+		$before = $this->make_renderer()->render_button( $post );
+		$this->assertStringContainsString( 'menu_id=' . $post->ID, $before );
+		$this->assertStringContainsString( '<a ', $before );
+		update_post_meta( $post->ID, '_vkbm_keep_ended_in_list', '0' );
+		$this->assertSame( $before, $this->make_renderer()->render_button( $post ) );
+	}
 
 	/**
 	 * 各テスト後に基本設定オプションを掃除する。
@@ -207,6 +291,7 @@ class Reservation_Button_Renderer_Test extends WP_UnitTestCase {
 	 */
 	public function test_render_button(): void {
 		$default_reason = esc_attr( __( 'This menu does not accept online reservations.', 'vk-booking-manager' ) );
+		/* translators: %s: menu label configured in settings. */
 		$plan_reason    = esc_attr( sprintf( __( 'This %s does not accept online reservations.', 'vk-booking-manager' ), 'プラン' ) );
 
 		$test_cases = array(
@@ -434,7 +519,7 @@ class Reservation_Button_Renderer_Test extends WP_UnitTestCase {
 			$this->assertSame( $case['expected'], $renderer->get_reservation_page_url(), $case['test_condition_name'] );
 
 			$html = $renderer->render_button( $this->create_menu_post() );
-			$this->assertSame( $case['expect_button'], false !== strpos( $html, 'href=' ), $case['test_condition_name'] . '（ボタンのリンク出力）' );
+			$this->assertSame( $case['expect_button'], false !== strpos( $html, 'href=' ), $case['test_condition_name'] . '（ボタンのリンク出力）' ); // phpcs:ignore WordPress.PHP.YodaConditions.NotYoda -- strpos の返り値が false でないことを比較する。
 			$this->assertStringNotContainsString( 'old.example.com', $html, $case['test_condition_name'] . '（旧ドメインを出力しない）' );
 		}
 	}

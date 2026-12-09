@@ -520,7 +520,7 @@ class Menu_Loop_Block {
 		$order_by = $this->normalize_order_by( (string) ( $attributes['orderBy'] ?? 'menu_order' ) );
 		$filters  = $this->get_filters_from_request( $loop_id );
 
-		$meta_query = Service_Menu_Post_Type::build_public_listing_meta_query();
+		$meta_query = $this->build_menu_loop_meta_query();
 
 		if ( $filters['staff'] > 0 ) {
 			// 個別選択（_vkbm_staff_ids のシリアライズ値の部分一致）に加え、#485 で追加した
@@ -611,6 +611,27 @@ class Menu_Loop_Block {
 	}
 
 	/**
+	 * 公開メニューループだけに、終了後も残す設定を適用する。
+	 *
+	 * 予約ページの選択一覧と REST は従来の終了日条件を使い続ける。
+	 *
+	 * @return array<string|int, mixed> 一覧専用のメタ条件。
+	 */
+	private function build_menu_loop_meta_query(): array {
+		$meta_query    = Service_Menu_Post_Type::build_public_listing_meta_query();
+		$meta_query[1] = array(
+			'relation' => 'OR',
+			Service_Period::build_not_ended_meta_query( Service_Period::get_today() ),
+			array(
+				'key'     => '_vkbm_keep_ended_in_list',
+				'value'   => '1',
+				'compare' => '=',
+			),
+		);
+		return $meta_query;
+	}
+
+	/**
 	 * Normalize display mode.
 	 *
 	 * @param string $mode Raw mode.
@@ -674,13 +695,17 @@ class Menu_Loop_Block {
 
 		$parts[] = sprintf( '<div class="vkbm-menu-loop__card-body">%s</div>', $body_markup );
 
+		$ended_class = '1' === (string) get_post_meta( $post->ID, '_vkbm_keep_ended_in_list', true )
+			&& Service_Period::is_ended( Service_Period::get_period( $post->ID )['end'], Service_Period::get_today() ) ? ' is-ended' : '';
+
 		return sprintf(
-			'<article class="vkbm-menu-loop__item vkbm-menu-loop__card-item%3$s" data-menu-id="%1$d">%2$s</article>',
+			'<article class="vkbm-menu-loop__item vkbm-menu-loop__card-item%3$s%4$s" data-menu-id="%1$d">%2$s</article>',
 			(int) $post->ID,
 			implode( '', $parts ),
 			Settings_Sanitizer::has_menu_card_surface( $this->get_provider_settings() )
 				? ' vkbm-menu-loop__card-item--has-surface'
-				: ''
+				: '',
+			$ended_class
 		);
 	}
 
@@ -1692,6 +1717,9 @@ class Menu_Loop_Block {
 		$min_capacity_available = $slot_capacity_available && ! $is_nomination_menu
 			&& ! Service_Menu_Post_Type::is_night_price_per_room( $post->ID )
 			&& ! ( new Availability_Service() )->is_menu_exclusive_when_booked( $post );
+		$guests_unit            = ( $slot_capacity_displayable && $max_capacity >= 2 ) || ( $min_capacity_available && $min_capacity >= 2 )
+			? Service_Menu_Post_Type::resolve_menu_guests_labels( $post->ID )['guests_unit_label']
+			: '';
 		if ( $slot_capacity_displayable && $max_capacity >= 2 ) {
 			// #392: 指名を使うメニューは「1組の最大人数」、使わないメニューは従来どおり
 			// 「予約枠の定員」とラベルを出し分ける。同じ数値でも「相乗りできる人数」なのか
@@ -1704,7 +1732,7 @@ class Menu_Loop_Block {
 					: ( Service_Menu_Post_Type::is_price_per_booking( $post->ID )
 						? esc_html__( 'Maximum guests per tour', 'vk-booking-manager' )
 						: esc_html__( 'Time slot capacity', 'vk-booking-manager' ) ),
-				esc_html( vkbm_format_guests_count( $max_capacity ) )
+				esc_html( vkbm_format_guests_count( $max_capacity, $guests_unit ) )
 			);
 		}
 
@@ -1718,7 +1746,7 @@ class Menu_Loop_Block {
 			$items[] = sprintf(
 				'<div class="vkbm-menu-loop__card-meta-item"><dt>%1$s</dt><dd>%2$s</dd></div>',
 				esc_html__( 'Minimum participants to confirm', 'vk-booking-manager' ),
-				esc_html( vkbm_format_guests_count( $min_capacity ) )
+				esc_html( vkbm_format_guests_count( $min_capacity, $guests_unit ) )
 			);
 		}
 

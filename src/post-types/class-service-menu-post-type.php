@@ -77,6 +77,10 @@ class Service_Menu_Post_Type {
 	private const META_MAX_CAPACITY                = '_vkbm_max_capacity';
 	private const META_MIN_CAPACITY                = '_vkbm_min_capacity';
 	private const META_ALLOW_MULTIPLE_GUESTS       = '_vkbm_allow_multiple_guests';
+	public const META_GUESTS_COUNT_LABEL           = '_vkbm_guests_count_label';
+	public const META_GUESTS_UNIT_LABEL            = '_vkbm_guests_unit_label';
+	public const META_BOOKING_GUESTS_COUNT_LABEL   = '_vkbm_booking_guests_count_label';
+	public const META_BOOKING_GUESTS_UNIT_LABEL    = '_vkbm_booking_guests_unit_label';
 	private const META_EXCLUSIVE_WHEN_BOOKED       = '_vkbm_exclusive_when_booked';
 	private const META_EXCLUSIVE_USER_SELECTABLE   = '_vkbm_exclusive_user_selectable';
 	private const META_EXCLUSIVE_FEE_PER_PERSON    = '_vkbm_exclusive_fee_per_person';
@@ -1505,8 +1509,10 @@ class Service_Menu_Post_Type {
 		}
 
 		$menu_ids = array_map( 'intval', $menu_ids );
-		// 1件ずつメタを読むため、先にまとめてキャッシュへ載せる。
-		update_meta_cache( 'post', $menu_ids );
+		// 1件ずつメタを読むため、投稿本体とメタを先にまとめてキャッシュへ載せる。
+		// メタだけでは足りない。値が保存されていないメタ（_vkbm_staff_all など）は登録した既定値を引くため、
+		// WordPress が投稿タイプを調べに get_post() を呼び、メニュー1件ごとに投稿テーブルへ問い合わせてしまう。
+		_prime_post_caches( $menu_ids, false, true );
 
 		return array_values(
 			array_filter(
@@ -3026,6 +3032,8 @@ class Service_Menu_Post_Type {
 			self::META_MAX_CAPACITY,
 			self::META_MIN_CAPACITY,
 			self::META_ALLOW_MULTIPLE_GUESTS,
+			self::META_GUESTS_COUNT_LABEL,
+			self::META_GUESTS_UNIT_LABEL,
 			self::META_EXCLUSIVE_WHEN_BOOKED,
 			self::META_EXCLUSIVE_USER_SELECTABLE,
 			self::META_EXCLUSIVE_FEE_PER_PERSON,
@@ -3047,6 +3055,7 @@ class Service_Menu_Post_Type {
 			Service_Period::META_MODE,
 			'_vkbm_online_unavailable',
 			'_vkbm_is_archived',
+			'_vkbm_keep_ended_in_list',
 			'_vkbm_use_detail_page',
 			self::META_OTHER_CONDITIONS,
 			'_vkbm_fixed_start_times',
@@ -3089,6 +3098,27 @@ class Service_Menu_Post_Type {
 	 * Register REST-exposed fields for menu group ordering.
 	 */
 	public function register_rest_fields(): void {
+		$cache = array();
+		foreach ( array( 'guests_count_label', 'guests_unit_label' ) as $field ) {
+			register_rest_field(
+				self::POST_TYPE,
+				'vkbm_' . $field,
+				array(
+					'get_callback' => static function ( array $post ) use ( $field, &$cache ): string {
+						$id = (int) $post['id'];
+						if ( ! isset( $cache[ $id ] ) ) {
+							$cache[ $id ] = self::resolve_menu_guests_labels( $id );
+						}
+						return $cache[ $id ][ $field ];
+					},
+					'schema'       => array(
+						'type'     => 'string',
+						'context'  => array( 'view', 'edit' ),
+						'readonly' => true,
+					),
+				)
+			);
+		}
 		// 公開側はメタの生値ではなく、泊単位の例外を含む共通判定を読む。
 		register_rest_field(
 			self::POST_TYPE,
@@ -3218,6 +3248,73 @@ class Service_Menu_Post_Type {
 				),
 			)
 		);
+	}
+
+	/**
+	 * メニューに適用する数量の表記を返す。
+	 *
+	 * @param int $menu_id メニューID。
+	 * @return array{guests_count_label: string, guests_unit_label: string} 表示用の見出しと単位。
+	 */
+	public static function resolve_menu_guests_labels( int $menu_id ): array {
+		$labels = array(
+			'guests_count_label' => vkbm_get_guests_count_label(),
+			'guests_unit_label'  => vkbm_get_guests_unit_label(),
+		);
+		if ( ! Staff_Editor::is_multi_guest_available_for_menu( $menu_id ) || self::is_night_unit( $menu_id ) ) {
+			return $labels;
+		}
+		foreach ( array(
+			'guests_count_label' => self::META_GUESTS_COUNT_LABEL,
+			'guests_unit_label'  => self::META_GUESTS_UNIT_LABEL,
+		) as $key => $meta_key ) {
+			if ( metadata_exists( 'post', $menu_id, $meta_key ) ) {
+				$labels[ $key ] = (string) get_post_meta( $menu_id, $meta_key, true );
+			}
+		}
+		return $labels;
+	}
+
+	/**
+	 * 予約時点の数量の表記を返す。メニューの現在値は参照しない。
+	 *
+	 * @param int $booking_id 予約ID。
+	 * @return array{guests_count_label: string, guests_unit_label: string} 表示用の見出しと単位。
+	 */
+	public static function resolve_booking_guests_labels( int $booking_id ): array {
+		$labels = array(
+			'guests_count_label' => vkbm_get_guests_count_label(),
+			'guests_unit_label'  => vkbm_get_guests_unit_label(),
+		);
+		foreach ( array(
+			'guests_count_label' => self::META_BOOKING_GUESTS_COUNT_LABEL,
+			'guests_unit_label'  => self::META_BOOKING_GUESTS_UNIT_LABEL,
+		) as $key => $meta_key ) {
+			if ( metadata_exists( 'post', $booking_id, $meta_key ) ) {
+				$labels[ $key ] = (string) get_post_meta( $booking_id, $meta_key, true );
+			}
+		}
+		return $labels;
+	}
+
+	/**
+	 * 個別指定がある項目だけを予約に固定する。
+	 *
+	 * @param int $booking_id 予約ID。
+	 * @param int $menu_id メニューID。
+	 * @return void
+	 */
+	public static function save_booking_guests_labels( int $booking_id, int $menu_id ): void {
+		foreach ( array(
+			self::META_GUESTS_COUNT_LABEL => self::META_BOOKING_GUESTS_COUNT_LABEL,
+			self::META_GUESTS_UNIT_LABEL  => self::META_BOOKING_GUESTS_UNIT_LABEL,
+		) as $menu_key => $booking_key ) {
+			if ( $menu_id > 0 && Staff_Editor::is_multi_guest_available_for_menu( $menu_id ) && ! self::is_night_unit( $menu_id ) && metadata_exists( 'post', $menu_id, $menu_key ) ) {
+				update_post_meta( $booking_id, $booking_key, get_post_meta( $menu_id, $menu_key, true ) );
+			} else {
+				delete_post_meta( $booking_id, $booking_key );
+			}
+		}
 	}
 
 	/**

@@ -18,6 +18,7 @@ use VKBookingManager\Common\Price_Tiers;
 use VKBookingManager\Integrations\Booking_Event_Dispatcher;
 use VKBookingManager\Multilingual\Service_Menu_Texts;
 use VKBookingManager\Notifications\Booking_Notification_Service;
+use VKBookingManager\PostTypes\Service_Menu_Post_Type;
 use VKBookingManager\PostTypes\Booking_Post_Type;
 use VKBookingManager\ProviderSettings\Settings_Repository;
 use VKBookingManager\Staff\Staff_Editor;
@@ -228,7 +229,8 @@ class My_Bookings_Controller {
 				? (int) get_post_meta( $booking_id, self::META_BASE_PRICE, true )
 				: ( $menu_id > 0 ? max( 0, (int) get_post_meta( $menu_id, '_vkbm_base_price', true ) ) : 0 );
 			// 予約人数（複数人予約）。未設定の既存予約は1名として扱う。
-			$guests = max( 1, (int) get_post_meta( $booking_id, self::META_GUESTS, true ) );
+			$guests        = max( 1, (int) get_post_meta( $booking_id, self::META_GUESTS, true ) );
+			$guests_labels = Service_Menu_Post_Type::resolve_booking_guests_labels( $booking_id );
 			// 料金区分の人数内訳スナップショット。未設定の既存予約は空配列（従来表示）。
 			$guest_tiers    = Price_Tiers::normalize_guest_tiers( get_post_meta( $booking_id, self::META_GUEST_TIERS, true ) );
 			$has_base_total = metadata_exists( 'post', $booking_id, self::META_BASE_TOTAL_PRICE );
@@ -289,6 +291,8 @@ class My_Bookings_Controller {
 				'base_price'              => $price_hidden ? 0 : $base_price,
 				'price_hidden'            => $price_hidden,
 				'guests'                  => $guests,
+				'guests_count_label'      => $guests_labels['guests_count_label'],
+				'guests_unit_label'       => $guests_labels['guests_unit_label'],
 				'guest_tiers'             => $price_hidden ? array() : $guest_tiers,
 				// 予約時点の料金の単位。1ツアーあたりの予約は、区分ごとの人数を人数の行の構成として出す（#1003）。
 				'price_unit'              => $price_unit,

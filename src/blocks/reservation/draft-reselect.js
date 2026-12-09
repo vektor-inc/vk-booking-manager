@@ -143,32 +143,86 @@ export const saveConfirmFields = (
 ) => {
 	const safeToken = sanitizeDraftToken( token );
 	if ( safeToken ) {
+		const saved = {
+			menu_id: Number( menuId ) || 0,
+			savedAt: now,
+			fields: normalizeConfirmFields( fields ),
+		};
 		storage.setItem(
 			`${ FORM_KEY_PREFIX }${ safeToken }`,
-			JSON.stringify( {
-				menu_id: Number( menuId ) || 0,
-				savedAt: now,
-				fields: normalizeConfirmFields( fields ),
-			} )
+			JSON.stringify( saved )
 		);
 	}
 };
 
 /**
- * 同じタブで保存した確認画面の入力値を取り出す。
- * 別のメニューの下書きの値・期限切れの値は捨てる。
+ * 日時の選び直しで作った下書きへ、確認画面の入力値を移す。
  *
- * @param {Storage} storage 保存先。
- * @param {string}  token   下書きのトークン。
- * @param {number}  menuId  いま開いている下書きのメニュー ID。
- * @param {number}  now     現在時刻（ミリ秒）。
+ * @param {Storage} storage  保存先。
+ * @param {string}  oldToken 元の下書きトークン。
+ * @param {string}  newToken 新しい下書きトークン。
+ */
+export const moveConfirmFields = ( storage, oldToken, newToken ) => {
+	const oldSafeToken = sanitizeDraftToken( oldToken );
+	const newSafeToken = sanitizeDraftToken( newToken );
+	if ( ! oldSafeToken || ! newSafeToken ) {
+		return;
+	}
+	const oldKey = `${ FORM_KEY_PREFIX }${ oldSafeToken }`;
+	const value = storage.getItem( oldKey );
+	if ( value ) {
+		try {
+			const saved = JSON.parse( value );
+			if ( saved && typeof saved === 'object' ) {
+				storage.setItem(
+					`${ FORM_KEY_PREFIX }${ newSafeToken }`,
+					JSON.stringify( { ...saved, movedForReselect: true } )
+				);
+			}
+		} catch ( error ) {
+			// 読み取れない入力値は引き継がない。
+		}
+		if ( oldSafeToken !== newSafeToken ) {
+			storage.removeItem( oldKey );
+		}
+	}
+};
+
+/**
+ * メニュー変更後に残す共通項目の回答を取り出す。
+ *
+ * @param {Object} values      入力済みの回答。
+ * @param {Array}  definitions 項目の定義。
+ * @return {Object} 共通項目の回答。
+ */
+export const filterCommonConfirmFields = ( values, definitions ) => {
+	const commonIds = new Set(
+		definitions
+			.filter( ( field ) => field.target === 'all' )
+			.map( ( field ) => field.id )
+	);
+	return Object.fromEntries(
+		Object.entries( values ).filter( ( [ id ] ) => commonIds.has( id ) )
+	);
+};
+
+/**
+ * 同じタブで保存した確認画面の入力値を取り出す。
+ * 別メニューの値は既定で捨てる。確認画面では共通項目の引き継ぎ用に取り出せる。
+ *
+ * @param {Storage} storage              保存先。
+ * @param {string}  token                下書きのトークン。
+ * @param {number}  menuId               いま開いている下書きのメニュー ID。
+ * @param {number}  now                  現在時刻（ミリ秒）。
+ * @param {boolean} preserveOnMenuChange メニュー変更時に共通項目を引き継ぐため退避値を返すか。
  * @return {Object|null} 入力値。
  */
 export const loadConfirmFields = (
 	storage,
 	token,
 	menuId,
-	now = Date.now()
+	now = Date.now(),
+	preserveOnMenuChange = false
 ) => {
 	const safeToken = sanitizeDraftToken( token );
 	if ( ! safeToken ) {
@@ -189,13 +243,17 @@ export const loadConfirmFields = (
 	const savedAt = Number( saved.savedAt ) || 0;
 	const isSameMenu =
 		Number( menuId ) > 0 && Number( saved.menu_id ) === Number( menuId );
-	if (
-		! isSameMenu ||
-		savedAt <= 0 ||
-		now - savedAt > CONFIRM_FIELDS_TTL_MS
-	) {
+	if ( savedAt <= 0 || now - savedAt > CONFIRM_FIELDS_TTL_MS ) {
 		storage.removeItem( key );
 		return null;
+	}
+	if ( ! isSameMenu ) {
+		if ( ! preserveOnMenuChange || saved.movedForReselect !== true ) {
+			storage.removeItem( key );
+			return null;
+		}
+		const fields = normalizeConfirmFields( saved.fields );
+		return { ...fields, previousMenuId: Number( saved.menu_id ) || 0 };
 	}
 	return normalizeConfirmFields( saved.fields );
 };

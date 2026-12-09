@@ -654,7 +654,7 @@ class Booking_Confirmation_Controller {
 		// 予約時の入力項目（#1147）。確定時点の設定を正とし、設定に無い項目の値は保存しない。
 		// 会員自身の予約では必須と文字数を確かめ、代理予約では必須を強制しない。
 		// ゲスト予約は申し込みの時点で確かめ済みのため、ここでは上限に切り詰めるだけにする（確認リンクを開いた後に失敗させない）。
-		$custom_field_definitions = Booking_Custom_Fields::get_definitions( $settings );
+		$custom_field_definitions = Booking_Custom_Fields::get_definitions_for_menu( $menu_id, $settings );
 		$custom_field_values      = Booking_Custom_Fields::sanitize_values(
 			$request->has_param( Booking_Custom_Fields::REQUEST_PARAM ) ? $request->get_param( Booking_Custom_Fields::REQUEST_PARAM ) : ( $draft[ Booking_Custom_Fields::REQUEST_PARAM ] ?? array() ),
 			$custom_field_definitions
@@ -951,6 +951,7 @@ class Booking_Confirmation_Controller {
 					delete_post_meta( $booking_id, self::META_GUEST_TIERS );
 				}
 				update_post_meta( $booking_id, self::META_SERVICE_BASE_PRICE, $service_base_price );
+				Service_Menu_Post_Type::save_booking_guests_labels( $booking_id, $menu_id );
 				update_post_meta( $booking_id, Booking_Price::META_BOOKING_PRICE_HIDDEN, $price_hidden ? '1' : '0' );
 				// 予約時点の料金の単位を保存する（1ツアーあたりのときだけ。後からメニューの設定を変えても予約時点の表示が崩れないようにする）。
 				if ( Booking_Price::is_per_booking( $price_unit ) ) {

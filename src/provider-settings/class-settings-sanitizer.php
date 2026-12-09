@@ -471,6 +471,7 @@ class Settings_Sanitizer {
 		$data['auth_rate_limit_login_max']               = max( 1, $login_limit );
 		$data['closed_day_label']                        = sanitize_text_field( (string) ( $input['closed_day_label'] ?? ( $data['closed_day_label'] ?? '' ) ) );
 		$data['menu_loop_reserve_button_label']          = sanitize_text_field( (string) ( $input['menu_loop_reserve_button_label'] ?? ( $data['menu_loop_reserve_button_label'] ?? '' ) ) );
+		$data['menu_loop_ended_label']                   = sanitize_text_field( (string) ( $input['menu_loop_ended_label'] ?? ( $data['menu_loop_ended_label'] ?? '' ) ) );
 		$data['menu_loop_detail_button_label']           = sanitize_text_field( (string) ( $input['menu_loop_detail_button_label'] ?? ( $data['menu_loop_detail_button_label'] ?? '' ) ) );
 
 		$data['resource_tag_display_enabled'] = ! empty( $input['resource_tag_display_enabled'] );

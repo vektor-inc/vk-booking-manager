@@ -19,6 +19,95 @@ use WP_UnitTestCase;
  */
 class Booking_Custom_Fields_Test extends WP_UnitTestCase {
 	/**
+	 * 共通項目と選択項目を、予約メニューごとに同じ順で解決する。
+	 */
+	public function test_get_definitions_for_menu(): void {
+		$first    = $this->factory()->post->create(
+			array(
+				'post_type'   => 'vkbm_service_menu',
+				'post_status' => 'publish',
+			)
+		);
+		$second   = $this->factory()->post->create(
+			array(
+				'post_type'   => 'vkbm_service_menu',
+				'post_status' => 'publish',
+			)
+		);
+		$settings = array(
+			'booking_custom_fields' => array(
+				array(
+					'id'    => 'cf_all',
+					'label' => '共通',
+					'type'  => 'text',
+				),
+				array(
+					'id'       => 'cf_first',
+					'label'    => '一つ目',
+					'target'   => 'selected',
+					'menu_ids' => array( $first ),
+				),
+				array(
+					'id'       => 'cf_second',
+					'label'    => '二つ目',
+					'target'   => 'selected',
+					'menu_ids' => array( $second ),
+				),
+			),
+		);
+		$this->assertSame( array( 'cf_all', 'cf_first' ), array_column( Booking_Custom_Fields::get_definitions_for_menu( $first, $settings ), 'id' ) );
+		$this->assertSame( array( 'cf_all', 'cf_second' ), array_column( Booking_Custom_Fields::get_definitions_for_menu( $second, $settings ), 'id' ) );
+		$this->assertSame(
+			array( 'cf_all' ),
+			array_keys(
+				Booking_Custom_Fields::sanitize_values(
+					array(
+						'cf_all'   => 'A',
+						'cf_first' => 'B',
+					),
+					Booking_Custom_Fields::get_definitions_for_menu( $second, $settings ),
+					true
+				)
+			)
+		);
+		update_post_meta( $first, '_vkbm_is_archived', '1' );
+		$this->assertSame( array( 'cf_all' ), array_column( Booking_Custom_Fields::get_definitions_for_menu( $first, $settings ), 'id' ) );
+		$public = Booking_Custom_Fields::get_public_definitions( $settings );
+		$this->assertSame( array(), $public[1]['menu_ids'], '確認画面もアーカイブ済みメニューの専用項目を表示しない。' );
+		$this->assertSame( array( $second ), $public[2]['menu_ids'] );
+		wp_update_post( array( 'ID' => $second, 'post_status' => 'private' ) );
+		$public = Booking_Custom_Fields::get_public_definitions( $settings );
+		$this->assertSame( array(), $public[2]['menu_ids'], '非公開メニューの必須項目も確認画面へ渡さない。' );
+	}
+
+	/**
+	 * 対象未選択の保存エラーと全体の 30 件上限を確認する。
+	 */
+	public function test_sanitize_definitions_input_menu_target(): void {
+		$invalid = Booking_Custom_Fields::sanitize_definitions_input(
+			array(
+				array(
+					'id'       => 'cf_one',
+					'label'    => '項目',
+					'target'   => 'selected',
+					'menu_ids' => array(),
+				),
+			)
+		);
+		$this->assertSame( 'menu_ids', $invalid['error_fields']['0'] );
+		$this->assertSame( 30, Booking_Custom_Fields::MAX_FIELDS );
+		$rows = array();
+		for ( $i = 0; $i < 31; $i++ ) {
+			$rows[] = array(
+				'id'    => 'cf_' . $i,
+				'label' => '項目',
+			);
+		}
+		$result = Booking_Custom_Fields::sanitize_definitions_input( $rows );
+		$this->assertCount( 30, $result['definitions'] );
+		$this->assertArrayHasKey( '_all', $result['errors'] );
+	}
+	/**
 	 * 必須項目の未入力文言が入力形式に合うことを検証する。
 	 */
 	public function test_required_error_matches_field_type(): void {
@@ -30,7 +119,17 @@ class Booking_Custom_Fields_Test extends WP_UnitTestCase {
 			'number'   => 'Please enter Course.',
 		);
 		foreach ( $messages as $type => $message ) {
-			$definitions = Booking_Custom_Fields::normalize_definitions( array( array( 'id' => 'cf_course', 'label' => 'Course', 'type' => $type, 'required' => true, 'choices' => array( 'A' ) ) ) );
+			$definitions = Booking_Custom_Fields::normalize_definitions(
+				array(
+					array(
+						'id'       => 'cf_course',
+						'label'    => 'Course',
+						'type'     => $type,
+						'required' => true,
+						'choices'  => array( 'A' ),
+					),
+				)
+			);
 			$this->assertSame( array( 'cf_course' => $message ), Booking_Custom_Fields::validate_values( array(), $definitions, true ), $type );
 		}
 	}
@@ -48,7 +147,17 @@ class Booking_Custom_Fields_Test extends WP_UnitTestCase {
 		unload_textdomain( $domain );
 		load_textdomain( $domain, $mo_file );
 		foreach ( array( 'select', 'radio' ) as $type ) {
-			$definitions = Booking_Custom_Fields::normalize_definitions( array( array( 'id' => 'cf_course', 'label' => '夕食のコース', 'type' => $type, 'required' => true, 'choices' => array( '和食' ) ) ) );
+			$definitions = Booking_Custom_Fields::normalize_definitions(
+				array(
+					array(
+						'id'       => 'cf_course',
+						'label'    => '夕食のコース',
+						'type'     => $type,
+						'required' => true,
+						'choices'  => array( '和食' ),
+					),
+				)
+			);
 			$this->assertSame( array( 'cf_course' => '夕食のコースを選択してください。' ), Booking_Custom_Fields::validate_values( array(), $definitions, true ), $type );
 		}
 		unload_textdomain( $domain );
@@ -58,10 +167,26 @@ class Booking_Custom_Fields_Test extends WP_UnitTestCase {
 	 * 選択肢・数値の設定、回答、履歴の境界を検証する。
 	 */
 	public function test_choices_and_number_contract(): void {
-		$raw = array(
-			array( 'id' => 'cf_course', 'label' => 'Course', 'type' => 'select', 'required' => true, 'choices' => "A\n \nB\nA" ),
-			array( 'id' => 'cf_breakfast', 'label' => 'Breakfast', 'type' => 'radio', 'choices' => "Yes\nNo" ),
-			array( 'id' => 'cf_age', 'label' => 'Age', 'type' => 'number', 'default_value' => '0' ),
+		$raw   = array(
+			array(
+				'id'       => 'cf_course',
+				'label'    => 'Course',
+				'type'     => 'select',
+				'required' => true,
+				'choices'  => "A\n \nB\nA",
+			),
+			array(
+				'id'      => 'cf_breakfast',
+				'label'   => 'Breakfast',
+				'type'    => 'radio',
+				'choices' => "Yes\nNo",
+			),
+			array(
+				'id'            => 'cf_age',
+				'label'         => 'Age',
+				'type'          => 'number',
+				'default_value' => '0',
+			),
 		);
 		$input = Booking_Custom_Fields::sanitize_definitions_input( $raw );
 		$this->assertSame( array(), $input['errors'] );
@@ -70,7 +195,14 @@ class Booking_Custom_Fields_Test extends WP_UnitTestCase {
 		$this->assertSame( $input['definitions'], Booking_Custom_Fields::normalize_definitions( $input['definitions'] ) );
 		$definitions = $input['definitions'];
 		foreach ( array( '0', '-2', '1.25', '.5', '1e-3', '1E+3', '' ) as $number ) {
-			$values = Booking_Custom_Fields::sanitize_values( array( 'cf_course' => 'B', 'cf_breakfast' => 'No', 'cf_age' => $number ), $definitions );
+			$values = Booking_Custom_Fields::sanitize_values(
+				array(
+					'cf_course'    => 'B',
+					'cf_breakfast' => 'No',
+					'cf_age'       => $number,
+				),
+				$definitions
+			);
 			$this->assertSame( $number, $values['cf_age'] );
 			$this->assertSame( array(), Booking_Custom_Fields::validate_values( $values, $definitions, true ) );
 			$snapshot = Booking_Custom_Fields::build_snapshot( $values, $definitions );
@@ -78,16 +210,64 @@ class Booking_Custom_Fields_Test extends WP_UnitTestCase {
 			$this->assertSame( $number, $snapshot[2]['value'] );
 		}
 		foreach ( array( 'NaN', 'Infinity', 'abc', '1e999', '+1', '1.', '-.5e999', str_repeat( '1', 201 ) ) as $number ) {
-			$this->assertArrayHasKey( 'cf_age', Booking_Custom_Fields::validate_values( array( 'cf_course' => 'A', 'cf_age' => $number ), $definitions, true ) );
+			$this->assertArrayHasKey(
+				'cf_age',
+				Booking_Custom_Fields::validate_values(
+					array(
+						'cf_course' => 'A',
+						'cf_age'    => $number,
+					),
+					$definitions,
+					true
+				)
+			);
 		}
 		$this->assertArrayHasKey( 'cf_course', Booking_Custom_Fields::validate_values( array( 'cf_course' => 'forged' ), $definitions, true ) );
 		$this->assertArrayHasKey( 'cf_course', Booking_Custom_Fields::validate_values( Booking_Custom_Fields::sanitize_values( array( 'cf_course' => 'A<script>' ), $definitions ), $definitions, true ) );
-		$this->assertArrayHasKey( 'cf_breakfast', Booking_Custom_Fields::validate_values( array( 'cf_course' => 'A', 'cf_breakfast' => 'forged' ), $definitions, true ) );
+		$this->assertArrayHasKey(
+			'cf_breakfast',
+			Booking_Custom_Fields::validate_values(
+				array(
+					'cf_course'    => 'A',
+					'cf_breakfast' => 'forged',
+				),
+				$definitions,
+				true
+			)
+		);
 		$this->assertArrayHasKey( 'cf_course', Booking_Custom_Fields::validate_values( array(), $definitions, true ) );
-		$this->assertSame( 'B', Booking_Custom_Fields::normalize_snapshot( array( array( 'id' => 'cf_course', 'label' => 'Course', 'type' => 'select', 'value' => 'B' ) ) )[0]['value'] );
-		$empty = Booking_Custom_Fields::sanitize_definitions_input( array( array( 'label' => 'Course', 'type' => 'radio', 'choices' => " \n " ) ) );
+		$this->assertSame(
+			'B',
+			Booking_Custom_Fields::normalize_snapshot(
+				array(
+					array(
+						'id'    => 'cf_course',
+						'label' => 'Course',
+						'type'  => 'select',
+						'value' => 'B',
+					),
+				)
+			)[0]['value']
+		);
+		$empty = Booking_Custom_Fields::sanitize_definitions_input(
+			array(
+				array(
+					'label'   => 'Course',
+					'type'    => 'radio',
+					'choices' => " \n ",
+				),
+			)
+		);
 		$this->assertArrayHasKey( '0', $empty['errors'] );
-		$invalid_default = Booking_Custom_Fields::sanitize_definitions_input( array( array( 'label' => 'Age', 'type' => 'number', 'default_value' => 'NaN' ) ) );
+		$invalid_default = Booking_Custom_Fields::sanitize_definitions_input(
+			array(
+				array(
+					'label'         => 'Age',
+					'type'          => 'number',
+					'default_value' => 'NaN',
+				),
+			)
+		);
 		$this->assertArrayHasKey( '0', $invalid_default['errors'] );
 		$this->assertSame( 'choices', $empty['error_fields']['0'] );
 		$this->assertSame( 'default_value', $invalid_default['error_fields']['0'] );
@@ -99,7 +279,14 @@ class Booking_Custom_Fields_Test extends WP_UnitTestCase {
 	 */
 	public function test_draft_values_keep_missing_keys_distinct_from_empty_values(): void {
 		$definitions = Booking_Custom_Fields::normalize_definitions(
-			array( array( 'id' => 'cf_age', 'label' => 'Age', 'type' => 'number', 'default_value' => '12' ) )
+			array(
+				array(
+					'id'            => 'cf_age',
+					'label'         => 'Age',
+					'type'          => 'number',
+					'default_value' => '12',
+				),
+			)
 		);
 		$this->assertSame( array(), Booking_Custom_Fields::sanitize_values( array(), $definitions, true ) );
 		$this->assertSame( array( 'cf_age' => '' ), Booking_Custom_Fields::sanitize_values( array( 'cf_age' => '' ), $definitions, true ) );
@@ -215,7 +402,18 @@ class Booking_Custom_Fields_Test extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
-			$this->assertSame( $case['expected'], Booking_Custom_Fields::normalize_definitions( $case['raw'] ), $case['test_condition_name'] );
+			$actual = Booking_Custom_Fields::normalize_definitions( $case['raw'] );
+			$this->assertSame(
+				$case['expected'],
+				array_map(
+					static function ( array $row ): array {
+						unset( $row['target'], $row['menu_ids'] );
+						return $row;
+					},
+					$actual
+				),
+				$case['test_condition_name']
+			);
 		}
 
 		// 上限を超えた行は、上限の件数で切る（境界値）。

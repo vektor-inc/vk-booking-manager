@@ -105,6 +105,7 @@ import {
 	buildSlotRequestKey,
 	clearSlotLostNotice,
 	clearAllConfirmFields,
+	moveConfirmFields,
 	findRestorableSlot,
 	isSameIdSet,
 	shouldSkipOnlySlotAutoSelect,
@@ -708,6 +709,12 @@ export const ReservationApp = ( {
 		() => menus.find( ( menu ) => menu.id === menuId ),
 		[ menus, menuId ]
 	);
+	// メニュー REST が返す表示用の値を使う。メニュー未選択時はサイト共通値を使う。
+	const menuGuestsCountLabel =
+		currentMenu?.vkbm_guests_count_label ??
+		providerSettings.guestsCountLabel;
+	const menuGuestsUnitLabel =
+		currentMenu?.vkbm_guests_unit_label ?? providerSettings.guestsUnitLabel;
 	// 泊単位のプランか（#575）。REST の vkbm_lodging はサーバー側の宿泊判定（Service_Menu_Post_Type::is_night_unit()）
 	// を通った値で、泊単位でなければ null。宿泊用の画面へ切り替える分岐はこの値だけで行う。
 	const isLodgingMenu = Boolean( currentMenu?.vkbm_lodging );
@@ -2351,14 +2358,14 @@ export const ReservationApp = ( {
 			isPerBooking: true,
 			includedGuests,
 			currencySymbol,
-			guestsUnitLabel: providerSettings.guestsUnitLabel,
+			guestsUnitLabel: menuGuestsUnitLabel,
 		} );
 		return [
 			{ key: 'tour-fee', ...tourFeeRow },
 			...buildExtraGuestFeeRows( {
 				extraTiers: extraGuestTiers,
 				currencySymbol,
-				guestsUnitLabel: providerSettings.guestsUnitLabel,
+				guestsUnitLabel: menuGuestsUnitLabel,
 			} ).map( ( extraRow, index ) => ( {
 				key: `extra-guest-${ index }`,
 				...extraRow,
@@ -2370,7 +2377,7 @@ export const ReservationApp = ( {
 		includedGuests,
 		extraGuestTiers,
 		providerSettings.currencySymbol,
-		providerSettings.guestsUnitLabel,
+		menuGuestsUnitLabel,
 	] );
 
 	// #503: 予約確定時・下書き計算と同じ式で合計を出す。
@@ -2435,7 +2442,7 @@ export const ReservationApp = ( {
 			// 追加料金を使うときは見出しを「ツアー料金（3名まで）」にする（#1175）。
 			includedGuests: isExtraGuestFee ? includedGuests : 0,
 			currencySymbol,
-			guestsUnitLabel: providerSettings.guestsUnitLabel,
+			guestsUnitLabel: menuGuestsUnitLabel,
 		} );
 		// #503: 料金区分ありのメニューは「サービス基本料金」行を出さず、区分ごとの行
 		// （「大人（¥5,000 × 2名）」＋小計。0名の区分は省く）を出す（確認画面 #338 と同じ考え方）。
@@ -2446,7 +2453,7 @@ export const ReservationApp = ( {
 				? buildPriceTierRows( {
 						tiers: pricedGuestTiers,
 						currencySymbol,
-						guestsUnitLabel: providerSettings.guestsUnitLabel,
+						guestsUnitLabel: menuGuestsUnitLabel,
 				  } ).map( ( tierRow, index ) => ( {
 						key: `tier-${ index }`,
 						label: tierRow.label,
@@ -2473,7 +2480,7 @@ export const ReservationApp = ( {
 		const extraGuestRows = buildExtraGuestFeeRows( {
 			extraTiers: extraGuestTiers,
 			currencySymbol,
-			guestsUnitLabel: providerSettings.guestsUnitLabel,
+			guestsUnitLabel: menuGuestsUnitLabel,
 		} ).map( ( extraRow, index ) => ( {
 			key: `extra-guest-${ index }`,
 			label: extraRow.label,
@@ -2557,7 +2564,7 @@ export const ReservationApp = ( {
 			buildApiPath( '/vkbm/v1/service-menus', {
 				per_page: 100,
 				_fields:
-					'id,title,meta,menu_order,vkbm_menu_group,vkbm_nomination_min_guests,vkbm_assignable_staff_ids,vkbm_lodging,vkbm_price_unit,vkbm_extra_guest_fee,price_hidden',
+					'id,title,meta,menu_order,vkbm_menu_group,vkbm_nomination_min_guests,vkbm_assignable_staff_ids,vkbm_lodging,vkbm_price_unit,vkbm_extra_guest_fee,vkbm_guests_count_label,vkbm_guests_unit_label,price_hidden',
 				status: canViewPrivateMenus ? 'publish,private' : undefined,
 				include:
 					includeIds.length > 0 ? includeIds.join( ',' ) : undefined,
@@ -3620,6 +3627,17 @@ export const ReservationApp = ( {
 				}
 
 				storeDraftToken( token, response?.expires_in || 1800 );
+				if ( queryDefaults.reselect && queryDefaults.draft ) {
+					try {
+						moveConfirmFields(
+							window.sessionStorage,
+							queryDefaults.draft,
+							token
+						);
+					} catch ( error ) {
+						// 保存領域が使えない場合は入力値の引き継ぎを省く。
+					}
+				}
 
 				if ( typeof window !== 'undefined' ) {
 					const url = new URL( window.location.href );
@@ -3629,7 +3647,7 @@ export const ReservationApp = ( {
 					window.location.href = url.toString();
 				}
 			} ),
-		[]
+		[ queryDefaults.reselect, queryDefaults.draft ]
 	);
 
 	const handleProceed = useCallback( () => {
@@ -3806,6 +3824,17 @@ export const ReservationApp = ( {
 				}
 
 				storeDraftToken( token, expiresIn );
+				if ( queryDefaults.reselect && queryDefaults.draft ) {
+					try {
+						moveConfirmFields(
+							window.sessionStorage,
+							queryDefaults.draft,
+							token
+						);
+					} catch ( error ) {
+						// 保存領域が使えない場合は入力値の引き継ぎを省く。
+					}
+				}
 
 				if ( typeof window !== 'undefined' ) {
 					const url = new URL( window.location.href );
@@ -4062,8 +4091,14 @@ export const ReservationApp = ( {
 					otherConditionsLabel={
 						providerSettings.otherConditionsLabel
 					}
-					guestsCountLabel={ providerSettings.guestsCountLabel }
-					guestsUnitLabel={ providerSettings.guestsUnitLabel }
+					guestsCountLabel={
+						booking?.guests_count_label ??
+						providerSettings.guestsCountLabel
+					}
+					guestsUnitLabel={
+						booking?.guests_unit_label ??
+						providerSettings.guestsUnitLabel
+					}
 					currencySymbol={ providerSettings.currencySymbol || null }
 				/>
 			</div>
@@ -4519,12 +4554,8 @@ export const ReservationApp = ( {
 								) }
 								siteToday={ providerSettings.siteToday || '' }
 								locale={ userBootstrap?.locale }
-								guestsCountLabel={
-									providerSettings.guestsCountLabel
-								}
-								guestsUnitLabel={
-									providerSettings.guestsUnitLabel
-								}
+								guestsCountLabel={ menuGuestsCountLabel }
+								guestsUnitLabel={ menuGuestsUnitLabel }
 								currencySymbol={
 									providerSettings.currencySymbol || null
 								}
@@ -4805,9 +4836,7 @@ export const ReservationApp = ( {
 											className="vkbm-plan-summary__guests-label"
 											id="vkbm-reservation-guests-label"
 										>
-											{
-												providerSettings.guestsCountLabel
-											}
+											{ menuGuestsCountLabel }
 										</span>
 										{ /* 追加料金を使うメニューは、追加の人数ではなく全員の人数を入れることを入力欄の前で伝える（#1175）。 */ }
 										{ isExtraGuestFee && (
@@ -5017,9 +5046,7 @@ export const ReservationApp = ( {
 											className="vkbm-plan-summary__guests-label"
 											htmlFor="vkbm-reservation-guests"
 										>
-											{
-												providerSettings.guestsCountLabel
-											}
+											{ menuGuestsCountLabel }
 										</label>
 										{ /* 数値入力にして DOM 数を maxSelectableGuests に依存させない（大きな上限でのフリーズ防止）。 */ }
 										{ /* Use a numeric input so the DOM count stays constant regardless of maxSelectableGuests. */ }
@@ -5110,7 +5137,7 @@ export const ReservationApp = ( {
 															providerSettings.currencySymbol ||
 															null,
 														guestsUnitLabel:
-															providerSettings.guestsUnitLabel,
+															menuGuestsUnitLabel,
 													}
 												) }
 											/>

@@ -47,6 +47,14 @@ export const GuestVerifyResultScreen = ( { result } ) => {
 					}
 					reservationPageUrl={ reservationPageUrl }
 					{ ...getSummaryLabels( settings ) }
+					guestsLabel={
+						result?.booking?.guestsCountLabel ??
+						getSummaryLabels( settings ).guestsLabel
+					}
+					guestsUnitLabel={
+						result?.booking?.guestsUnitLabel ??
+						getSummaryLabels( settings ).guestsUnitLabel
+					}
 					containerRef={ resultRef }
 				/>
 			) }

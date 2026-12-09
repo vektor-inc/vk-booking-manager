@@ -13,6 +13,7 @@ namespace VKBookingManager\Common;
 
 use VKBookingManager\Bookings\Booking_Draft_Controller;
 use VKBookingManager\ProviderSettings\Settings_Repository;
+use VKBookingManager\PostTypes\Service_Menu_Post_Type;
 use WP_Error;
 
 use function __;
@@ -55,7 +56,11 @@ class Booking_Custom_Fields {
 	/**
 	 * 登録できる項目の上限。
 	 */
-	public const MAX_FIELDS = 10;
+	public const MAX_FIELDS = 30;
+
+	/** 対象メニューの選択方式。 */
+	public const TARGET_ALL      = 'all';
+	public const TARGET_SELECTED = 'selected';
 
 	/**
 	 * 項目名の上限文字数。
@@ -161,6 +166,48 @@ class Booking_Custom_Fields {
 	}
 
 	/**
+	 * 予約に適用する定義をメニュー ID から解決する。
+	 *
+	 * @param int                       $menu_id 予約対象のメニュー ID。
+	 * @param array<string, mixed>|null $settings 設定値。
+	 * @return array<int, array<string, mixed>> 適用する定義。
+	 */
+	public static function get_definitions_for_menu( int $menu_id, ?array $settings = null ): array {
+		$menu_available = self::is_available_menu( $menu_id );
+		return array_values(
+			array_filter(
+				self::get_definitions( $settings ),
+				static function ( array $definition ) use ( $menu_id, $menu_available ): bool {
+					return self::TARGET_ALL === $definition['target'] || ( $menu_available && in_array( $menu_id, $definition['menu_ids'], true ) );
+				}
+			)
+		);
+	}
+
+	/**
+	 * メニューが公開中か編集中の下書きで、アーカイブされていないか調べる。
+	 *
+	 * @param int $menu_id メニュー ID。
+	 * @return bool 利用できる場合は true。
+	 */
+	public static function is_available_menu( int $menu_id ): bool {
+		return $menu_id > 0 && Service_Menu_Post_Type::POST_TYPE === get_post_type( $menu_id ) && in_array( get_post_status( $menu_id ), array( 'publish', 'draft' ), true ) && '1' !== (string) get_post_meta( $menu_id, '_vkbm_is_archived', true );
+	}
+
+	/**
+	 * 選択対象の ID を正の整数で一意にする。削除済み ID は注意表示のため残す。
+	 *
+	 * @param mixed $raw メニュー ID の配列。
+	 * @return int[] メニュー ID。
+	 */
+	private static function normalize_menu_ids( $raw ): array {
+		if ( ! is_array( $raw ) ) {
+			return array();
+		}
+		return array_values( array_unique( array_filter( array_map( 'absint', $raw ) ) ) );
+	}
+
+	/**
 	 * 保存済みの定義を正規化する。ID・項目名が無い行と、重複した ID の行は捨て、上限件数で切る。
 	 *
 	 * @param mixed $raw 定義の配列。
@@ -189,6 +236,8 @@ class Booking_Custom_Fields {
 				'label'    => $label,
 				'type'     => $type,
 				'required' => ! empty( $row['required'] ),
+				'target'   => self::TARGET_SELECTED === ( $row['target'] ?? '' ) ? self::TARGET_SELECTED : self::TARGET_ALL,
+				'menu_ids' => self::normalize_menu_ids( $row['menu_ids'] ?? array() ),
 			);
 			if ( self::TYPE_SELECT === $type || self::TYPE_RADIO === $type ) {
 				$definition['choices'] = self::sanitize_choices( $row['choices'] ?? array() );
@@ -254,7 +303,13 @@ class Booking_Custom_Fields {
 				'label'    => $label,
 				'type'     => $type,
 				'required' => ! empty( $row['required'] ),
+				'target'   => self::TARGET_SELECTED === ( $row['target'] ?? '' ) ? self::TARGET_SELECTED : self::TARGET_ALL,
+				'menu_ids' => self::normalize_menu_ids( $row['menu_ids'] ?? array() ),
 			);
+			if ( self::TARGET_SELECTED === $definition['target'] && array() === $definition['menu_ids'] ) {
+				$result['errors'][ (string) $index ]       = __( 'No service menu is selected. Check a service menu or choose "All".', 'vk-booking-manager' );
+				$result['error_fields'][ (string) $index ] = 'menu_ids';
+			}
 			if ( self::TYPE_SELECT === $type || self::TYPE_RADIO === $type ) {
 				$definition['choices'] = self::sanitize_choices( $row['choices'] ?? array() );
 				if ( array() === $definition['choices'] ) {
@@ -294,7 +349,11 @@ class Booking_Custom_Fields {
 		$public = array();
 		foreach ( self::get_definitions( $settings ) as $definition ) {
 			$definition['max_length'] = self::get_max_length( $definition['type'] );
-			$public[]                 = $definition;
+			// 選択対象メニューの利用可否は予約保存時と同じ条件で判定する。
+			if ( self::TARGET_SELECTED === $definition['target'] ) {
+				$definition['menu_ids'] = array_values( array_filter( $definition['menu_ids'], array( self::class, 'is_available_menu' ) ) );
+			}
+			$public[] = $definition;
 		}
 
 		return $public;
@@ -496,9 +555,17 @@ class Booking_Custom_Fields {
 	 * @return array<int, array{id: string, label: string, type: string, value: string}> 編集画面の行。
 	 */
 	public static function merge_snapshot_with_definitions( array $snapshot, array $definitions ): array {
-		$rows     = $snapshot;
-		$seen_ids = array();
-		foreach ( $snapshot as $row ) {
+		$active_ids = array_column( $definitions, 'id' );
+		$rows       = array_values(
+			array_filter(
+				$snapshot,
+				static function ( array $row ) use ( $active_ids ): bool {
+					return '' !== $row['value'] || in_array( $row['id'], $active_ids, true );
+				}
+			)
+		);
+		$seen_ids   = array();
+		foreach ( $rows as $row ) {
 			$seen_ids[ $row['id'] ] = true;
 		}
 		foreach ( $definitions as $definition ) {

@@ -31,18 +31,19 @@ class Booking_Price_Display {
 	/**
 	 * 追加料金の1区分分の表記（「子供 ¥1,500 × 1名」）を返す（#1003）。
 	 *
-	 * 管理画面の予約詳細・メールで、区分ごとの追加料金の単価と超過人数を示す。人数の単位は基本設定の人数の単位に従う。
+	 * 管理画面の予約詳細・メールで、区分ごとの追加料金の単価と超過人数を示す。
 	 *
 	 * @param array{label: string, price: int, count: int} $tier 追加料金の区分（count は超過人数）。
+	 * @param string|null                                  $unit 数量の単位。省略時は共通設定。
 	 * @return string 表記（エスケープ前のテキスト）。
 	 */
-	public static function format_extra_guest_tier_text( array $tier ): string {
+	public static function format_extra_guest_tier_text( array $tier, ?string $unit = null ): string {
 		return sprintf(
 			/* translators: 1: price category name (e.g. Child), 2: extra fee per guest, 3: number of extra guests with unit (e.g. 1 guest). */
 			__( '%1$s %2$s × %3$s', 'vk-booking-manager' ),
 			(string) ( $tier['label'] ?? '' ),
 			VKBM_Helper::format_currency( max( 0, (int) ( $tier['price'] ?? 0 ) ) ),
-			vkbm_format_guests_count( max( 0, (int) ( $tier['count'] ?? 0 ) ) )
+			vkbm_format_guests_count( max( 0, (int) ( $tier['count'] ?? 0 ) ), $unit )
 		);
 	}
 
@@ -54,10 +55,11 @@ class Booking_Price_Display {
 	 *
 	 * @param int                                                       $guests      人数の合計。
 	 * @param array<int, array{label: string, price?: int, count: int}> $guest_tiers 区分ごとの人数内訳。
+	 * @param string|null                                               $unit 数量の単位。省略時は共通設定。
 	 * @return string 表記（エスケープ前のテキスト）。
 	 */
-	public static function format_guest_composition( int $guests, array $guest_tiers ): string {
-		$total       = vkbm_format_guests_count( max( 0, $guests ) );
+	public static function format_guest_composition( int $guests, array $guest_tiers, ?string $unit = null ): string {
+		$total       = vkbm_format_guests_count( max( 0, $guests ), $unit );
 		$composition = '';
 
 		foreach ( $guest_tiers as $tier ) {
@@ -70,7 +72,7 @@ class Booking_Price_Display {
 				/* translators: 1: price category name (e.g. Adult), 2: number of guests with unit (e.g. 4 guests). */
 				__( '%1$s %2$s', 'vk-booking-manager' ),
 				(string) ( $tier['label'] ?? '' ),
-				vkbm_format_guests_count( $count )
+				vkbm_format_guests_count( $count, $unit )
 			);
 
 			$composition = '' === $composition

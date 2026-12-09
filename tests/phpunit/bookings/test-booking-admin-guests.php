@@ -1,4 +1,9 @@
 <?php
+/**
+ * 管理画面での予約人数と数量表記の保存を検証する。
+ *
+ * @package VKBookingManager
+ */
 
 declare( strict_types=1 );
 
@@ -49,6 +54,7 @@ class Booking_Admin_Guests_Test extends WP_UnitTestCase {
 	 */
 	private $original_settings = false;
 
+	/** テスト前の設定を退避し、管理者へ切り替える。 */
 	protected function setUp(): void {
 		parent::setUp();
 		$this->set_current_user_with_caps();
@@ -57,6 +63,7 @@ class Booking_Admin_Guests_Test extends WP_UnitTestCase {
 		Staff_Editor::clear_nomination_enabled_cache();
 	}
 
+	/** テスト後に設定を戻す。 */
 	protected function tearDown(): void {
 		$_POST = array();
 		// テスト中に変更した基本設定オプションを元の状態へ復元する。
@@ -822,5 +829,82 @@ class Booking_Admin_Guests_Test extends WP_UnitTestCase {
 			'_vkbm_booking_meta_nonce' => wp_create_nonce( 'vkbm_booking_meta' ),
 			'vkbm_booking'             => $booking,
 		);
+	}
+	/**
+	 * 管理画面の新規保存・メニュー変更と、数量だけの編集で表記を固定する。
+	 *
+	 * @return void
+	 */
+	public function test_save_post_guests_labels(): void {
+		if ( Pro_Upsell::is_free_edition() ) {
+			$this->markTestSkipped( 'Pro 版の個別表記を確認するテスト。' );
+		}
+		$this->set_nomination_enabled( false );
+		$menu_a   = $this->create_menu();
+		$menu_b   = $this->create_menu();
+		$staff_id = $this->create_staff( 'Labels staff' );
+		foreach ( array( $menu_a, $menu_b ) as $menu_id ) {
+			update_post_meta( $menu_id, '_vkbm_staff_ids', array( $staff_id ) );
+			update_post_meta( $menu_id, '_vkbm_max_capacity', 3 );
+		}
+		update_post_meta( $menu_a, Service_Menu_Post_Type::META_GUESTS_UNIT_LABEL, '組' );
+		$booking_id = $this->create_booking( $menu_a, $staff_id, 1 );
+		$fields     = array(
+			'date'        => '2024-06-01',
+			'start_time'  => '10:00',
+			'end_time'    => '10:30',
+			'service_id'  => $menu_a,
+			'resource_id' => $staff_id,
+			'status'      => 'confirmed',
+			'guests'      => 1,
+		);
+		$_POST      = array(
+			'_vkbm_booking_meta_nonce' => wp_create_nonce( 'vkbm_booking_meta' ),
+			'vkbm_booking'             => $fields,
+		);
+		$admin      = new Booking_Admin();
+		$admin->save_post( $booking_id, get_post( $booking_id ) );
+		// 既存予約の保存だけでは、過去に無かった単位を書き足さない。
+		$this->assertFalse( metadata_exists( 'post', $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL ) );
+		$fields['allow_service_change'] = '1';
+		$fields['service_id_select']    = $menu_b;
+		$_POST['vkbm_booking']          = $fields;
+		$admin->save_post( $booking_id, get_post( $booking_id ) );
+		$this->assertFalse( metadata_exists( 'post', $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL ) );
+		$fields['service_id']        = $menu_b;
+		$fields['service_id_select'] = $menu_a;
+		$_POST['vkbm_booking']       = $fields;
+		$admin->save_post( $booking_id, get_post( $booking_id ) );
+		$this->assertSame( '組', get_post_meta( $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL, true ) );
+		update_post_meta( $menu_a, Service_Menu_Post_Type::META_GUESTS_UNIT_LABEL, '名' );
+		unset( $fields['allow_service_change'], $fields['service_id_select'] );
+		$fields['service_id']  = $menu_a;
+		$fields['guests']      = 2;
+		$_POST['vkbm_booking'] = $fields;
+		$admin->save_post( $booking_id, get_post( $booking_id ) );
+		$this->assertSame( '組', get_post_meta( $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL, true ) );
+		$fields['service_id']           = $menu_a;
+		$fields['allow_service_change'] = '1';
+		$fields['service_id_select']    = $menu_b;
+		$_POST['vkbm_booking']          = $fields;
+		$admin->save_post( $booking_id, get_post( $booking_id ) );
+		$this->assertFalse( metadata_exists( 'post', $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL ) );
+		$new_booking_id = $this->create_booking( $menu_a, $staff_id, 1 );
+		delete_post_meta( $new_booking_id, self::META_SERVICE_ID );
+		unset( $fields['allow_service_change'], $fields['service_id_select'] );
+		$fields['date']        = '2024-06-02';
+		$fields['guests']      = 1;
+		$_POST['vkbm_booking'] = $fields;
+		$admin->save_post( $new_booking_id, get_post( $new_booking_id ) );
+		$this->assertSame( '名', get_post_meta( $new_booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL, true ) );
+		// 削除済みメニューの予約を再保存しても、受け付け時点の表記を保持する。
+		$deleted_booking_id = $this->create_booking( $menu_a, $staff_id, 1 );
+		update_post_meta( $deleted_booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL, '組' );
+		wp_delete_post( $menu_a, true );
+		$fields['service_id'] = $menu_a;
+		$_POST['vkbm_booking'] = $fields;
+		$admin->save_post( $deleted_booking_id, get_post( $deleted_booking_id ) );
+		$this->assertSame( '組', get_post_meta( $deleted_booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL, true ), '削除済みメニューの予約を再保存しても表記を保持' );
+		$_POST = array();
 	}
 }

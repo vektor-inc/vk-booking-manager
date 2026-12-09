@@ -1,4 +1,5 @@
 @use "breakpoints" as *;
+@use "mixins" as *;
 
 // =============================================================================
 // ヘッダー・画面全体のレイアウト
@@ -1125,4 +1126,106 @@
 		--vkbm-axis-width: 64px;
 		--vkbm-resource-min-width: 180px;
 	}
+}
+
+// =============================================================================
+// 宿泊の月表示と週ごとの予約帯
+// =============================================================================
+
+.vkbm-month-calendar--lodging .vkbm-month-calendar__weekdays {
+	gap: 0;
+	border: 1px solid var(--vkbm--admin--color--border);
+	border-radius: 6px 6px 0 0;
+	overflow: hidden;
+}
+
+.vkbm-month-calendar--lodging .vkbm-month-calendar__weekday {
+	border-radius: 0;
+}
+
+.vkbm-month-calendar--lodging .vkbm-month-calendar__grid {
+	gap: 0;
+}
+
+.vkbm-month-calendar--lodging .vkbm-month-calendar__week {
+	display: grid;
+	grid-column: 1 / -1;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	position: relative;
+	min-height: calc(88px + var(--vkbm-lanes) * 30px);
+}
+
+.vkbm-month-calendar--lodging .vkbm-month-calendar__cell {
+	border-radius: 0;
+	border-right: 0;
+	border-style: solid;
+	box-sizing: border-box;
+	min-height: 100%;
+	padding: 8px;
+}
+
+.vkbm-month-calendar--lodging .vkbm-month-calendar__week + .vkbm-month-calendar__week .vkbm-month-calendar__cell {
+	border-top: 0;
+}
+
+.vkbm-month-calendar--lodging .vkbm-month-calendar__cell:last-of-type {
+	border-right: 1px solid var(--vkbm--admin--color--border);
+}
+
+.vkbm-month-calendar__availability,
+.vkbm-month-calendar__slot-count {
+	font-size: var(--vkbm--admin--font-size--xs);
+	white-space: nowrap;
+}
+
+.vkbm-month-calendar__bar {
+	position: absolute;
+	z-index: 1;
+	left: calc(var(--bar-start) * 100% / 7);
+	width: calc((var(--bar-end) - var(--bar-start)) * 100% / 7);
+	top: calc(82px + var(--bar-lane) * 30px);
+	height: 26px;
+	box-sizing: border-box;
+	padding: 3px 6px;
+	border: 1px solid;
+	border-radius: 5px;
+	color: var(--vkbm--admin--color--text);
+	text-decoration: none;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.vkbm-month-calendar__bar.vkbm-month-booking--confirmed {
+	border-color: var(--vkbm--admin--color--accent);
+}
+
+.vkbm-month-calendar__bar.vkbm-month-booking--pending {
+	border-color: var(--vkbm--admin--status-pending-label);
+}
+
+.vkbm-month-calendar__bar.vkbm-month-booking--cancelled {
+	border-color: var(--vkbm--admin--status-cancelled-label);
+}
+
+.vkbm-month-calendar__bar.vkbm-month-booking--no-show {
+	border-color: var(--vkbm--admin--status-no-show-label);
+}
+
+.vkbm-month-calendar__bar--continued-start {
+	border-left-width: 2px;
+	border-left-style: dashed;
+	border-top-left-radius: 0;
+	border-bottom-left-radius: 0;
+}
+
+.vkbm-month-calendar__bar--continued-end {
+	border-right-width: 2px;
+	border-right-style: dashed;
+	border-top-right-radius: 0;
+	border-bottom-right-radius: 0;
+}
+
+.vkbm-month-calendar__bar:focus-visible {
+	@include vkbm-focus-ring;
 }

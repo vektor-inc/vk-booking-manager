@@ -24,6 +24,44 @@ use WP_UnitTestCase;
  * @group notifications
  */
 class Booking_Notification_Guests_Line_Test extends WP_UnitTestCase {
+	/**
+	 * 保存済み予約の通知は予約メタを使い、メタが無い予約は共通設定に従う。
+	 */
+	public function test_booking_unit_snapshot_in_notification(): void {
+		$menu_id    = $this->create_menu( '単位テスト', true );
+		$booking_id = $this->create_booking( $menu_id, 4, array() );
+		update_post_meta( $menu_id, Service_Menu_Post_Type::META_GUESTS_UNIT_LABEL, '台' );
+		update_post_meta( $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_COUNT_LABEL, '参加組数' );
+		update_post_meta( $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL, '組' );
+		$service       = new Booking_Notification_Service( new Settings_Repository() );
+		$draft_build   = new ReflectionMethod( Booking_Notification_Service::class, 'build_draft_payload' );
+		$build         = new ReflectionMethod( Booking_Notification_Service::class, 'build_booking_payload' );
+		$lines         = new ReflectionMethod( Booking_Notification_Service::class, 'get_reservation_information_lines' );
+		$draft_payload = $draft_build->invoke(
+			$service,
+			array(
+				'menu_id' => $menu_id,
+				'guests'  => 4,
+			),
+			''
+		);
+		$draft_lines   = $lines->invoke( $service, $draft_payload );
+		if ( Pro_Upsell::is_free_edition() ) {
+			// 無料版では、メニューごとの数量の見出し・単位を表示に使わず、共通設定に従う（docs/specification-service-menu.md「数量の表記」）。
+			$this->assertContains( $this->guests_line( 4 ), $draft_lines );
+			$this->assertStringNotContainsString( '4台', implode( "\n", $draft_lines ) );
+		} else {
+			$this->assertStringContainsString( '4台', implode( "\n", $draft_lines ) );
+		}
+		$payload = $build->invoke( $service, $booking_id );
+		/* translators: 1: quantity heading, 2: quantity with unit. */
+		$this->assertContains( sprintf( __( '%1$s: %2$s', 'vk-booking-manager' ), '参加組数', '4組' ), $lines->invoke( $service, $payload ) );
+
+		delete_post_meta( $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_COUNT_LABEL );
+		delete_post_meta( $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL );
+		$payload = $build->invoke( $service, $booking_id );
+		$this->assertContains( $this->guests_line( 4 ), $lines->invoke( $service, $payload ) );
+	}
 
 	/**
 	 * 人数の行は、2 名以上の予約と、複数人予約を受け付けるメニューの予約（1 名でも）に出す（#1126）。

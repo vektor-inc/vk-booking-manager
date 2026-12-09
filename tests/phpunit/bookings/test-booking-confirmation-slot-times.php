@@ -447,6 +447,20 @@ class Booking_Confirmation_Slot_Times_Test extends WP_UnitTestCase {
 				),
 			),
 			array(
+				'test_condition_name' => '一覧に残す終了済みも予約確定は期間外で断る',
+				'conditions'          => array(
+					'service_period_end' => '2026-10-04',
+					'keep_ended_in_list' => true,
+					'server_slot'        => self::MONDAY_SLOT,
+					'draft_slot'         => self::MONDAY_SLOT,
+				),
+				'expected'            => array(
+					'error_code'        => 'service_period_out_of_range',
+					'status'            => 400,
+					'revalidates_slots' => false,
+				),
+			),
+			array(
 				'test_condition_name' => '提供期間の開始日が予約日の翌日 => 400 service_period_out_of_range',
 				'conditions'          => array(
 					'service_period_start' => '2026-10-06',
@@ -527,6 +541,9 @@ class Booking_Confirmation_Slot_Times_Test extends WP_UnitTestCase {
 			}
 			if ( isset( $case['conditions']['service_period_mode'] ) ) {
 				update_post_meta( $menu_id, '_vkbm_service_period_mode', $case['conditions']['service_period_mode'] );
+			}
+			if ( ! empty( $case['conditions']['keep_ended_in_list'] ) ) {
+				update_post_meta( $menu_id, '_vkbm_keep_ended_in_list', '1' );
 			}
 			// 提供期間（開始日・終了日）。
 			foreach ( array(
