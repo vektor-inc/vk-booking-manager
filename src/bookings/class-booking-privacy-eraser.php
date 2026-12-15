@@ -257,7 +257,13 @@ class Booking_Privacy_Eraser {
 			$service_id    = (int) get_post_meta( $booking_id, self::META_SERVICE_ID, true );
 			$service_title = $service_id > 0 ? get_the_title( $service_id ) : '';
 			if ( '' === $service_title ) {
-				$service_title = __( 'Menu not set', 'vk-booking-manager' );
+				$service_title = vkbm_get_admin_menu_label_text(
+					__( 'Menu not set', 'vk-booking-manager' ),
+					/* translators: %1$s: 設定したメニューの呼び方。 */
+					__( '%1$s not set', 'vk-booking-manager' ),
+					array(),
+					false
+				);
 			}
 			$labels[] = sprintf(
 				/* translators: 1: Reservation date and time, 2: Service menu name. */

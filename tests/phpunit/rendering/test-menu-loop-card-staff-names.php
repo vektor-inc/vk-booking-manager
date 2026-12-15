@@ -276,6 +276,11 @@ class Menu_Loop_Card_Staff_Names_Test extends WP_UnitTestCase {
 	 * @return int 発行された SELECT の数。
 	 */
 	private function count_posts_queries( callable $render, int $menu_count, int $per_menu, int $staff_total ): int {
+		// 本番と同じく、メタを既定値つきで登録した状態で数える。WordPress 7.1 以前のテスト用ライブラリは
+		// 各テストの後で登録済みメタを消すため、登録し直さないと、メタの行が無いメニューで既定値を引くときの
+		// 投稿の読み込み（メニュー1件ごとに1回。#1268）を見逃す。
+		( new Service_Menu_Post_Type() )->register_meta();
+
 		$staff_ids = array();
 		for ( $i = 1; $i <= $staff_total; $i++ ) {
 			$staff_ids[] = $this->create_resource( 'Staff' . $i, $i );

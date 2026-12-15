@@ -7,6 +7,7 @@ import {
 	getTokyoDateParts,
 	createShiftForMonth,
 	getServiceMenuId,
+	loginAsAdmin,
 } from '../utils/helpers';
 import { checkConfirmConsents } from '../utils/consent-helpers';
 
@@ -92,15 +93,12 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 	/**
 	 * wp-login.php 経由で作成済みユーザーとしてログインする。
 	 *
+	 * 入力と送信後の待ち合わせは、共通のログインヘルパー（ユーザー名とパスワードを渡せる）に任せる（#1268）。
+	 *
 	 * @param page Playwright ページ。
 	 */
 	const login = async ( page: Page ) => {
-		// baseURL 未設定でも動くよう WP_BASE_URL を明示する（他の遷移と統一）。
-		await page.goto( `${ WP_BASE_URL }/wp-login.php` );
-		await page.locator( '#user_login' ).fill( username );
-		await page.locator( '#user_pass' ).fill( password );
-		await page.locator( '#wp-submit' ).click();
-		await page.waitForLoadState( 'networkidle' );
+		await loginAsAdmin( page, username, password );
 	};
 
 	/**
@@ -521,14 +519,12 @@ test.describe( 'Issue #90: no-nomination is reflected on the form', () => {
 	/**
 	 * wp-login.php 経由で作成済みユーザーとしてログインする。
 	 *
+	 * 入力と送信後の待ち合わせは、共通のログインヘルパー（ユーザー名とパスワードを渡せる）に任せる（#1268）。
+	 *
 	 * @param page Playwright ページ。
 	 */
 	const login = async ( page: Page ) => {
-		await page.goto( '/wp-login.php' );
-		await page.locator( '#user_login' ).fill( username );
-		await page.locator( '#user_pass' ).fill( password );
-		await page.locator( '#wp-submit' ).click();
-		await page.waitForLoadState( 'networkidle' );
+		await loginAsAdmin( page, username, password );
 	};
 
 	test( '不具合1: 指名なしのお気に入りを適用するとフォームのスタッフ選択が「指名なし」になる', async ( {

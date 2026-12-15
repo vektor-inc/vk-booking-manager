@@ -1138,3 +1138,9 @@ $vkbm-provider-settings-tabs: store, system, notation, multilingual, attendees,
 	word-break: keep-all;
 	overflow-wrap: anywhere;
 }
+
+// AI 連携の説明文で小書き文字が行頭へ送られるのを防ぐ。
+.vkbm-ai-connector-description,
+.vkbm-ai-connector-settings p {
+	line-break: strict;
+}

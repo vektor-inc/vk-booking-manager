@@ -4,7 +4,7 @@
 
 namespace Composer\Autoload;
 
-class ComposerStaticInit748f77bcd61cb1c2eef703c6b906a2e4
+class ComposerStaticInit026aea604f0c43648f7f83e82eb1ad36
 {
     public static $classMap = array (
         'Composer\\InstalledVersions' => __DIR__ . '/..' . '/composer/InstalledVersions.php',
@@ -96,6 +96,7 @@ class ComposerStaticInit748f77bcd61cb1c2eef703c6b906a2e4
         'VKBookingManager\\Common\\Reservation_Page_Url' => __DIR__ . '/../..' . '/src/common/class-reservation-page-url.php',
         'VKBookingManager\\Common\\Resource_Tag_Id_List' => __DIR__ . '/../..' . '/src/common/class-resource-tag-id-list.php',
         'VKBookingManager\\Common\\Scheduled_Events' => __DIR__ . '/../..' . '/src/common/class-scheduled-events.php',
+        'VKBookingManager\\Common\\Service_Menu_Validator' => __DIR__ . '/../..' . '/src/common/class-service-menu-validator.php',
         'VKBookingManager\\Common\\Service_Period' => __DIR__ . '/../..' . '/src/common/class-service-period.php',
         'VKBookingManager\\Common\\Site_Url' => __DIR__ . '/../..' . '/src/common/class-site-url.php',
         'VKBookingManager\\Common\\Staff_Conflict_Detector' => __DIR__ . '/../..' . '/src/common/class-staff-conflict-detector.php',
@@ -145,9 +146,11 @@ class ComposerStaticInit748f77bcd61cb1c2eef703c6b906a2e4
         'VKBookingManager\\REST\\Menu_Preview_Controller' => __DIR__ . '/../..' . '/src/rest/class-menu-preview-controller.php',
         'VKBookingManager\\REST\\Provider_Settings_Controller' => __DIR__ . '/../..' . '/src/rest/class-provider-settings-controller.php',
         'VKBookingManager\\REST\\Reservation_Content_Routes' => __DIR__ . '/../..' . '/src/rest/class-reservation-content-routes.php',
+        'VKBookingManager\\Resources\\Booking_Linked_Post_Delete_Guard' => __DIR__ . '/../..' . '/src/resources/class-booking-linked-post-delete-guard.php',
         'VKBookingManager\\Resources\\Resource_Schedule_Meta_Box' => __DIR__ . '/../..' . '/src/resources/class-resource-schedule-meta-box.php',
         'VKBookingManager\\Resources\\Resource_Schedule_Template_Repository' => __DIR__ . '/../..' . '/src/resources/class-resource-schedule-template-repository.php',
         'VKBookingManager\\Resources\\Resource_Tag_Taxonomy' => __DIR__ . '/../..' . '/src/resources/class-resource-tag-taxonomy.php',
+        'VKBookingManager\\Resources\\Service_Menu_Delete_Guard' => __DIR__ . '/../..' . '/src/resources/class-service-menu-delete-guard.php',
         'VKBookingManager\\Shifts\\Shift_Editor' => __DIR__ . '/../..' . '/src/shifts/class-shift-editor.php',
         'VKBookingManager\\Shifts\\Shift_Lodging_Editor' => __DIR__ . '/../..' . '/src/shifts/class-shift-lodging-editor.php',
         'VKBookingManager\\Shifts\\Shift_Sale_Days' => __DIR__ . '/../..' . '/src/shifts/class-shift-sale-days.php',
@@ -159,7 +162,7 @@ class ComposerStaticInit748f77bcd61cb1c2eef703c6b906a2e4
     public static function getInitializer(ClassLoader $loader)
     {
         return \Closure::bind(function () use ($loader) {
-            $loader->classMap = ComposerStaticInit748f77bcd61cb1c2eef703c6b906a2e4::$classMap;
+            $loader->classMap = ComposerStaticInit026aea604f0c43648f7f83e82eb1ad36::$classMap;
 
         }, null, ClassLoader::class);
     }

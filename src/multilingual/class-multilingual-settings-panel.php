@@ -42,7 +42,7 @@ use function restore_previous_locale;
 use function sprintf;
 use function switch_to_locale;
 use function vkbm_get_base_label;
-use function vkbm_get_menu_label;
+use function vkbm_get_custom_base_menu_label;
 use function vkbm_get_resource_label_singular;
 use function vkbm_get_other_conditions_label;
 use function wp_get_available_translations;
@@ -548,7 +548,8 @@ class Multilingual_Settings_Panel {
 	 * @return string エスケープ済みの HTML。一覧を開けない利用者には文字だけを返す。
 	 */
 	private function get_service_menu_list_link(): string {
-		$label = esc_html( vkbm_get_menu_label() );
+		$menu_label = vkbm_get_custom_base_menu_label();
+		$label      = esc_html( '' !== $menu_label ? $menu_label : __( 'Menu', 'vk-booking-manager' ) );
 		if ( ! current_user_can( Capabilities::MANAGE_SERVICE_MENUS ) ) {
 			return $label;
 		}

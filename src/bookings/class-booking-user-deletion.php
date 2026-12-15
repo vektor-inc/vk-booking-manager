@@ -307,7 +307,15 @@ class Booking_User_Deletion {
 				</p>
 				<p id="vkbm-user-deletion-help">
 				<?php
-				esc_html_e( 'Dates, menus, prices, and reservation statuses stay, so sales and booking totals do not change.', 'vk-booking-manager' );
+				echo esc_html(
+					vkbm_get_admin_menu_label_text(
+						__( 'Dates, menus, prices, and reservation statuses stay, so sales and booking totals do not change.', 'vk-booking-manager' ),
+						/* translators: %1$s: 設定したメニューの呼び方。 */
+						__( 'Dates, %1$s, prices, and reservation statuses stay, so sales and booking totals do not change.', 'vk-booking-manager' ),
+						array(),
+						true
+					)
+				);
 				if ( current_user_can( Capabilities::MANAGE_RESERVATIONS ) ) {
 					echo ' ' . wp_kses_post( self::link_list( __( 'Reservations you do not anonymize now can be anonymized later from the reservation list.', 'vk-booking-manager' ) ) );
 				}

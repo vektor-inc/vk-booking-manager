@@ -26,13 +26,18 @@
 	background: var(--vkbm--admin--color--surface);
 	border-radius: 8px;
 	box-shadow: 0 8px 32px rgba(0, 0, 0, 0.24);
-	padding: 20px 24px;
+	padding: 20px 24px 24px;
+	// 狭い画面でも長音や小書き文字を行頭に送らない。
+	line-break: strict;
 }
 
 .vkbm-guard-dialog__title {
 	margin: 0 0 12px;
 	font-size: 1.1em;
 	font-weight: 600;
+	// 日本語の語句の分断と、末尾の1文字だけの折り返しを抑える。
+	word-break: auto-phrase;
+	text-wrap: balance;
 }
 
 .vkbm-guard-dialog__body {
@@ -68,8 +73,17 @@
 }
 
 .vkbm-guard-dialog__list {
-	margin: 0 0 10px;
+	margin: 0 0 14px;
 	padding-left: 1.2em;
+
+	// 同じメニューのリンクを近づけ、メニュー間を広くして所属を示す。
+	li + li {
+		margin-top: 10px;
+	}
+
+	li p {
+		margin: 0;
+	}
 }
 
 .vkbm-guard-dialog__footer {
@@ -105,6 +119,9 @@
 		align-items: center;
 		gap: 6px;
 		font-weight: 600;
+		line-break: strict;
+		word-break: auto-phrase;
+		text-wrap: balance;
 	}
 
 	.vkbm-resource-guard-notice__list {

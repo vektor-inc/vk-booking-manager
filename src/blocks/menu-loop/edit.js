@@ -1,3 +1,7 @@
+import {
+	buildMenuLabels,
+	menuLabelText,
+} from '../reservation/components/menu-label';
 import { __, _x } from '@wordpress/i18n';
 import { useBlockProps, InspectorControls } from '@wordpress/block-editor';
 import {
@@ -14,8 +18,21 @@ import { useSelect } from '@wordpress/data';
 import metadata from './block.json';
 import { flattenBlocks, sanitizeIdentifier } from '../shared/utils';
 
+const { menuLabelPlural } = buildMenuLabels(
+	window.vkbmAdminMenuLabels?.menuLabel,
+	window.vkbmAdminMenuLabels?.menuLabelPlural
+);
+
 const ORDER_BY_OPTIONS = [
-	{ label: __( 'Menu order', 'vk-booking-manager' ), value: 'menu_order' },
+	{
+		label: menuLabelText(
+			menuLabelPlural,
+			__( 'Menu order', 'vk-booking-manager' ),
+			/* translators: %1$s: 設定したメニューの呼び方（複数形）。 */
+			__( '%1$s order', 'vk-booking-manager' )
+		),
+		value: 'menu_order',
+	},
 	{ label: __( 'title', 'vk-booking-manager' ), value: 'title' },
 	{ label: __( 'Release date', 'vk-booking-manager' ), value: 'date' },
 	{ label: __( 'Update date', 'vk-booking-manager' ), value: 'modified' },
@@ -166,9 +183,11 @@ const EditComponent = ( { attributes, setAttributes, clientId } ) => {
 		<>
 			<InspectorControls>
 				<PanelBody
-					title={ __(
-						'Menu display settings',
-						'vk-booking-manager'
+					title={ menuLabelText(
+						menuLabelPlural,
+						__( 'Menu display settings', 'vk-booking-manager' ),
+						/* translators: %1$s: 設定したメニューの呼び方（複数形）。 */
+						__( '%1$s display settings', 'vk-booking-manager' )
 					) }
 				>
 					<TextControl

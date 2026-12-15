@@ -14,6 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 use DateTimeImmutable;
+use VKBookingManager\Common\Nomination_Min_Guests_Message;
 use VKBookingManager\Common\Reservation_Page_Url;
 use VKBookingManager\Assets\Common_Styles;
 use VKBookingManager\Attendees\Booking_Attendee_Display;
@@ -814,6 +815,10 @@ class Booking_Admin {
 									</option>
 								<?php endforeach; ?>
 							</select>
+							<?php
+							// 決済プラグインの返金欄など、予約ステータスの選択欄の直後に足したい表示の口。
+							do_action( 'vkbm_booking_status_field_after', $post );
+							?>
 						</td>
 					</tr>
 					<?php if ( $is_stay_booking ) : ?>
@@ -986,7 +991,18 @@ class Booking_Admin {
 								// 意味へ見直す。あわせて、隠れている選択肢が0件のときはこの注記自体を hidden にする。
 								printf(
 									/* translators: %s: Resource label (singular), e.g. "staff". */
-									esc_html__( 'Any %s who cannot take this booking (not enough remaining capacity for this menu, or already booked for another menu at this time) are excluded from the options.', 'vk-booking-manager' ),
+									esc_html(
+										vkbm_get_admin_menu_label_text(
+											/* translators: %s: リソースの呼び方または入力項目名。 */
+											__( 'Any %s who cannot take this booking (not enough remaining capacity for this menu, or already booked for another menu at this time) are excluded from the options.', 'vk-booking-manager' ),
+											/* translators: %1$s: メニューの呼び方、%2$s: 項目名またはリソースの呼び方。 */
+											__( 'Any %2$s who cannot take this booking (not enough remaining capacity for this %1$s, or already booked for another %1$s at this time) are excluded from the options.', 'vk-booking-manager' ),
+											array( '%1$s' ),
+											false,
+											// 外側の printf が呼び方の % を書式として解釈しないようにする。
+											str_replace( '%', '%%', vkbm_get_custom_base_menu_label() )
+										)
+									),
 									esc_html( $vkbm_singular )
 								);
 								?>
@@ -1091,9 +1107,31 @@ class Booking_Admin {
 										printf(
 											Industry_Presets::supports( 'lodging' )
 												? /* translators: %1$s: Resource label (singular), e.g. "room". */
-												esc_html__( 'Because this menu allows %1$s selection, the selected %1$s will be assigned to this entire group, making the time slot exclusive to this booking.', 'vk-booking-manager' )
+												esc_html(
+													vkbm_get_admin_menu_label_text(
+														/* translators: %s: リソースの呼び方または入力項目名。 */
+														__( 'Because this menu allows %1$s selection, the selected %1$s will be assigned to this entire group, making the time slot exclusive to this booking.', 'vk-booking-manager' ),
+														/* translators: %1$s: メニューの呼び方、%2$s: 項目名またはリソースの呼び方。 */
+														__( 'Because this %1$s allows %2$s selection, the selected %2$s will be assigned to this entire group, making the time slot exclusive to this booking.', 'vk-booking-manager' ),
+														array( '%1$s' ),
+														false,
+														// 外側の printf が呼び方の % を書式として解釈しないようにする。
+														str_replace( '%', '%%', vkbm_get_custom_base_menu_label() )
+													)
+												)
 												: /* translators: %s: Resource label (singular), e.g. "staff". */
-												esc_html__( 'Because this menu uses nomination, the nominated %s will take charge of this entire group, making the time slot exclusive to this booking.', 'vk-booking-manager' ),
+												esc_html(
+													vkbm_get_admin_menu_label_text(
+														/* translators: %s: リソースの呼び方または入力項目名。 */
+														__( 'Because this menu uses nomination, the nominated %s will take charge of this entire group, making the time slot exclusive to this booking.', 'vk-booking-manager' ),
+														/* translators: %1$s: メニューの呼び方、%2$s: 項目名またはリソースの呼び方。 */
+														__( 'Because this %1$s uses nomination, the nominated %2$s will take charge of this entire group, making the time slot exclusive to this booking.', 'vk-booking-manager' ),
+														array( '%1$s' ),
+														false,
+														// 外側の printf が呼び方の % を書式として解釈しないようにする。
+														str_replace( '%', '%%', vkbm_get_custom_base_menu_label() )
+													)
+												),
 											esc_html( $vkbm_singular )
 										);
 										?>
@@ -1156,15 +1194,42 @@ class Booking_Admin {
 					</tr>
 					<?php endif; ?>
 					<tr>
-						<th scope="row"><label for="vkbm-booking-service"><?php esc_html_e( 'Menu', 'vk-booking-manager' ); ?></label></th>
+						<th scope="row"><label for="vkbm-booking-service">
+						<?php
+						echo esc_html(
+							vkbm_get_admin_menu_label_text(
+								__( 'Menu', 'vk-booking-manager' ),
+								'%1$s'
+							)
+						);
+						?>
+						</label></th>
 						<td>
 							<input type="hidden" name="vkbm_booking[service_id]" value="<?php echo esc_attr( (string) $service_id ); ?>" />
 							<label class="vkbm-booking-service-change-toggle">
 								<input type="checkbox" id="vkbm-booking-allow-service-change" name="vkbm_booking[allow_service_change]" value="1" />
-								<?php esc_html_e( 'Change menu (exception)', 'vk-booking-manager' ); ?>
+								<?php
+								echo esc_html(
+									vkbm_get_admin_menu_label_text(
+										__( 'Change menu (exception)', 'vk-booking-manager' ),
+										/* translators: %1$s: 設定したメニューの呼び方。 */
+										__( 'Change %1$s (exception)', 'vk-booking-manager' )
+									)
+								);
+								?>
 							</label>
 							<select id="vkbm-booking-service" name="vkbm_booking[service_id_select]" disabled>
-								<option value="0"><?php esc_html_e( 'Select menu', 'vk-booking-manager' ); ?></option>
+								<option value="0">
+								<?php
+								echo esc_html(
+									vkbm_get_admin_menu_label_text(
+										__( 'Select menu', 'vk-booking-manager' ),
+										/* translators: %1$s: 設定したメニューの呼び方。 */
+										__( 'Select %1$s', 'vk-booking-manager' )
+									)
+								);
+								?>
+								</option>
 								<?php foreach ( $services as $service ) : ?>
 									<option value="<?php echo esc_attr( (string) $service->ID ); ?>" <?php selected( $service_id, $service->ID ); ?>>
 										<?php echo esc_html( get_the_title( $service ) ); ?>
@@ -1172,7 +1237,15 @@ class Booking_Admin {
 								<?php endforeach; ?>
 							</select>
 							<p class="description">
-								<?php esc_html_e( 'In principle, the menu selected at the time of reservation will not be changed. Please check and select only if you need to make changes (the price saved at the time of booking will not be changed).', 'vk-booking-manager' ); ?>
+								<?php
+								echo esc_html(
+									vkbm_get_admin_menu_label_text(
+										__( 'In principle, the menu selected at the time of reservation will not be changed. Please check and select only if you need to make changes (the price saved at the time of booking will not be changed).', 'vk-booking-manager' ),
+										/* translators: %1$s: 設定したメニューの呼び方。 */
+										Nomination_Min_Guests_Message::join_sentences( __( 'In principle, the %1$s selected at the time of reservation will not be changed.', 'vk-booking-manager' ), __( 'Please check and select only if you need to make changes (the price saved at the time of booking will not be changed).', 'vk-booking-manager' ) )
+									)
+								);
+								?>
 							</p>
 						</td>
 					</tr>
@@ -1235,7 +1308,17 @@ class Booking_Admin {
 						<td>
 							<span class="vkbm-booking-meta__value"><?php echo esc_html( $base_total_label ); ?></span>
 							<?php if ( $price_hidden ) : ?>
-								<p class="description"><?php esc_html_e( 'Prices are not shown to customers for this menu.', 'vk-booking-manager' ); ?></p>
+								<p class="description">
+								<?php
+								echo esc_html(
+									vkbm_get_admin_menu_label_text(
+										__( 'Prices are not shown to customers for this menu.', 'vk-booking-manager' ),
+										/* translators: %1$s: 設定したメニューの呼び方。 */
+										__( 'Prices are not shown to customers for this %1$s.', 'vk-booking-manager' )
+									)
+								);
+								?>
+								</p>
 							<?php endif; ?>
 							<?php
 							if ( ! $price_hidden && '' !== $tax_label ) {
@@ -1744,7 +1827,7 @@ class Booking_Admin {
 		$new['title']                     = __( 'Reservation title', 'vk-booking-manager' );
 		$new['vkbm_booking_reserver']     = __( 'Reserved name', 'vk-booking-manager' );
 		$new['vkbm_booking_datetime']     = __( 'Reservation date and time', 'vk-booking-manager' );
-		$new['vkbm_booking_service']      = __( 'Menu', 'vk-booking-manager' );
+		$new['vkbm_booking_service']      = \vkbm_get_admin_menu_label_text( __( 'Menu', 'vk-booking-manager' ), '%s' );
 		$new['vkbm_booking_resource']     = __( 'In charge', 'vk-booking-manager' );
 		$new['vkbm_booking_status']       = __( 'Reservation status', 'vk-booking-manager' );
 		$new['vkbm_booking_billed_total'] = __( 'Total billing amount', 'vk-booking-manager' );

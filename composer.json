@@ -41,5 +41,11 @@
 		"format": "phpcbf --standard=./.phpcs.xml --report-summary --report-source || true",
 		"lint": "phpcs --standard=./.phpcs.xml",
 		"phpcs": "phpcs --standard=./.phpcs.xml"
-	}
+	},
+	"repositories": [
+		{
+			"type": "vcs",
+			"url": "https://github.com/vektor-inc/vk-ai-connector-core"
+		}
+	]
 }

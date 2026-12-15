@@ -47,7 +47,7 @@ use function vkbm_sanitize_resource_menu_icon;
  * Handles the provider settings admin page.
  */
 class Provider_Settings_Page {
-	private const MENU_SLUG    = 'vkbm-provider-settings';
+	public const MENU_SLUG     = 'vkbm-provider-settings';
 	private const NONCE_ACTION = 'vkbm_provider_settings_save';
 	private const NONCE_NAME   = 'vkbm_provider_settings_nonce';
 
@@ -731,7 +731,15 @@ class Provider_Settings_Page {
 			),
 			esc_html__( 'Set the latest check-in time on the edit screen of each plan.', 'vk-booking-manager' ),
 			esc_url( $menu_list_url ),
-			esc_html__( 'Open the service menu list', 'vk-booking-manager' )
+			esc_html(
+				vkbm_get_admin_menu_label_text(
+					__( 'Open the service menu list', 'vk-booking-manager' ),
+					/* translators: %1$s: 設定したメニューの呼び方。 */
+					__( 'Open the list of %1$s', 'vk-booking-manager' ),
+					array(),
+					true
+				)
+			)
 		);
 	}
 
@@ -1173,7 +1181,19 @@ class Provider_Settings_Page {
 									</select>
 									<p class="description"><?php esc_html_e( 'When you select an industry, only the items commonly used in that industry are displayed, with representative values entered in advance.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'Other items are configured automatically in "System settings" and "Notation settings".', 'vk-booking-manager' ); ?> <?php esc_html_e( 'Save the industry preset to apply the changes to "System settings" and "Notation settings".', 'vk-booking-manager' ); ?></p>
 									<p class="description"><?php esc_html_e( 'Select "Custom" to configure all items individually (initial state).', 'vk-booking-manager' ); ?></p>
-									<p class="description"><?php esc_html_e( 'If you select "Lodging", you can create plans by the night in service menus, and customers choose a check-in date, check-out date, and room on the reservation screen.', 'vk-booking-manager' ); ?></p>
+									<p class="description">
+									<?php
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'If you select "Lodging", you can create plans by the night in service menus, and customers choose a check-in date, check-out date, and room on the reservation screen.', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'If you select "Lodging", you can create plans by the night in %1$s, and customers choose a check-in date, check-out date, and room on the reservation screen.', 'vk-booking-manager' ),
+											array(),
+											true
+										)
+									);
+									?>
+									</p>
 									<p class="description"><?php esc_html_e( 'If you switch from "Lodging" to another industry, plans set by the night are handled as time slot plans.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'Days that were set as sale days in "Lodging" have no time slots, so no vacancies appear for time slot plans until you set the time slots in the shift of each month.', 'vk-booking-manager' ); ?></p>
 									<div class="vkbm-industry-preset-summary" hidden>
 										<button type="button" class="button-link vkbm-industry-preset-summary__toggle" aria-expanded="false" aria-controls="vkbm-industry-preset-summary-content"></button>
@@ -1644,7 +1664,17 @@ class Provider_Settings_Page {
 												value="1"
 												<?php checked( ! empty( $settings['reservation_show_menu_list'] ) ); ?>
 											/>
-											<?php esc_html_e( 'Service menu list', 'vk-booking-manager' ); ?>
+											<?php
+											echo esc_html(
+												vkbm_get_admin_menu_label_text(
+													__( 'Service menu list', 'vk-booking-manager' ),
+													/* translators: %1$s: 設定したメニューの呼び方。 */
+													__( 'List of %1$s', 'vk-booking-manager' ),
+													array(),
+													true
+												)
+											);
+											?>
 										</label>
 										<?php // #633: 店舗情報と規約リンクを予約ブロックの末尾に表示する。 ?>
 										<label class="vkbm-inline-checkbox">
@@ -1660,14 +1690,34 @@ class Provider_Settings_Page {
 									</div>
 									<ul class="description vkbm-provider-settings__description-list">
 										<li>
-											<?php esc_html_e( 'If neither "Filter search" nor "Service menu list" is checked, only the filter search (selecting the menu, etc. from dropdowns) will be displayed.', 'vk-booking-manager' ); ?>
+											<?php
+											echo esc_html(
+												vkbm_get_admin_menu_label_text(
+													__( 'If neither "Filter search" nor "Service menu list" is checked, only the filter search (selecting the menu, etc. from dropdowns) will be displayed.', 'vk-booking-manager' ),
+													/* translators: %1$s: 設定したメニューの呼び方。 */
+													__( 'If neither "Filter search" nor "List of %1$s" is checked, only the filter search (selecting from dropdowns) will be displayed.', 'vk-booking-manager' ),
+													array(),
+													true
+												)
+											);
+											?>
 										</li>
 										<li>
 											<?php
 											/* translators: Prefix label shown before the description of the "Filter by date" checkbox. Includes the colon separator. */
 											esc_html_e( 'Filter by date:', 'vk-booking-manager' );
 											?>
-											<?php esc_html_e( 'Adds a date field to the filter search. Only the service menus that can be booked on the selected date are shown in the list and the menu dropdown.', 'vk-booking-manager' ); ?>
+											<?php
+											echo esc_html(
+												vkbm_get_admin_menu_label_text(
+													__( 'Adds a date field to the filter search. Only the service menus that can be booked on the selected date are shown in the list and the menu dropdown.', 'vk-booking-manager' ),
+													/* translators: %1$s: 設定したメニューの呼び方。 */
+													Nomination_Min_Guests_Message::join_sentences( __( 'Adds a date field to the filter search.', 'vk-booking-manager' ), __( 'Only the %1$s that can be booked on the selected date are shown in the list and the selection dropdown.', 'vk-booking-manager' ) ),
+													array(),
+													true
+												)
+											);
+											?>
 											<?php esc_html_e( 'On lodging sites, the check-in date, check-out date, and number of nights fields are displayed instead of the date field.', 'vk-booking-manager' ); ?>
 										</li>
 										<li>
@@ -1701,7 +1751,17 @@ class Provider_Settings_Page {
 								<?php if ( 'system' === $active_tab ) : ?>
 									<tr class="vkbm-provider-settings__tab-system" id="vkbm-reservation-menu-list-display-mode-row" <?php echo ! empty( $settings['reservation_show_menu_list'] ) ? '' : 'hidden'; ?>>
 										<th scope="row">
-											<label for="vkbm-reservation-menu-list-display-mode"><?php esc_html_e( 'Service menu display mode', 'vk-booking-manager' ); ?></label>
+											<label for="vkbm-reservation-menu-list-display-mode">
+											<?php
+											echo esc_html(
+												vkbm_get_admin_menu_label_text(
+													__( 'Service menu display mode', 'vk-booking-manager' ),
+													/* translators: %1$s: 設定したメニューの呼び方。 */
+													__( '%1$s display mode', 'vk-booking-manager' )
+												)
+											);
+											?>
+											</label>
 										</th>
 										<td>
 											<select
@@ -1719,7 +1779,17 @@ class Provider_Settings_Page {
 									</tr>
 									<tr class="vkbm-provider-settings__tab-system" id="vkbm-reservation-menu-list-image-aspect-ratio-row">
 										<th scope="row">
-											<label for="vkbm-reservation-menu-list-image-aspect-ratio"><?php esc_html_e( 'Service menu image aspect ratio', 'vk-booking-manager' ); ?></label>
+											<label for="vkbm-reservation-menu-list-image-aspect-ratio">
+											<?php
+											echo esc_html(
+												vkbm_get_admin_menu_label_text(
+													__( 'Service menu image aspect ratio', 'vk-booking-manager' ),
+													/* translators: %1$s: 設定したメニューの呼び方。 */
+													__( '%1$s image aspect ratio', 'vk-booking-manager' )
+												)
+											);
+											?>
+											</label>
 										</th>
 										<td>
 											<select id="vkbm-reservation-menu-list-image-aspect-ratio" name="vkbm_provider_settings[reservation_menu_list_image_aspect_ratio]" aria-describedby="vkbm-reservation-menu-list-image-aspect-ratio-help">
@@ -1737,9 +1807,28 @@ class Provider_Settings_Page {
 												<?php endforeach; ?>
 											</select>
 											<div id="vkbm-reservation-menu-list-image-aspect-ratio-help">
-												<p class="description"><?php esc_html_e( 'Choose the aspect ratio of the main image on service menu cards.', 'vk-booking-manager' ); ?></p>
+												<p class="description">
+												<?php
+												echo esc_html(
+													vkbm_get_admin_menu_label_text(
+														__( 'Choose the aspect ratio of the main image on service menu cards.', 'vk-booking-manager' ),
+														/* translators: %1$s: 設定したメニューの呼び方。 */
+														__( 'Choose the aspect ratio of the main image on %1$s cards.', 'vk-booking-manager' )
+													)
+												);
+												?>
+												</p>
 												<p class="description" id="vkbm-reservation-menu-list-image-aspect-ratio-text-mode-help" <?php echo ! empty( $settings['reservation_show_menu_list'] ) && 'text' === $reservation_menu_list_display_mode ? '' : 'hidden'; ?>><?php esc_html_e( 'Sets the image ratio for service groups displayed as cards.', 'vk-booking-manager' ); ?></p>
-												<p class="description" id="vkbm-reservation-menu-list-image-aspect-ratio-list-hidden-help" <?php echo ! empty( $settings['reservation_show_menu_list'] ) ? 'hidden' : ''; ?>><?php esc_html_e( 'This also applies to the cards shown on the date selection screen and elsewhere, even when the service menu list is hidden.', 'vk-booking-manager' ); ?></p>
+												<?php
+												$menu_list_hidden_help = vkbm_get_admin_menu_label_text(
+													__( 'This also applies to the cards shown on the date selection screen and elsewhere, even when the service menu list is hidden.', 'vk-booking-manager' ),
+													/* translators: %1$s: 設定したメニューの呼び方。 */
+													__( 'This also applies to the cards shown on the date selection screen and elsewhere, even when the list of %1$s is hidden.', 'vk-booking-manager' ),
+													array(),
+													true
+												);
+												?>
+												<p class="description" id="vkbm-reservation-menu-list-image-aspect-ratio-list-hidden-help" <?php echo ! empty( $settings['reservation_show_menu_list'] ) ? 'hidden' : ''; ?>><?php echo esc_html( $menu_list_hidden_help ); ?></p>
 												<p class="description" id="vkbm-reservation-menu-list-image-aspect-ratio-mobile-help" <?php echo in_array( $reservation_menu_list_image_aspect_ratio, array( '1-1', '4-3', '16-9' ), true ) ? '' : 'hidden'; ?>><?php esc_html_e( 'The selected ratio also applies when images appear above the content, such as on smartphones.', 'vk-booking-manager' ); ?></p>
 											</div>
 										</td>
@@ -1749,7 +1838,17 @@ class Provider_Settings_Page {
 								<?php if ( 'system' === $active_tab ) : ?>
 									<tr class="vkbm-provider-settings__tab-system" id="vkbm-service-menu-detail-display-mode-row">
 										<th scope="row">
-											<label for="vkbm-service-menu-detail-display-mode"><?php esc_html_e( 'Service menu detail page display method', 'vk-booking-manager' ); ?></label>
+											<label for="vkbm-service-menu-detail-display-mode">
+											<?php
+											echo esc_html(
+												vkbm_get_admin_menu_label_text(
+													__( 'Service menu detail page display method', 'vk-booking-manager' ),
+													/* translators: %1$s: 設定したメニューの呼び方。 */
+													__( '%1$s detail page display method', 'vk-booking-manager' )
+												)
+											);
+											?>
+											</label>
 										</th>
 										<td>
 											<select
@@ -1767,22 +1866,60 @@ class Provider_Settings_Page {
 											<dl class="vkbm-detail-display-mode-help" id="vkbm-service-menu-detail-display-mode-help">
 												<dt><?php esc_html_e( 'Display within the reservation block', 'vk-booking-manager' ); ?></dt>
 												<dd>
-													<?php esc_html_e( 'The detail page of a service menu is displayed inside the reservation block of the reservation page.', 'vk-booking-manager' ); ?><br>
+													<?php
+													echo esc_html(
+														vkbm_get_admin_menu_label_text(
+															__( 'The detail page of a service menu is displayed inside the reservation block of the reservation page.', 'vk-booking-manager' ),
+															/* translators: %1$s: 設定したメニューの呼び方。 */
+															__( 'The detail page of %1$s is displayed inside the reservation block of the reservation page.', 'vk-booking-manager' )
+														)
+													);
+													?>
+													<br>
 													<?php esc_html_e( 'Customers can proceed to the reservation screen without leaving the reservation page.', 'vk-booking-manager' ); ?><br>
 													<?php esc_html_e( 'The reservation page must be set.', 'vk-booking-manager' ); ?>
 												</dd>
 												<dt><?php esc_html_e( 'Display as a WordPress individual post', 'vk-booking-manager' ); ?></dt>
 												<dd>
-													<?php esc_html_e( 'The detail page of a service menu is displayed as an individual post of WordPress.', 'vk-booking-manager' ); ?><br>
+													<?php
+													echo esc_html(
+														vkbm_get_admin_menu_label_text(
+															__( 'The detail page of a service menu is displayed as an individual post of WordPress.', 'vk-booking-manager' ),
+															/* translators: %1$s: 設定したメニューの呼び方。 */
+															__( 'The detail page of %1$s is displayed as an individual post of WordPress.', 'vk-booking-manager' )
+														)
+													);
+													?>
+													<br>
 													<?php esc_html_e( 'The appearance depends on the post template of your theme.', 'vk-booking-manager' ); ?>
 												</dd>
 											</dl>
-											<p class="description"><?php esc_html_e( 'If "Use" is turned off for "Details page" of a service menu, the detail page of that service menu is not displayed in either method.', 'vk-booking-manager' ); ?></p>
+											<p class="description">
+											<?php
+											echo esc_html(
+												vkbm_get_admin_menu_label_text(
+													__( 'If "Use" is turned off for "Details page" of a service menu, the detail page of that service menu is not displayed in either method.', 'vk-booking-manager' ),
+													/* translators: %1$s: 設定したメニューの呼び方。 */
+													__( 'If "Use" is turned off for "Details page" of %1$s, the detail page of that %1$s is not displayed in either method.', 'vk-booking-manager' )
+												)
+											);
+											?>
+											</p>
 											<?php if ( ! $is_reservation_page_usable ) : ?>
 												<?php // 「予約ブロック内で表示」を選んでいるときだけ見せる（選択の切り替えには assets/js/provider-settings.js が追従する）。 ?>
 												<p class="description vkbm-detail-display-mode-notice" id="vkbm-service-menu-detail-display-mode-notice" <?php echo 'block' === $service_menu_detail_display_mode ? '' : 'hidden'; ?>>
 													<?php esc_html_e( 'Please select a published page of this site as the reservation page.', 'vk-booking-manager' ); ?>
-													<?php esc_html_e( 'Until then, service menus are displayed as individual posts of WordPress even if "Display within the reservation block" is selected.', 'vk-booking-manager' ); ?>
+													<?php
+													echo esc_html(
+														vkbm_get_admin_menu_label_text(
+															__( 'Until then, service menus are displayed as individual posts of WordPress even if "Display within the reservation block" is selected.', 'vk-booking-manager' ),
+															/* translators: %1$s: 設定したメニューの呼び方。 */
+															__( 'Until then, %1$s are displayed as individual posts of WordPress even if "Display within the reservation block" is selected.', 'vk-booking-manager' ),
+															array(),
+															true
+														)
+													);
+													?>
 													<a class="vkbm-link-nowrap" href="#vkbm-reservation-page-url"><?php esc_html_e( 'Set the reservation page', 'vk-booking-manager' ); ?></a>
 												</p>
 											<?php endif; ?>
@@ -1893,7 +2030,12 @@ class Provider_Settings_Page {
 												printf(
 													/* translators: %s: link to the service menu list. */
 													esc_html__( 'Set the regular, pre-holiday, and special date prices of each plan on the edit screen of each %s.', 'vk-booking-manager' ),
-													'<a href="' . esc_url( admin_url( 'edit.php?post_type=' . Service_Menu_Post_Type::POST_TYPE ) ) . '">' . esc_html__( 'service menu', 'vk-booking-manager' ) . '</a>'
+													'<a href="' . esc_url( admin_url( 'edit.php?post_type=' . Service_Menu_Post_Type::POST_TYPE ) ) . '">' . esc_html(
+														vkbm_get_admin_menu_label_text(
+															__( 'service menu', 'vk-booking-manager' ),
+															'%1$s'
+														)
+													) . '</a>'
 												);
 												?>
 											</p>
@@ -1989,7 +2131,17 @@ class Provider_Settings_Page {
 											value="<?php echo esc_attr( (string) $service_menu_buffer_after_minutes ); ?>"
 										/> <?php esc_html_e( 'minutes', 'vk-booking-manager' ); ?>
 										<p class="description"><?php esc_html_e( 'During the service time plus the buffer time, new reservations will not be accepted.', 'vk-booking-manager' ); ?></p>
-										<p class="description"><?php esc_html_e( 'If there is an input for each service menu, that will take priority.', 'vk-booking-manager' ); ?></p>
+										<p class="description">
+										<?php
+										echo esc_html(
+											vkbm_get_admin_menu_label_text(
+												__( 'If there is an input for each service menu, that will take priority.', 'vk-booking-manager' ),
+												/* translators: %1$s: 設定したメニューの呼び方。 */
+												__( 'If there is an input for each %1$s, that will take priority.', 'vk-booking-manager' )
+											)
+										);
+										?>
+										</p>
 										<?php if ( Industry_Presets::supports( 'lodging' ) ) : ?>
 											<p class="description"><?php esc_html_e( 'This setting applies only to time slot plans.', 'vk-booking-manager' ); ?><?php esc_html_e( ' It is not used for lodging plans.', 'vk-booking-manager' ); ?></p>
 										<?php endif; ?>
@@ -2011,7 +2163,15 @@ class Provider_Settings_Page {
 									value="<?php echo esc_attr( (string) $reservation_deadline_hours ); ?>"
 								/> <?php esc_html_e( 'hours ago', 'vk-booking-manager' ); ?>
 								<p class="description">
-									<?php esc_html_e( 'If there is an input for each service menu, that will take priority.', 'vk-booking-manager' ); ?>
+									<?php
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'If there is an input for each service menu, that will take priority.', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'If there is an input for each %1$s, that will take priority.', 'vk-booking-manager' )
+										)
+									);
+									?>
 								</p>
 							</td>
 						</tr>
@@ -2034,7 +2194,15 @@ class Provider_Settings_Page {
 									<?php esc_html_e( 'The maximum number of days in advance that reservations can be made. Set to 0 for no limit.', 'vk-booking-manager' ); ?>
 								</p>
 								<p class="description">
-									<?php esc_html_e( 'If there is an input for each service menu, that will take priority.', 'vk-booking-manager' ); ?>
+									<?php
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'If there is an input for each service menu, that will take priority.', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'If there is an input for each %1$s, that will take priority.', 'vk-booking-manager' )
+										)
+									);
+									?>
 								</p>
 							</td>
 						</tr>
@@ -2663,7 +2831,15 @@ class Provider_Settings_Page {
 								<p class="description" id="<?php echo esc_attr( 'vkbm-slot-capacity-desc' ); ?>">
 									<?php esc_html_e( 'This feature is intended for use with bookings such as schools, tours, and events.', 'vk-booking-manager' ); ?>
 									<br>
-									<?php esc_html_e( 'When enabled, you can set the time slot capacity for each service menu.', 'vk-booking-manager' ); ?>
+									<?php
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'When enabled, you can set the time slot capacity for each service menu.', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'When enabled, you can set the time slot capacity for each %1$s.', 'vk-booking-manager' )
+										)
+									);
+									?>
 									<br>
 									<?php esc_html_e( 'You can also allow users to book for multiple guests at once in a single booking.', 'vk-booking-manager' ); ?>
 									<br>
@@ -2671,7 +2847,15 @@ class Provider_Settings_Page {
 									// #392: 指名機能との連動が生まれたため、以前の「指名OFF時のみ
 									// 使える」という注記が消えた分の不親切さを補う。指名を使うメニューでも、この
 									// スイッチが「1組の最大人数」の有効/無効を左右する親スイッチであることを明記する。
-									esc_html_e( 'This setting also controls whether the time slot capacity (maximum group size) is available for service menus that use staff nomination.', 'vk-booking-manager' );
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'This setting also controls whether the time slot capacity (maximum group size) is available for service menus that use staff nomination.', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'This setting also controls whether the time slot capacity (maximum group size) is available for %1$s that use staff nomination.', 'vk-booking-manager' ),
+											array(),
+											true
+										)
+									);
 									?>
 								</p>
 								<?php
@@ -2696,7 +2880,15 @@ class Provider_Settings_Page {
 									value="<?php echo esc_attr( $duration_label ); ?>"
 								/>
 								<p class="description">
-									<?php esc_html_e( 'Replaces the "Time" notation for service duration in the menu card and notification emails.', 'vk-booking-manager' ); ?>
+									<?php
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'Replaces the "Time" notation for service duration in the menu card and notification emails.', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'Replaces the "Time" notation for service duration in the %1$s card and notification emails.', 'vk-booking-manager' )
+										)
+									);
+									?>
 								</p>
 							</td>
 						</tr>
@@ -2714,7 +2906,15 @@ class Provider_Settings_Page {
 									value="<?php echo esc_attr( $other_conditions_label ); ?>"
 								/>
 								<p class="description">
-									<?php esc_html_e( 'Replaces the "Other conditions" notation in the menu card and notification emails.', 'vk-booking-manager' ); ?>
+									<?php
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'Replaces the "Other conditions" notation in the menu card and notification emails.', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'Replaces the "Other conditions" notation in the %1$s card and notification emails.', 'vk-booking-manager' )
+										)
+									);
+									?>
 								</p>
 							</td>
 						</tr>
@@ -2750,7 +2950,7 @@ class Provider_Settings_Page {
 									value="<?php echo esc_attr( $settings['menu_loop_reserve_button_label'] ?? '' ); ?>"
 								/>
 								<p class="description">
-									<?php esc_html_e( 'Display text for the button that proceeds to the reservation page from the menu loop.', 'vk-booking-manager' ); ?>
+									<?php echo esc_html( __( 'Display text for the button that proceeds to the reservation page from the menu loop.', 'vk-booking-manager' ) ); ?>
 								</p>
 							</td>
 						</tr>
@@ -2758,7 +2958,17 @@ class Provider_Settings_Page {
 							<th scope="row"><label for="vkbm-menu-loop-ended-label-input"><?php esc_html_e( 'Reservation ended display', 'vk-booking-manager' ); ?></label></th>
 							<td>
 								<input type="text" class="regular-text" id="vkbm-menu-loop-ended-label-input" name="vkbm_provider_settings[menu_loop_ended_label]" value="<?php echo esc_attr( $settings['menu_loop_ended_label'] ?? '' ); ?>" />
-								<p class="description"><?php esc_html_e( 'Text shown instead of the reservation button when a menu remains listed after its service period ends. If empty, “Reservations have ended” is shown.', 'vk-booking-manager' ); ?></p>
+								<p class="description">
+								<?php
+								echo esc_html(
+									vkbm_get_admin_menu_label_text(
+										__( 'Text shown instead of the reservation button when a menu remains listed after its service period ends. If empty, “Reservations have ended” is shown.', 'vk-booking-manager' ),
+										/* translators: %1$s: 設定したメニューの呼び方。 */
+										Nomination_Min_Guests_Message::join_sentences( __( 'Text shown instead of the reservation button when %1$s remains listed after its service period ends.', 'vk-booking-manager' ), __( 'If empty, “Reservations have ended” is shown.', 'vk-booking-manager' ) )
+									)
+								);
+								?>
+								</p>
 							</td>
 						</tr>
 						<tr class="vkbm-provider-settings__tab-notation">
@@ -2774,7 +2984,7 @@ class Provider_Settings_Page {
 									value="<?php echo esc_attr( $settings['menu_loop_detail_button_label'] ?? '' ); ?>"
 								/>
 								<p class="description">
-									<?php esc_html_e( 'Display text for the button that proceeds to the service detail page from the menu loop.', 'vk-booking-manager' ); ?>
+									<?php echo esc_html( __( 'Display text for the button that proceeds to the service detail page from the menu loop.', 'vk-booking-manager' ) ); ?>
 								</p>
 							</td>
 						</tr>
@@ -2794,6 +3004,7 @@ class Provider_Settings_Page {
 								/>
 								<p class="description">
 									<?php esc_html_e( 'Replaces the terms "Menu" and "Service menu" shown on the reservation form, the reservation confirmation screen, notification emails (to customers and administrators), and the menu list.', 'vk-booking-manager' ); ?><br>
+									<?php esc_html_e( 'Also applies to the admin sidebar, service menu headings and taxonomy labels, and the menu column in the booking list.', 'vk-booking-manager' ); ?><br>
 									<?php esc_html_e( 'Because the term is also inserted into sentences such as "Select a plan", enter a short noun (e.g. Plan / Course / Item). If left empty, "Menu" is shown.', 'vk-booking-manager' ); ?>
 								</p>
 							</td>
@@ -2945,9 +3156,25 @@ class Provider_Settings_Page {
 									/>
 									<p class="description">
 										<?php if ( Industry_Presets::supports( 'lodging' ) ) : ?>
-											<?php esc_html_e( 'Replaces the label for available rooms shown in menu cards.', 'vk-booking-manager' ); ?>
+											<?php
+											echo esc_html(
+												vkbm_get_admin_menu_label_text(
+													__( 'Replaces the label for available rooms shown in menu cards.', 'vk-booking-manager' ),
+													/* translators: %1$s: 設定したメニューの呼び方。 */
+													__( 'Replaces the label for available rooms shown in %1$s cards.', 'vk-booking-manager' )
+												)
+											);
+											?>
 										<?php else : ?>
-											<?php esc_html_e( 'Replaces the "available staff" notation in the menu card.', 'vk-booking-manager' ); ?>
+											<?php
+											echo esc_html(
+												vkbm_get_admin_menu_label_text(
+													__( 'Replaces the "available staff" notation in the menu card.', 'vk-booking-manager' ),
+													/* translators: %1$s: 設定したメニューの呼び方。 */
+													__( 'Replaces the "available staff" notation in the %1$s card.', 'vk-booking-manager' )
+												)
+											);
+											?>
 										<?php endif; ?>
 									</p>
 								</td>
@@ -3046,7 +3273,15 @@ class Provider_Settings_Page {
 											value="<?php echo esc_attr( $nomination_fee_label ); ?>"
 										/>
 										<p class="description">
-											<?php esc_html_e( 'Replaces the "Nomination fee" notation in the pricing display and service menu settings.', 'vk-booking-manager' ); ?>
+											<?php
+											echo esc_html(
+												vkbm_get_admin_menu_label_text(
+													__( 'Replaces the "Nomination fee" notation in the pricing display and service menu settings.', 'vk-booking-manager' ),
+													/* translators: %1$s: 設定したメニューの呼び方。 */
+													__( 'Replaces the "Nomination fee" notation in the pricing display and %1$s settings.', 'vk-booking-manager' )
+												)
+											);
+											?>
 										</p>
 									</td>
 								</tr>
@@ -3102,7 +3337,17 @@ class Provider_Settings_Page {
 						</tr>
 						<tr class="vkbm-provider-settings__tab-design">
 							<th scope="row">
-								<label class="vkbm-provider-settings__balanced-label" for="vkbm-design-menu-card-background"><?php esc_html_e( 'Service menu card background', 'vk-booking-manager' ); ?></label>
+								<label class="vkbm-provider-settings__balanced-label" for="vkbm-design-menu-card-background">
+								<?php
+								echo esc_html(
+									vkbm_get_admin_menu_label_text(
+										__( 'Service menu card background', 'vk-booking-manager' ),
+										/* translators: %1$s: 設定したメニューの呼び方。 */
+										__( '%1$s card background', 'vk-booking-manager' )
+									)
+								);
+								?>
+								</label>
 							</th>
 							<td>
 								<select id="vkbm-design-menu-card-background" name="vkbm_provider_settings[design_menu_card_background]" aria-describedby="vkbm-design-menu-card-background-description">
@@ -3112,7 +3357,16 @@ class Provider_Settings_Page {
 								</select>
 								<p class="description" id="vkbm-design-menu-card-background-description">
 									<?php esc_html_e( 'Choose White to give cards a white background and dark text so they stand out from a colored page background.', 'vk-booking-manager' ); ?><br />
-									<?php esc_html_e( 'Applies to menu cards on reservation pages, Menu Loop and Menu Card blocks, and framed search panels.', 'vk-booking-manager' ); ?><br />
+									<?php
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'Applies to menu cards on reservation pages, Menu Loop and Menu Card blocks, and framed search panels.', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'Applies to %1$s cards on reservation pages, Menu Loop and Menu Card blocks, and framed search panels.', 'vk-booking-manager' )
+										)
+									);
+									?>
+									<br />
 									<?php esc_html_e( 'Light catchphrase or price colors may be hard to read on white.', 'vk-booking-manager' ); ?>
 									<?php esc_html_e( 'Choose darker colors when using a white background.', 'vk-booking-manager' ); ?>
 								</p>
@@ -3120,7 +3374,17 @@ class Provider_Settings_Page {
 						</tr>
 						<tr class="vkbm-provider-settings__tab-design">
 							<th scope="row">
-								<label for="vkbm-design-menu-card-catch-color"><?php esc_html_e( 'Text color of the catchphrase on service menu cards', 'vk-booking-manager' ); ?></label>
+								<label for="vkbm-design-menu-card-catch-color">
+								<?php
+								echo esc_html(
+									vkbm_get_admin_menu_label_text(
+										__( 'Text color of the catchphrase on service menu cards', 'vk-booking-manager' ),
+										/* translators: %1$s: 設定したメニューの呼び方。 */
+										__( 'Text color of the catchphrase on %1$s cards', 'vk-booking-manager' )
+									)
+								);
+								?>
+								</label>
 							</th>
 							<td>
 								<input
@@ -3131,7 +3395,15 @@ class Provider_Settings_Page {
 									value="<?php echo esc_attr( $design_menu_card_catch_color ); ?>"
 								/>
 								<p class="description">
-									<?php esc_html_e( 'Use as the text color of the catchphrase shown on service menu cards (--vkbm--color--menu-card-catch).', 'vk-booking-manager' ); ?>
+									<?php
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'Use as the text color of the catchphrase shown on service menu cards (--vkbm--color--menu-card-catch).', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'Use as the text color of the catchphrase shown on %1$s cards (--vkbm--color--menu-card-catch).', 'vk-booking-manager' )
+										)
+									);
+									?>
 									<br />
 									<?php esc_html_e( "If not specified, the theme's contrast color (--wp--preset--color--contrast) will be used. If the theme has no contrast color, a dark gray (#222) is used.", 'vk-booking-manager' ); ?>
 								</p>
@@ -3139,7 +3411,17 @@ class Provider_Settings_Page {
 						</tr>
 						<tr class="vkbm-provider-settings__tab-design">
 							<th scope="row">
-								<label for="vkbm-design-menu-card-price-color"><?php esc_html_e( 'Price text color on service menu cards', 'vk-booking-manager' ); ?></label>
+								<label for="vkbm-design-menu-card-price-color">
+								<?php
+								echo esc_html(
+									vkbm_get_admin_menu_label_text(
+										__( 'Price text color on service menu cards', 'vk-booking-manager' ),
+										/* translators: %1$s: 設定したメニューの呼び方。 */
+										__( 'Price text color on %1$s cards', 'vk-booking-manager' )
+									)
+								);
+								?>
+								</label>
 							</th>
 							<td>
 								<input
@@ -3150,7 +3432,15 @@ class Provider_Settings_Page {
 									value="<?php echo esc_attr( $design_menu_card_price_color ); ?>"
 								/>
 								<p class="description">
-									<?php esc_html_e( 'Use as the text color of the price shown on service menu cards (--vkbm--color--menu-card-price).', 'vk-booking-manager' ); ?>
+									<?php
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'Use as the text color of the price shown on service menu cards (--vkbm--color--menu-card-price).', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'Use as the text color of the price shown on %1$s cards (--vkbm--color--menu-card-price).', 'vk-booking-manager' )
+										)
+									);
+									?>
 									<br />
 									<?php esc_html_e( 'If not specified, a dark red (#d11c1c) is used.', 'vk-booking-manager' ); ?>
 								</p>
@@ -3243,7 +3533,15 @@ class Provider_Settings_Page {
 										value="1"
 										<?php checked( ! empty( $settings['design_menu_heading_use_footer_color'] ) ); ?>
 									/>
-									<?php esc_html_e( 'Use the footer colors for the group headings in the Menu Loop block and the menu detail headings in the Reservation block', 'vk-booking-manager' ); ?>
+									<?php
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'Use the footer colors for the group headings in the Menu Loop block and the menu detail headings in the Reservation block', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'Use the footer colors for the group headings in the Menu Loop block and the %1$s detail headings in the Reservation block', 'vk-booking-manager' )
+										)
+									);
+									?>
 								</label>
 								<p class="description">
 									<?php esc_html_e( 'When checked, the colors set in "Footer background color" and "Footer text color" above are also used for the background and text of the headings.', 'vk-booking-manager' ); ?>
@@ -3308,7 +3606,15 @@ class Provider_Settings_Page {
 									<?php endforeach; ?>
 								</select>
 								<p class="description">
-									<?php esc_html_e( 'When you select "Surround with a frame", the search on the booking page is surrounded by the same border as service menu cards.', 'vk-booking-manager' ); ?>
+									<?php
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'When you select "Surround with a frame", the search on the booking page is surrounded by the same border as service menu cards.', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'When you select "Surround with a frame", the search on the booking page is surrounded by the same border as %1$s cards.', 'vk-booking-manager' )
+										)
+									);
+									?>
 								</p>
 							</td>
 						</tr>
@@ -3799,7 +4105,17 @@ class Provider_Settings_Page {
 				<ol>
 					<li><?php esc_html_e( 'Customer name', 'vk-booking-manager' ); ?></li>
 					<li><?php esc_html_e( 'Standard text for each email', 'vk-booking-manager' ); ?></li>
-					<li><?php esc_html_e( 'Reservation details (date, menu, price, etc.)', 'vk-booking-manager' ); ?></li>
+					<li>
+					<?php
+					echo esc_html(
+						vkbm_get_admin_menu_label_text(
+							__( 'Reservation details (date, menu, price, etc.)', 'vk-booking-manager' ),
+							/* translators: %1$s: 設定したメニューの呼び方。 */
+							__( 'Reservation details (date, %1$s, price, etc.)', 'vk-booking-manager' )
+						)
+					);
+					?>
+					</li>
 					<li><strong><?php esc_html_e( 'Guidance selected for that email', 'vk-booking-manager' ); ?></strong></li>
 					<li><a href="<?php echo esc_url( admin_url( 'admin.php?page=vkbm-provider-settings&tab=consent#vkbm-provider-cancellation-policy' ) ); ?>"><?php esc_html_e( 'Cancellation policy', 'vk-booking-manager' ); ?></a>・<?php esc_html_e( 'About cancellation', 'vk-booking-manager' ); ?></li>
 					<li><a href="<?php echo esc_url( admin_url( 'admin.php?page=vkbm-provider-settings&tab=store' ) ); ?>"><?php esc_html_e( 'Provider name and contact details', 'vk-booking-manager' ); ?></a></li>
@@ -5453,7 +5769,19 @@ class Provider_Settings_Page {
 		<tr class="vkbm-provider-settings__tab-booking-fields">
 			<th scope="row"><?php esc_html_e( 'Input items', 'vk-booking-manager' ); ?></th>
 			<td>
-				<p class="description vkbm-booking-custom-fields__description"><?php esc_html_e( 'Add items that customers fill in on the booking confirmation screen.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'The answers appear on the booking edit screen and in notification emails.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'You can choose which service menus display each item.', 'vk-booking-manager' ); ?></p>
+				<p class="description vkbm-booking-custom-fields__description"><?php esc_html_e( 'Add items that customers fill in on the booking confirmation screen.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'The answers appear on the booking edit screen and in notification emails.', 'vk-booking-manager' ); ?>
+				<?php
+				echo esc_html(
+					vkbm_get_admin_menu_label_text(
+						__( 'You can choose which service menus display each item.', 'vk-booking-manager' ),
+						/* translators: %1$s: 設定したメニューの呼び方。 */
+						__( 'You can choose which %1$s display each item.', 'vk-booking-manager' ),
+						array(),
+						true
+					)
+				);
+				?>
+				</p>
 				<input type="hidden" name="vkbm_provider_settings[<?php echo esc_attr( Booking_Custom_Fields::SETTINGS_SUBMITTED_KEY ); ?>]" value="1" />
 				<?php if ( '' !== $all_error ) : ?>
 					<p class="vkbm-alert vkbm-alert__danger" role="alert"><?php echo esc_html( $all_error ); ?></p>
@@ -5596,7 +5924,14 @@ class Provider_Settings_Page {
 		$id_base   = 'vkbm-booking-custom-field-' . $index;
 		$error_id  = $id_base . '-error';
 		/* translators: %s: Booking input item name. */
-		$menu_legend_format = __( 'Service menus that display “%s”', 'vk-booking-manager' );
+		$menu_legend_format = vkbm_get_admin_menu_label_text(
+			/* translators: %s: リソースの呼び方または入力項目名。 */
+			__( 'Service menus that display “%s”', 'vk-booking-manager' ),
+			/* translators: %1$s: メニューの呼び方、%2$s: 項目名またはリソースの呼び方。 */
+			__( '%1$s that display “%2$s”', 'vk-booking-manager' ),
+			array( '%s' ),
+			true
+		);
 
 		ob_start();
 		?>
@@ -5653,16 +5988,62 @@ class Provider_Settings_Page {
 				</div>
 				</fieldset>
 				<div class="vkbm-booking-custom-field-row__field vkbm-booking-custom-field-row__target">
-					<label for="<?php echo esc_attr( $id_base ); ?>-target"><?php esc_html_e( 'Service menus to display this item', 'vk-booking-manager' ); ?></label>
+					<label for="<?php echo esc_attr( $id_base ); ?>-target">
+					<?php
+					echo esc_html(
+						vkbm_get_admin_menu_label_text(
+							__( 'Service menus to display this item', 'vk-booking-manager' ),
+							/* translators: %1$s: 設定したメニューの呼び方。 */
+							__( '%1$s to display this item', 'vk-booking-manager' ),
+							array(),
+							true
+						)
+					);
+					?>
+					</label>
 					<select id="<?php echo esc_attr( $id_base ); ?>-target" name="<?php echo esc_attr( $name_base ); ?>[target]" aria-controls="<?php echo esc_attr( $id_base ); ?>-menus" <?php echo '' !== $error && 'menu_ids' === $error_field ? 'aria-invalid="true" aria-describedby="' . esc_attr( $error_id ) . '"' : ''; ?>>
 						<option value="all" <?php selected( $value['target'] ?? 'all', 'all' ); ?>><?php esc_html_e( 'All', 'vk-booking-manager' ); ?></option>
-						<option value="selected" <?php selected( $value['target'] ?? 'all', 'selected' ); ?>><?php esc_html_e( 'Selected service menus only', 'vk-booking-manager' ); ?></option>
+						<option value="selected" <?php selected( $value['target'] ?? 'all', 'selected' ); ?>>
+						<?php
+						echo esc_html(
+							vkbm_get_admin_menu_label_text(
+								__( 'Selected service menus only', 'vk-booking-manager' ),
+								/* translators: %1$s: 設定したメニューの呼び方。 */
+								__( 'Selected %1$s only', 'vk-booking-manager' ),
+								array(),
+								true
+							)
+						);
+						?>
+						</option>
 					</select>
 				</div>
 				<fieldset id="<?php echo esc_attr( $id_base ); ?>-menus" class="vkbm-booking-custom-field-row__menus" <?php echo Booking_Custom_Fields::TARGET_SELECTED === ( $value['target'] ?? 'all' ) ? '' : 'hidden'; ?>>
-					<legend class="screen-reader-text" data-menu-label-template="<?php echo esc_attr( $menu_legend_format ); ?>"><?php echo esc_html( sprintf( $menu_legend_format, $value['label'] ) ); ?></legend>
+					<legend class="screen-reader-text" data-menu-label-template="<?php echo esc_attr( $menu_legend_format ); ?>"><?php echo esc_html( str_replace( '%s', $value['label'], $menu_legend_format ) ); ?></legend>
 					<?php if ( ! $menus ) : ?>
-						<p><?php esc_html_e( 'No service menus have been registered.', 'vk-booking-manager' ); ?> <a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=' . Service_Menu_Post_Type::POST_TYPE ) ); ?>"><?php esc_html_e( 'Add a service menu', 'vk-booking-manager' ); ?></a></p>
+						<p>
+						<?php
+						echo esc_html(
+							vkbm_get_admin_menu_label_text(
+								__( 'No service menus have been registered.', 'vk-booking-manager' ),
+								/* translators: %1$s: 設定したメニューの呼び方。 */
+								__( 'No %1$s have been registered.', 'vk-booking-manager' ),
+								array(),
+								true
+							)
+						);
+						?>
+						<a href="<?php echo esc_url( admin_url( 'post-new.php?post_type=' . Service_Menu_Post_Type::POST_TYPE ) ); ?>">
+						<?php
+						echo esc_html(
+							vkbm_get_admin_menu_label_text(
+								__( 'Add a service menu', 'vk-booking-manager' ),
+								/* translators: %1$s: 設定したメニューの呼び方。 */
+								__( 'Add %1$s', 'vk-booking-manager' )
+							)
+						);
+						?>
+						</a></p>
 					<?php endif; ?>
 					<?php foreach ( $menus as $menu ) : ?>
 						<label><input type="checkbox" name="<?php echo esc_attr( $name_base ); ?>[menu_ids][]" value="<?php echo esc_attr( (string) $menu->ID ); ?>" <?php checked( in_array( $menu->ID, $value['menu_ids'] ?? array(), true ) ); ?> /> <?php echo esc_html( get_the_title( $menu ) ); ?></label>
@@ -5671,12 +6052,34 @@ class Provider_Settings_Page {
 						<input type="hidden" name="<?php echo esc_attr( $name_base ); ?>[menu_ids][]" value="<?php echo esc_attr( (string) $missing_id ); ?>" />
 					<?php endforeach; ?>
 					<?php if ( Booking_Custom_Fields::TARGET_SELECTED === ( $value['target'] ?? 'all' ) && ! array_intersect( $value['menu_ids'] ?? array(), wp_list_pluck( $menus, 'ID' ) ) && ! empty( $value['menu_ids'] ) ) : ?>
-						<div class="notice notice-warning inline"><p><?php esc_html_e( 'All selected service menus have been deleted or archived. Please choose service menus again.', 'vk-booking-manager' ); ?></p></div>
+						<div class="notice notice-warning inline"><p>
+						<?php
+						echo esc_html(
+							vkbm_get_admin_menu_label_text(
+								__( 'All selected service menus have been deleted or archived. Please choose service menus again.', 'vk-booking-manager' ),
+								/* translators: %1$s: 設定したメニューの呼び方。 */
+								Nomination_Min_Guests_Message::join_sentences( __( 'All selected %1$s have been deleted or archived.', 'vk-booking-manager' ), __( 'Please choose %1$s again.', 'vk-booking-manager' ) ),
+								array(),
+								true
+							)
+						);
+						?>
+						</p></div>
 					<?php endif; ?>
 					<?php if ( '' !== $error && 'menu_ids' === $error_field ) : ?>
 						<p id="<?php echo esc_attr( $error_id ); ?>" class="vkbm-alert vkbm-alert__danger" role="alert"><?php echo esc_html( $error ); ?></p>
 					<?php endif; ?>
-					<p class="description"><?php esc_html_e( 'After adding a service menu, check it here to display this item in its bookings.', 'vk-booking-manager' ); ?></p>
+					<p class="description">
+					<?php
+					echo esc_html(
+						vkbm_get_admin_menu_label_text(
+							__( 'After adding a service menu, check it here to display this item in its bookings.', 'vk-booking-manager' ),
+							/* translators: %1$s: 設定したメニューの呼び方。 */
+							__( 'After adding %1$s, check it here to display this item in its bookings.', 'vk-booking-manager' )
+						)
+					);
+					?>
+					</p>
 				</fieldset>
 			</div>
 		</div>

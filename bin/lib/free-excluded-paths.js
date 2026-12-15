@@ -12,6 +12,10 @@ const path = require( 'path' );
  * 一覧と理由は docs/specification-distribution.md の「Pro専用コードの除外」を正とする。
  */
 const FREE_EXCLUDED_PATHS = [
+	// AI 連携（Pro 版限定）。依存パッケージは dist の Composer 処理で除く。
+	'src/integrations/ai-connector',
+	'tests/phpunit/integrations/ai-connector',
+	'tests/e2e/specs/issue-1290-ai-connector.spec.ts',
 	// Pro 版の自動更新（無料版は class-vkbm-github-updater.php を使う）。
 	'class-vkbm-pro-updater.php',
 	// 予約の個人情報の自動匿名化（Pro 版限定）。
@@ -22,7 +26,7 @@ const FREE_EXCLUDED_PATHS = [
 	// 外部カレンダー（iCal）の取り込み（Pro 版の宿泊限定）。
 	'src/integrations/ical-import',
 	'assets/js/external-calendar.js',
-	// リソース（スタッフ）削除ガード（無料版ではスタッフの管理画面が出ないため動かない）。
+	// スタッフ専用の削除ガードだけを除外する。共通の PHP・JS とメニュー側は無料版にも残す。
 	'src/resources/class-resource-delete-guard.php',
 	'assets/js/resource-delete-guard.js',
 	// 上記を対象にしたテスト（無料版の dist の tests/ に残すと、削除済みのクラスを読んで失敗する）。

@@ -14,6 +14,7 @@ namespace VKBookingManager\Tests\Admin;
 
 use VKBookingManager\Admin\Pro_Upsell;
 use VKBookingManager\Admin\Service_Menu_Editor;
+use VKBookingManager\Common\Service_Menu_Validator;
 use VKBookingManager\Common\Price_Tiers;
 use VKBookingManager\PostTypes\Service_Menu_Post_Type;
 use VKBookingManager\ProviderSettings\Industry_Presets;
@@ -645,12 +646,12 @@ class Service_Menu_Editor_Night_Price_Unit_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * delete_night_unit_unsupported_meta: 保存の分岐（予約枠の定員機能の有無など）に関わらず、泊単位では貸切・料金区分を削除する。
+	 * 共通検証: 保存の分岐（予約枠の定員機能の有無など）に関わらず、泊単位では貸切・料金区分を削除する。
 	 *
 	 * 宿泊のプリセットは予約枠の定員機能を常にオンにするため、定員機能オフの分岐へは設定では到達できない。
-	 * そのため保存処理の末尾で呼ぶ削除処理を直接呼び、分岐に依存しないことを確認する。
+	 * そのため共通検証の条件を指定し、分岐に依存しないことを確認する。
 	 */
-	public function test_delete_night_unit_unsupported_meta(): void {
+	public function test_validate_night_unit_unsupported_meta(): void {
 		$test_cases = array(
 			array(
 				'test_condition_name' => '泊・1室あたり: 貸切3メタと料金区分を削除する',
@@ -672,8 +673,6 @@ class Service_Menu_Editor_Night_Price_Unit_Test extends WP_UnitTestCase {
 			),
 		);
 
-		$method = new \ReflectionMethod( Service_Menu_Editor::class, 'delete_night_unit_unsupported_meta' );
-		$method->setAccessible( true );
 
 		foreach ( $test_cases as $case ) {
 			$this->set_site( 'lodging' );
@@ -697,7 +696,8 @@ class Service_Menu_Editor_Night_Price_Unit_Test extends WP_UnitTestCase {
 				update_post_meta( $post->ID, '_vkbm_night_price_unit', $case['price_unit'] );
 			}
 
-			$method->invoke( new Service_Menu_Editor(), $post->ID );
+			$result = Service_Menu_Validator::validate( Service_Menu_Validator::snapshot( $post->ID ), array(), array( 'pro' => true, 'capacity' => false, 'lodging' => true, 'per_booking' => false ) );
+			Service_Menu_Validator::persist( $post->ID, $result );
 
 			$is_time_slot = '' === $case['booking_unit'];
 			$this->assertSame( $is_time_slot, metadata_exists( 'post', $post->ID, '_vkbm_exclusive_user_selectable' ), $case['test_condition_name'] . ': 貸切指定' );

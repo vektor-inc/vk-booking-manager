@@ -597,6 +597,16 @@
 	cursor: not-allowed;
 }
 
+/* カード幅が狭いときのボタン
+   ========================================================================== */
+@container vkbm-menu-loop-item (max-width: 479px) {
+
+	.vkbm-menu-loop__actions > .vkbm-button,
+	.vkbm-menu-loop__actions > .vkbm-reservation-ended {
+		flex: 1 1 auto;
+	}
+}
+
 // カードの背景
 // -----------------------------------------------------------------------------
 

@@ -11,7 +11,12 @@
  */
 // @category 予約画面・カレンダー
 import { test, expect, Page } from '@playwright/test';
-import { wpCliArgs, wpEvalPhp, getStaffId } from '../utils/helpers';
+import {
+	wpCliArgs,
+	wpEvalPhp,
+	getStaffId,
+	loginAsAdmin,
+} from '../utils/helpers';
 
 const WP_BASE_URL = process.env.WP_BASE_URL || 'http://localhost:8889';
 const PREFIX = 'E2E994';
@@ -125,11 +130,8 @@ test.describe( 'Issue #994: service period start month on favorite re-select', (
 		page,
 	} ) => {
 		// @step 作っておいた一般ユーザーでログインし、予約ページを開く
-		await page.goto( `${ WP_BASE_URL }/wp-login.php` );
-		await page.locator( '#user_login' ).fill( username );
-		await page.locator( '#user_pass' ).fill( password );
-		await page.locator( '#wp-submit' ).click();
-		await page.waitForLoadState( 'networkidle' );
+		// 入力と送信後の待ち合わせは、共通のログインヘルパー（ユーザー名とパスワードを渡せる）に任せる（#1268）。
+		await loginAsAdmin( page, username, password );
 		await page.goto( `${ WP_BASE_URL }/booking/` );
 
 		// @step 「いつもの」の「E2E994 いつもの」を押す

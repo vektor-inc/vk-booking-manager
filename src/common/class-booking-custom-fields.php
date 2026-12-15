@@ -307,7 +307,13 @@ class Booking_Custom_Fields {
 				'menu_ids' => self::normalize_menu_ids( $row['menu_ids'] ?? array() ),
 			);
 			if ( self::TARGET_SELECTED === $definition['target'] && array() === $definition['menu_ids'] ) {
-				$result['errors'][ (string) $index ]       = __( 'No service menu is selected. Check a service menu or choose "All".', 'vk-booking-manager' );
+				$result['errors'][ (string) $index ] = vkbm_get_admin_menu_label_text(
+					__( 'No service menu is selected. Check a service menu or choose "All".', 'vk-booking-manager' ),
+					/* translators: %1$s: メニューの呼び方（複数形）、%2$s: メニューの呼び方（単数形）。 */
+					__( 'No %1$s are selected. Check a %2$s or choose "All".', 'vk-booking-manager' ),
+					array( vkbm_get_custom_base_menu_label() ),
+					true
+				);
 				$result['error_fields'][ (string) $index ] = 'menu_ids';
 			}
 			if ( self::TYPE_SELECT === $type || self::TYPE_RADIO === $type ) {

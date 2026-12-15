@@ -52,6 +52,9 @@
 			"Show required time/price": [
 				"所要時間/料金を表示"
 			],
+			"%1$s order": [
+				"%1$s順"
+			],
 			"title": [
 				"タイトル"
 			],
@@ -78,6 +81,9 @@
 			],
 			"Menu display settings": [
 				"メニュー表示設定"
+			],
+			"%1$s display settings": [
+				"%1$s表示設定"
 			],
 			"Menu loop ID": [
 				"メニューループID"

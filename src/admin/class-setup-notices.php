@@ -491,7 +491,13 @@ class Setup_Notices {
 			'id'              => 'service_menu',
 			'capability'      => Capabilities::MANAGE_SERVICE_MENUS,
 			'is_missing'      => fn () => ! $this->has_posts( Service_Menu_Post_Type::POST_TYPE ),
-			'message'         => __( 'Service not registered yet. First, add a service menu.', 'vk-booking-manager' ),
+			'message'         => vkbm_get_admin_menu_label_text(
+				__( 'Service not registered yet. First, add a service menu.', 'vk-booking-manager' ),
+				/* translators: %1$s: 設定したメニューの呼び方。 */
+				__( 'Service not registered yet. First, add a %1$s.', 'vk-booking-manager' ),
+				array(),
+				false
+			),
 			'primary_label'   => __( 'Add service', 'vk-booking-manager' ),
 			'primary_url'     => admin_url( 'post-new.php?post_type=' . Service_Menu_Post_Type::POST_TYPE ),
 			'secondary_label' => __( 'Service list', 'vk-booking-manager' ),
@@ -1474,7 +1480,17 @@ class Setup_Notices {
 			<h3><?php echo esc_html__( 'Customers who are not logged in cannot make reservations', 'vk-booking-manager' ); ?></h3>
 			<p>
 				<?php echo esc_html__( 'The "Disable REST API" option of "Block Author Query" in SiteGuard WP Plugin is blocking the requests of the reservation page.', 'vk-booking-manager' ); ?>
-				<?php echo esc_html__( 'The reservation page looks normal while you are logged in as an administrator, but customers who are not logged in cannot see any menus.', 'vk-booking-manager' ); ?>
+				<?php
+				echo esc_html(
+					vkbm_get_admin_menu_label_text(
+						__( 'The reservation page looks normal while you are logged in as an administrator, but customers who are not logged in cannot see any menus.', 'vk-booking-manager' ),
+						/* translators: %1$s: 設定したメニューの呼び方。 */
+						__( 'The reservation page looks normal while you are logged in as an administrator, but customers who are not logged in cannot see any %1$s.', 'vk-booking-manager' ),
+						array(),
+						true
+					)
+				);
+				?>
 			</p>
 			<p><?php echo esc_html__( 'Add the following line to "Excluded REST API Namespaces" in the SiteGuard settings, and save the settings.', 'vk-booking-manager' ); ?></p>
 			<div class="vkbm-copy-field">
@@ -1525,7 +1541,7 @@ class Setup_Notices {
 		}
 
 		$resource_label = vkbm_get_resource_label_plural();
-		$heading        = vkbm_get_menu_label_text(
+		$heading        = vkbm_get_admin_menu_label_text(
 			sprintf(
 				/* translators: %s: resource label (plural), e.g. "Staff". */
 				__( 'There are service menus with no %s set as in charge.', 'vk-booking-manager' ),
@@ -1536,7 +1552,7 @@ class Setup_Notices {
 			array( $resource_label ),
 			true
 		);
-		$instruction = vkbm_get_menu_label_text(
+		$instruction = vkbm_get_admin_menu_label_text(
 			sprintf(
 				/* translators: %s: resource label (plural), e.g. "Staff". */
 				__( 'Open each service menu below and select the %s who can be in charge.', 'vk-booking-manager' ),

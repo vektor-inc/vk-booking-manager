@@ -672,11 +672,8 @@ test.describe( 'Issue #961: guest booking form on the reservation screen', () =>
 	} ) => {
 		// @step 受付方法を「どちらでも」にして、会員でログインして予約確認画面を開く
 		setCustomerMode( 'both' );
-		await page.goto( '/wp-login.php' );
-		await page.locator( '#user_login' ).fill( memberUsername );
-		await page.locator( '#user_pass' ).fill( password );
-		await page.locator( '#wp-submit' ).click();
-		await page.waitForLoadState( 'networkidle' );
+		// 入力と送信後の待ち合わせは、共通のログインヘルパー（ユーザー名とパスワードを渡せる）に任せる（#1268）。
+		await loginAsAdmin( page, memberUsername, password );
 
 		await gotoConfirmScreen( page );
 		await checkConfirmConsents( page );

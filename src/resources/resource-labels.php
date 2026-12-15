@@ -205,10 +205,20 @@ function vkbm_get_resource_selection_strings(): array {
 		return array(
 			/* translators: %s: resource label (singular), e.g. "Room". */
 			'heading'                     => sprintf( _x( '%s selection', 'resource selection setting heading', 'vk-booking-manager' ), $resource_label ),
-			/* translators: %s: resource label (singular), e.g. "Room". */
-			'checkbox'                    => sprintf( __( 'Allow customers to select a %s for this service menu.', 'vk-booking-manager' ), $resource_label ),
-			/* translators: %1$s: resource label (singular), e.g. "Room". */
-			'unchecked'                   => sprintf( __( 'When unchecked, a %1$s is assigned automatically for this service menu and customers cannot select one.', 'vk-booking-manager' ), $resource_label ),
+			'checkbox'                    => vkbm_get_admin_menu_label_text(
+				/* translators: %s: resource label (singular), e.g. "Room". */
+				sprintf( __( 'Allow customers to select a %s for this service menu.', 'vk-booking-manager' ), $resource_label ),
+				/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+				__( 'Allow customers to select a %2$s for this %1$s.', 'vk-booking-manager' ),
+				array( $resource_label )
+			),
+			'unchecked'                   => vkbm_get_admin_menu_label_text(
+				/* translators: %1$s: resource label (singular), e.g. "Room". */
+				sprintf( __( 'When unchecked, a %1$s is assigned automatically for this service menu and customers cannot select one.', 'vk-booking-manager' ), $resource_label ),
+				/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+				__( 'When unchecked, a %2$s is assigned automatically for this %1$s and customers cannot select one.', 'vk-booking-manager' ),
+				array( $resource_label )
+			),
 			/* translators: %s: resource label (singular), e.g. "Room". */
 			'max_capacity_default_1'      => sprintf( __( 'Maximum number of people who can share this time slot when %s is assigned automatically.', 'vk-booking-manager' ), $resource_label ),
 			/* translators: %s: resource label (singular), e.g. "Room". */
@@ -217,18 +227,47 @@ function vkbm_get_resource_selection_strings(): array {
 			'max_capacity_nomination_1'   => sprintf( __( 'Maximum number of guests that can be booked together in a single reservation when a %s is selected.', 'vk-booking-manager' ), $resource_label ),
 			/* translators: %s: resource label (singular), e.g. "Room". */
 			'max_capacity_nomination_2'   => sprintf( __( 'Once a booking is placed, that %s is fully booked for the slot and cannot be shared with another customer.', 'vk-booking-manager' ), $resource_label ),
-			/* translators: %s: resource label (singular), e.g. "Room". */
-			'min_capacity_nomination_1'   => sprintf( __( 'This menu allows %s selection, so each booking becomes a private booking for one group.', 'vk-booking-manager' ), $resource_label ),
+			'min_capacity_nomination_1'   => vkbm_get_admin_menu_label_text(
+				/* translators: %s: resource label (singular), e.g. "Room". */
+				sprintf( __( 'This menu allows %s selection, so each booking becomes a private booking for one group.', 'vk-booking-manager' ), $resource_label ),
+				/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+				__( 'This %1$s allows %2$s selection, so each booking becomes a private booking for one group.', 'vk-booking-manager' ),
+				array( $resource_label )
+			),
 			/* translators: %s: resource label (singular), e.g. "Room". */
 			'multiple_guests_assignment'  => sprintf( __( 'The maximum number per booking is the time slot capacity, because each booking is assigned to a single %s.', 'vk-booking-manager' ), $resource_label ),
-			/* translators: %s: resource label (singular), e.g. "Room". */
-			'multiple_guests_conditions'  => sprintf( __( 'When this is enabled and the time slot capacity is 2 or more, the minimum participants (labeled "minimum guests to accept a booking" for menus that allow %s selection), price category, and private booking settings are shown.', 'vk-booking-manager' ), $resource_label ),
-			/* translators: %s: resource label (singular), e.g. "Room". */
-			'exclusive_minimum_condition' => sprintf( __( 'It can be chosen only when the number of guests meets this menu\'s minimum participants (labeled "minimum guests to accept a booking" for menus that allow %s selection).', 'vk-booking-manager' ), $resource_label ),
-			/* translators: %1$s: resource label (singular), e.g. "Room". */
-			'exclusive_when_booked'       => sprintf( __( 'For menus that allow %1$s selection, this only closes the selected %1$s for the time slot, and other options remain bookable.', 'vk-booking-manager' ), $resource_label ),
-			/* translators: %1$s: resource label (singular), e.g. "Room". */
-			'exclusive_user_selectable'   => sprintf( __( 'For menus that allow %1$s selection, this is judged per selected %1$s, not for the whole time slot.', 'vk-booking-manager' ), $resource_label ),
+			'multiple_guests_conditions'  => vkbm_get_admin_menu_label_text(
+				/* translators: %s: resource label (singular), e.g. "Room". */
+				sprintf( __( 'When this is enabled and the time slot capacity is 2 or more, the minimum participants (labeled "minimum guests to accept a booking" for menus that allow %s selection), price category, and private booking settings are shown.', 'vk-booking-manager' ), $resource_label ),
+				/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+				__( 'When this is enabled and the time slot capacity is 2 or more, the minimum participants (labeled "minimum guests to accept a booking" for %1$s that allow %2$s selection), price category, and private booking settings are shown.', 'vk-booking-manager' ),
+				array( $resource_label ),
+				true
+			),
+			'exclusive_minimum_condition' => vkbm_get_admin_menu_label_text(
+				/* translators: %s: resource label (singular), e.g. "Room". */
+				sprintf( __( 'It can be chosen only when the number of guests meets this menu\'s minimum participants (labeled "minimum guests to accept a booking" for menus that allow %s selection).', 'vk-booking-manager' ), $resource_label ),
+				/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+				__( 'It can be chosen only when the number of guests meets this %1$s\'s minimum participants (labeled "minimum guests to accept a booking" for %3$s that allow %2$s selection).', 'vk-booking-manager' ),
+				array( $resource_label, vkbm_get_custom_base_menu_label_plural() ),
+				false
+			),
+			'exclusive_when_booked'       => vkbm_get_admin_menu_label_text(
+				/* translators: %1$s: resource label (singular), e.g. "Room". */
+				sprintf( __( 'For menus that allow %1$s selection, this only closes the selected %1$s for the time slot, and other options remain bookable.', 'vk-booking-manager' ), $resource_label ),
+				/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+				__( 'For %1$s that allow %2$s selection, this only closes the selected %2$s for the time slot, and other options remain bookable.', 'vk-booking-manager' ),
+				array( $resource_label ),
+				true
+			),
+			'exclusive_user_selectable'   => vkbm_get_admin_menu_label_text(
+				/* translators: %1$s: resource label (singular), e.g. "Room". */
+				sprintf( __( 'For menus that allow %1$s selection, this is judged per selected %1$s, not for the whole time slot.', 'vk-booking-manager' ), $resource_label ),
+				/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+				__( 'For %1$s that allow %2$s selection, this is judged per selected %2$s, not for the whole time slot.', 'vk-booking-manager' ),
+				array( $resource_label ),
+				true
+			),
 			/* translators: %1$s: resource label (singular), e.g. "Room". */
 			'exclusive_when_booked_night' => sprintf( __( 'Only the booked %1$s will stop accepting reservations for that time slot. Other %1$s remain bookable.', 'vk-booking-manager' ), $resource_label ),
 			/* translators: %s: resource label (singular), e.g. "Room". */
@@ -239,25 +278,64 @@ function vkbm_get_resource_selection_strings(): array {
 	return array(
 		/* translators: %s: resource label (singular), e.g. "Staff". */
 		'heading'                     => sprintf( _x( '%s nomination', 'resource nomination setting heading', 'vk-booking-manager' ), $resource_label ),
-		/* translators: %s: resource label (singular), e.g. "Staff". */
-		'checkbox'                    => sprintf( __( 'Use %s nomination for this service menu.', 'vk-booking-manager' ), $resource_label ),
-		/* translators: %1$s: resource label (singular), e.g. "Staff". */
-		'unchecked'                   => sprintf( __( 'When unchecked, a %1$s is assigned automatically for this service menu and customers cannot choose a specific %1$s.', 'vk-booking-manager' ), $resource_label ),
+		'checkbox'                    => vkbm_get_admin_menu_label_text(
+			/* translators: %s: resource label (singular), e.g. "Staff". */
+			sprintf( __( 'Use %s nomination for this service menu.', 'vk-booking-manager' ), $resource_label ),
+			/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+			__( 'Use %2$s nomination for this %1$s.', 'vk-booking-manager' ),
+			array( $resource_label )
+		),
+		'unchecked'                   => vkbm_get_admin_menu_label_text(
+			/* translators: %1$s: resource label (singular), e.g. "Staff". */
+			sprintf( __( 'When unchecked, a %1$s is assigned automatically for this service menu and customers cannot choose a specific %1$s.', 'vk-booking-manager' ), $resource_label ),
+			/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+			__( 'When unchecked, a %2$s is assigned automatically for this %1$s and customers cannot choose a specific %2$s.', 'vk-booking-manager' ),
+			array( $resource_label )
+		),
 		'max_capacity_default_1'      => __( 'Maximum number of people who can share this time slot when staff auto-assignment is used.', 'vk-booking-manager' ),
 		'max_capacity_default_2'      => __( 'When a specific staff member is selected, only one booking per slot is allowed.', 'vk-booking-manager' ),
 		/* translators: %s: resource label (singular), e.g. "Staff". */
 		'max_capacity_nomination_1'   => sprintf( __( 'Maximum number of guests that can be booked together in a single reservation when a %s is nominated.', 'vk-booking-manager' ), $resource_label ),
 		/* translators: %s: resource label (singular), e.g. "Staff". */
 		'max_capacity_nomination_2'   => sprintf( __( 'Once a booking is placed, that %s is fully booked for the slot (private to that group) and cannot be shared with another customer.', 'vk-booking-manager' ), $resource_label ),
-		/* translators: %s: resource label (singular), e.g. "Staff". */
-		'min_capacity_nomination_1'   => sprintf( __( 'This menu uses %s nomination, so each booking becomes a private booking for one group.', 'vk-booking-manager' ), $resource_label ),
+		'min_capacity_nomination_1'   => vkbm_get_admin_menu_label_text(
+			/* translators: %s: resource label (singular), e.g. "Staff". */
+			sprintf( __( 'This menu uses %s nomination, so each booking becomes a private booking for one group.', 'vk-booking-manager' ), $resource_label ),
+			/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+			__( 'This %1$s uses %2$s nomination, so each booking becomes a private booking for one group.', 'vk-booking-manager' ),
+			array( $resource_label )
+		),
 		'multiple_guests_assignment'  => __( 'The maximum number per booking is the time slot capacity, because each booking is assigned to a single staff member.', 'vk-booking-manager' ),
-		'multiple_guests_conditions'  => __( 'When this is enabled and the time slot capacity is 2 or more, the minimum participants (labeled "minimum guests to accept a booking" for menus that use staff nomination), price category, and private booking settings are shown.', 'vk-booking-manager' ),
-		'exclusive_minimum_condition' => __( 'It can be chosen only when the number of guests meets this menu\'s minimum participants (labeled "minimum guests to accept a booking" for menus that use staff nomination).', 'vk-booking-manager' ),
-		/* translators: %s: resource label (singular), e.g. "Staff". */
-		'exclusive_when_booked'       => sprintf( __( 'For menus that use %1$s nomination, this only closes that booking\'s %1$s for the time slot, and other %1$s remain bookable.', 'vk-booking-manager' ), $resource_label ),
-		/* translators: %s: resource label (singular), e.g. "Staff". */
-		'exclusive_user_selectable'   => sprintf( __( 'For menus that use %1$s nomination, this is judged per %1$s, not for the whole time slot.', 'vk-booking-manager' ), $resource_label ),
+		'multiple_guests_conditions'  => vkbm_get_admin_menu_label_text(
+			__( 'When this is enabled and the time slot capacity is 2 or more, the minimum participants (labeled "minimum guests to accept a booking" for menus that use staff nomination), price category, and private booking settings are shown.', 'vk-booking-manager' ),
+			/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+			__( 'When this is enabled and the time slot capacity is 2 or more, the minimum participants (labeled "minimum guests to accept a booking" for %1$s that use %2$s nomination), price category, and private booking settings are shown.', 'vk-booking-manager' ),
+			array( $resource_label ),
+			true
+		),
+		'exclusive_minimum_condition' => vkbm_get_admin_menu_label_text(
+			__( 'It can be chosen only when the number of guests meets this menu\'s minimum participants (labeled "minimum guests to accept a booking" for menus that use staff nomination).', 'vk-booking-manager' ),
+			/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+			__( 'It can be chosen only when the number of guests meets this %1$s\'s minimum participants (labeled "minimum guests to accept a booking" for %3$s that use %2$s nomination).', 'vk-booking-manager' ),
+			array( $resource_label, vkbm_get_custom_base_menu_label_plural() ),
+			false
+		),
+		'exclusive_when_booked'       => vkbm_get_admin_menu_label_text(
+			/* translators: %s: resource label (singular), e.g. "Staff". */
+			sprintf( __( 'For menus that use %1$s nomination, this only closes that booking\'s %1$s for the time slot, and other %1$s remain bookable.', 'vk-booking-manager' ), $resource_label ),
+			/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+			__( 'For %1$s that use %2$s nomination, this only closes that booking\'s %2$s for the time slot, and other %2$s remain bookable.', 'vk-booking-manager' ),
+			array( $resource_label ),
+			true
+		),
+		'exclusive_user_selectable'   => vkbm_get_admin_menu_label_text(
+			/* translators: %s: resource label (singular), e.g. "Staff". */
+			sprintf( __( 'For menus that use %1$s nomination, this is judged per %1$s, not for the whole time slot.', 'vk-booking-manager' ), $resource_label ),
+			/* translators: %1$s: メニューの呼び方、%2$s: リソースの呼び方。 */
+			__( 'For %1$s that use %2$s nomination, this is judged per %2$s, not for the whole time slot.', 'vk-booking-manager' ),
+			array( $resource_label ),
+			true
+		),
 		'exclusive_when_booked_night' => '',
 		'exclusive_user_night'        => '',
 	);
@@ -581,6 +659,35 @@ function vkbm_get_base_menu_label_plural(): string {
 }
 
 /**
+ * メニューの呼び方が既定値か判定する。
+ *
+ * JS の normalizeMenuLabel() と既定値を揃える。
+ *
+ * @param string $label 判定する呼び方。
+ * @return bool 既定値なら true。
+ */
+function vkbm_is_default_menu_label( string $label ): bool {
+	return in_array( $label, array( 'Menu', 'メニュー', __( 'Menu', 'vk-booking-manager' ) ), true );
+}
+
+/**
+ * 取得済みの呼び方を文に差し込む。
+ *
+ * @param string $label            差し込む呼び方。空文字なら既定文を使う。
+ * @param string $default_text     既定の文言。
+ * @param string $labeled_template 差し込み用の文。
+ * @param array  $extra_args       追加の差し込み値。
+ * @return string 組み立てた文言。
+ */
+function vkbm_format_menu_label_text( string $label, string $default_text, string $labeled_template, array $extra_args = array() ): string {
+	if ( '' === $label ) {
+		return $default_text;
+	}
+
+	return sprintf( $labeled_template, $label, ...$extra_args );
+}
+
+/**
  * 文に差し込む「メニューの呼び方」を取得する。
  *
  * 空欄・「メニュー」（`Menu` / `メニュー` / 翻訳済みの `Menu`）のときは空文字を返す。
@@ -591,10 +698,9 @@ function vkbm_get_base_menu_label_plural(): string {
  * @return string 差し込む呼び方。既定のままなら空文字。
  */
 function vkbm_get_custom_menu_label(): string {
-	$label          = vkbm_get_menu_label();
-	$default_labels = array( 'Menu', 'メニュー', __( 'Menu', 'vk-booking-manager' ) );
+	$label = vkbm_get_menu_label();
 
-	return in_array( $label, $default_labels, true ) ? '' : $label;
+	return vkbm_is_default_menu_label( $label ) ? '' : $label;
 }
 
 /**
@@ -621,11 +727,51 @@ function vkbm_get_custom_menu_label_plural(): string {
  */
 function vkbm_get_menu_label_text( string $default_text, string $labeled_template, array $extra_args = array(), bool $use_plural = false ): string {
 	$label = $use_plural ? vkbm_get_custom_menu_label_plural() : vkbm_get_custom_menu_label();
-	if ( '' === $label ) {
-		return $default_text;
-	}
+	return vkbm_format_menu_label_text( $label, $default_text, $labeled_template, $extra_args );
+}
 
-	return sprintf( $labeled_template, $label, ...$extra_args );
+/**
+ * 管理画面の文に差し込む、基本値のメニューの呼び方を取得する。
+ *
+ * 管理者の表示言語ごとの設定は参照せず、基本値が既定の呼び方なら空文字を返す。
+ * Free / Pro 共通で利用できる。返り値は出力先でエスケープすること。
+ *
+ * @return string 基本値の呼び方。既定のままなら空文字。
+ */
+function vkbm_get_custom_base_menu_label(): string {
+	$label = trim( wp_strip_all_tags( vkbm_get_base_menu_label() ) );
+
+	return vkbm_is_default_menu_label( $label ) ? '' : $label;
+}
+
+/**
+ * 管理画面の文に差し込む、基本値のメニューの呼び方（複数形）を取得する。
+ *
+ * 単数形が既定なら空文字、複数形が空欄なら基本値の単数形を返す。
+ *
+ * @return string 基本値の複数形の呼び方。既定のままなら空文字。
+ */
+function vkbm_get_custom_base_menu_label_plural(): string {
+	return '' === vkbm_get_custom_base_menu_label() ? '' : trim( wp_strip_all_tags( vkbm_get_base_menu_label_plural() ) );
+}
+
+/**
+ * 基本値の呼び方を変更した場合だけ、管理画面用の文に差し込む。
+ *
+ * 言語ごとの呼び方を使うフロント用の vkbm_get_menu_label_text() とは別に利用する。
+ * 呼び方は最初の引数（%s / %1$s）、追加の値はその後ろに差し込む。
+ * 返り値は出力先でエスケープすること。
+ *
+ * @param string      $default_text     既定時の文言（翻訳・sprintf 済み）。
+ * @param string      $labeled_template 呼び方を差し込む翻訳済みの文。
+ * @param array       $extra_args       呼び方の後ろに差し込む値。
+ * @param bool        $use_plural       基本値の複数形を使うなら true。
+ * @param string|null $resolved_label 取得済みの呼び方。null なら設定から取得する。
+ * @return string 管理画面に表示する文言。
+ */
+function vkbm_get_admin_menu_label_text( string $default_text, string $labeled_template, array $extra_args = array(), bool $use_plural = false, ?string $resolved_label = null ): string {
+	$label = $resolved_label ?? ( $use_plural ? vkbm_get_custom_base_menu_label_plural() : vkbm_get_custom_base_menu_label() );
+	return vkbm_format_menu_label_text( $label, $default_text, $labeled_template, $extra_args );
 }
 
 /**

@@ -56,6 +56,8 @@ class Provider_Settings_Navigation_Test extends WP_UnitTestCase {
 	 */
 	protected function setUp(): void {
 		parent::setUp();
+		// 基本ナビのテストでは、AI 連携など常設の拡張リンクを除いて条件をそろえる。
+		remove_all_actions( 'vkbm_provider_settings_extra_tabs' );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$_GET = array();
 	}

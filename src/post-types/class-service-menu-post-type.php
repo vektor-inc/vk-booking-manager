@@ -13,6 +13,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+use VKBookingManager\Common\Nomination_Min_Guests_Message;
 use VKBookingManager\Assets\Common_Styles;
 use VKBookingManager\Availability\Availability_Service;
 use VKBookingManager\Bookings\Lodging_Booking;
@@ -23,6 +24,7 @@ use VKBookingManager\Common\Lodging_Price_Display;
 use VKBookingManager\Common\Price_Tiers;
 use VKBookingManager\Common\Reservation_Day;
 use VKBookingManager\Common\Service_Period;
+use VKBookingManager\Common\Service_Menu_Validator;
 use VKBookingManager\Common\VKBM_Helper;
 use VKBookingManager\PostTypes\Resource_Post_Type;
 use VKBookingManager\ProviderSettings\Industry_Presets;
@@ -70,22 +72,24 @@ class Service_Menu_Post_Type {
 	 * Service_Menu_Editor など他クラスからも参照するため public にしている。
 	 */
 	public const META_STAFF_ALL               = '_vkbm_staff_all';
-	private const META_RESERVATION_DAY_TYPE   = '_vkbm_reservation_day_type';
+	public const META_RESERVATION_DAY_TYPE    = '_vkbm_reservation_day_type';
 	private const META_DISABLE_NOMINATION_FEE = '_vkbm_disable_nomination_fee';
 	// メニュー単位で指名機能を無効化するメタキー（#391）。既定（未設定）は「指名を使う」。
-	private const META_DISABLE_NOMINATION          = '_vkbm_disable_nomination';
-	private const META_MAX_CAPACITY                = '_vkbm_max_capacity';
-	private const META_MIN_CAPACITY                = '_vkbm_min_capacity';
-	private const META_ALLOW_MULTIPLE_GUESTS       = '_vkbm_allow_multiple_guests';
-	public const META_GUESTS_COUNT_LABEL           = '_vkbm_guests_count_label';
-	public const META_GUESTS_UNIT_LABEL            = '_vkbm_guests_unit_label';
-	public const META_BOOKING_GUESTS_COUNT_LABEL   = '_vkbm_booking_guests_count_label';
-	public const META_BOOKING_GUESTS_UNIT_LABEL    = '_vkbm_booking_guests_unit_label';
-	private const META_EXCLUSIVE_WHEN_BOOKED       = '_vkbm_exclusive_when_booked';
-	private const META_EXCLUSIVE_USER_SELECTABLE   = '_vkbm_exclusive_user_selectable';
-	private const META_EXCLUSIVE_FEE_PER_PERSON    = '_vkbm_exclusive_fee_per_person';
-	private const META_EXCLUSIVE_FEE_EXEMPT_GUESTS = '_vkbm_exclusive_fee_exempt_guests';
-	private const META_PRICE_TIERS                 = '_vkbm_price_tiers';
+	private const META_DISABLE_NOMINATION = '_vkbm_disable_nomination';
+	/** 廃止済みの1予約あたり最大人数。共通検証の削除対象。 */
+	public const META_MAX_GUESTS_PER_BOOKING      = '_vkbm_max_guests_per_booking';
+	public const META_MAX_CAPACITY                = '_vkbm_max_capacity';
+	public const META_MIN_CAPACITY                = '_vkbm_min_capacity';
+	public const META_ALLOW_MULTIPLE_GUESTS       = '_vkbm_allow_multiple_guests';
+	public const META_GUESTS_COUNT_LABEL          = '_vkbm_guests_count_label';
+	public const META_GUESTS_UNIT_LABEL           = '_vkbm_guests_unit_label';
+	public const META_BOOKING_GUESTS_COUNT_LABEL  = '_vkbm_booking_guests_count_label';
+	public const META_BOOKING_GUESTS_UNIT_LABEL   = '_vkbm_booking_guests_unit_label';
+	public const META_EXCLUSIVE_WHEN_BOOKED       = '_vkbm_exclusive_when_booked';
+	public const META_EXCLUSIVE_USER_SELECTABLE   = '_vkbm_exclusive_user_selectable';
+	public const META_EXCLUSIVE_FEE_PER_PERSON    = '_vkbm_exclusive_fee_per_person';
+	public const META_EXCLUSIVE_FEE_EXEMPT_GUESTS = '_vkbm_exclusive_fee_exempt_guests';
+	public const META_PRICE_TIERS                 = '_vkbm_price_tiers';
 
 	/**
 	 * サブ画像（カード一覧に小さく並べる写真）の添付ID配列のメタキー（#623）。
@@ -249,12 +253,12 @@ class Service_Menu_Post_Type {
 		add_action( 'init', array( $this, 'register_post_type' ) );
 		add_action( 'init', array( $this, 'register_taxonomy' ) );
 		add_action( 'init', array( $this, 'register_meta' ) );
-		// REST 経由で開始日が終了日より後の提供期間が保存されたときに、前回の値へ戻す。
+		// REST も管理画面と同じ検証を通すため、メタ保存の前後で状態を確保・整形する。
 		// リビジョン復元では泊の単日モードを期間へ固定し、不正な単日や逆転した期間は復元前の値を保つ。メタの復元（優先度10）の前後で挟む。
 		add_action( 'wp_restore_post_revision', array( $this, 'remember_service_period_before_revision_restore' ), 5, 2 );
 		add_action( 'wp_restore_post_revision', array( $this, 'normalize_service_period_after_revision_restore' ), 20, 2 );
-		add_filter( 'rest_pre_insert_' . self::POST_TYPE, array( $this, 'remember_service_period_before_rest_save' ), 10, 2 );
-		add_action( 'rest_after_insert_' . self::POST_TYPE, array( $this, 'normalize_service_period_after_rest_save' ), 10, 2 );
+		add_filter( 'rest_pre_insert_' . self::POST_TYPE, array( $this, 'remember_menu_meta_before_rest_save' ), 10, 2 );
+		add_action( 'rest_after_insert_' . self::POST_TYPE, array( $this, 'normalize_menu_meta_after_rest_save' ), 10, 2 );
 		add_filter( 'rest_' . self::POST_TYPE . '_query', array( $this, 'filter_rest_collection_query' ), 10, 2 );
 		add_action( 'rest_api_init', array( $this, 'register_rest_fields' ) );
 		// カスタムメタもリビジョンに保存・復元できるよう、対象メタキーを登録する。
@@ -352,24 +356,144 @@ class Service_Menu_Post_Type {
 			return;
 		}
 
+		// ラベルの組み立て中は取得済みの呼び方を使う。
+		$menu_label        = \vkbm_get_custom_base_menu_label();
+		$menu_label_plural = \vkbm_get_custom_base_menu_label_plural();
+
 		$labels = array(
-			'name'                  => __( 'Service Menu', 'vk-booking-manager' ),
-			'singular_name'         => __( 'Service Menu', 'vk-booking-manager' ),
-			'menu_name'             => __( 'BM Service', 'vk-booking-manager' ),
-			'name_admin_bar'        => __( 'Service Menu', 'vk-booking-manager' ),
-			'add_new'               => __( 'New addition', 'vk-booking-manager' ),
-			'add_new_item'          => __( 'Add service', 'vk-booking-manager' ),
-			'edit_item'             => __( 'Edit service menu', 'vk-booking-manager' ),
-			'new_item'              => __( 'New service menu', 'vk-booking-manager' ),
-			'view_item'             => __( 'Display service menu', 'vk-booking-manager' ),
-			'search_items'          => __( 'Search service menu', 'vk-booking-manager' ),
-			'not_found'             => __( 'Service menu not found.', 'vk-booking-manager' ),
-			'not_found_in_trash'    => __( 'There is no service menu in the trash can.', 'vk-booking-manager' ),
-			'all_items'             => __( 'All services', 'vk-booking-manager' ),
-			'archives'              => __( 'Service menu archive', 'vk-booking-manager' ),
-			'attributes'            => __( 'Service menu attributes', 'vk-booking-manager' ),
-			'insert_into_item'      => __( 'Insert into service menu', 'vk-booking-manager' ),
-			'uploaded_to_this_item' => __( 'Upload to this service menu', 'vk-booking-manager' ),
+			'name'                  => \vkbm_get_admin_menu_label_text(
+				__( 'Service Menu', 'vk-booking-manager' ),
+				'%s',
+				array(),
+				true,
+				$menu_label_plural
+			),
+			'singular_name'         => \vkbm_get_admin_menu_label_text(
+				__( 'Service Menu', 'vk-booking-manager' ),
+				'%s',
+				array(),
+				false,
+				$menu_label
+			),
+			'menu_name'             => \vkbm_get_admin_menu_label_text(
+				__( 'BM Service', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'BM %s', 'vk-booking-manager' ),
+				array(),
+				true,
+				$menu_label_plural
+			),
+			'name_admin_bar'        => \vkbm_get_admin_menu_label_text(
+				__( 'Service Menu', 'vk-booking-manager' ),
+				'%s',
+				array(),
+				false,
+				$menu_label
+			),
+			'add_new'               => \vkbm_get_admin_menu_label_text(
+				__( 'New addition', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Add %s', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'add_new_item'          => \vkbm_get_admin_menu_label_text(
+				__( 'Add service', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Add %s', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'edit_item'             => \vkbm_get_admin_menu_label_text(
+				__( 'Edit service menu', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Edit %s', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'new_item'              => \vkbm_get_admin_menu_label_text(
+				__( 'New service menu', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'New %s', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'view_item'             => \vkbm_get_admin_menu_label_text(
+				__( 'Display service menu', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'View %s', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'search_items'          => \vkbm_get_admin_menu_label_text(
+				__( 'Search service menu', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Search %s', 'vk-booking-manager' ),
+				array(),
+				true,
+				$menu_label_plural
+			),
+			'not_found'             => \vkbm_get_admin_menu_label_text(
+				__( 'Service menu not found.', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'No %s found.', 'vk-booking-manager' ),
+				array(),
+				true,
+				$menu_label_plural
+			),
+			'not_found_in_trash'    => \vkbm_get_admin_menu_label_text(
+				__( 'There is no service menu in the trash can.', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'No %s found in Trash.', 'vk-booking-manager' ),
+				array(),
+				true,
+				$menu_label_plural
+			),
+			'all_items'             => \vkbm_get_admin_menu_label_text(
+				__( 'All services', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'All %s', 'vk-booking-manager' ),
+				array(),
+				true,
+				$menu_label_plural
+			),
+			'archives'              => \vkbm_get_admin_menu_label_text(
+				__( 'Service menu archive', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( '%s archives', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'attributes'            => \vkbm_get_admin_menu_label_text(
+				__( 'Service menu attributes', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( '%s attributes', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'insert_into_item'      => \vkbm_get_admin_menu_label_text(
+				__( 'Insert into service menu', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Insert into %s', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'uploaded_to_this_item' => \vkbm_get_admin_menu_label_text(
+				__( 'Upload to this service menu', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Uploaded to this %s', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
 		);
 
 		$args = array(
@@ -887,7 +1011,17 @@ class Service_Menu_Post_Type {
 						 */
 						?>
 						<div class="description vkbm-qe-price-tiers-notice" id="vkbm-qe-price-tiers-notice" hidden>
-							<p class="vkbm-qe-price-tiers-notice-text"><?php esc_html_e( 'This menu uses price categories, so the basic price is not used for bookings.', 'vk-booking-manager' ); ?></p>
+							<p class="vkbm-qe-price-tiers-notice-text">
+							<?php
+							echo esc_html(
+								vkbm_get_admin_menu_label_text(
+									__( 'This menu uses price categories, so the basic price is not used for bookings.', 'vk-booking-manager' ),
+									/* translators: %1$s: 設定したメニューの呼び方。 */
+									__( 'This %1$s uses price categories, so the basic price is not used for bookings.', 'vk-booking-manager' )
+								)
+							);
+							?>
+							</p>
 							<p class="vkbm-qe-price-tiers-notice-link"><a href="#" class="vkbm-qe-price-tiers-link" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Edit price categories', 'vk-booking-manager' ); ?></a></p>
 						</div>
 						<?php
@@ -903,14 +1037,32 @@ class Service_Menu_Post_Type {
 							<span class="input-text-wrap">
 								<label>
 									<input type="checkbox" name="vkbm_service_menu_quick[disable_nomination_fee]" class="vkbm-qe-disable-nomination-fee" value="1" />
-									<?php esc_html_e( 'Disable for this service menu', 'vk-booking-manager' ); ?>
+									<?php
+									echo esc_html(
+										vkbm_get_admin_menu_label_text(
+											__( 'Disable for this service menu', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											__( 'Disable for this %1$s', 'vk-booking-manager' )
+										)
+									);
+									?>
 								</label>
 								<?php
 								// #412 B-5: クイック編集はメニュー単位で指名を無効化しているかどうかを
 								// 判定できないため（上記コメント参照）、このチェックはメニュー単位で
 								// 指名を使っていない場合は意味を持たないことを注記する。
 								?>
-								<p class="description"><?php esc_html_e( 'Ignored if this service menu does not use staff nomination.', 'vk-booking-manager' ); ?></p>
+								<p class="description">
+								<?php
+								echo esc_html(
+									vkbm_get_admin_menu_label_text(
+										__( 'Ignored if this service menu does not use staff nomination.', 'vk-booking-manager' ),
+										/* translators: %1$s: 設定したメニューの呼び方。 */
+										__( 'Ignored if this %1$s does not use staff nomination.', 'vk-booking-manager' )
+									)
+								);
+								?>
+								</p>
 							</span>
 						</label>
 						<?php endif; ?>
@@ -1013,7 +1165,13 @@ class Service_Menu_Post_Type {
 									// 既定は disabled にして新規選択を防ぎ（詳細未設定のまま選ぶと保存時に無通知で
 									// 指定なしへ戻るのを防ぐ）、現在値が custom のメニューでのみ JS で有効化して
 									// 既存値を表示・保持できるようにする。title で理由を説明する。
-									$custom_option_title = esc_attr__( 'This option requires detailed settings. Edit it in the full service menu editor.', 'vk-booking-manager' );
+									$custom_option_title = esc_attr(
+										vkbm_get_admin_menu_label_text(
+											__( 'This option requires detailed settings. Edit it in the full service menu editor.', 'vk-booking-manager' ),
+											/* translators: %1$s: 設定したメニューの呼び方。 */
+											Nomination_Min_Guests_Message::join_sentences( __( 'This option requires detailed settings.', 'vk-booking-manager' ), __( 'Edit it in the full %1$s editor.', 'vk-booking-manager' ) )
+										)
+									);
 									?>
 									<option value="custom_weekday" disabled title="<?php echo esc_attr( $custom_option_title ); ?>"><?php esc_html_e( 'Specified days of the week', 'vk-booking-manager' ); ?></option>
 									<option value="custom_date" disabled title="<?php echo esc_attr( $custom_option_title ); ?>"><?php esc_html_e( 'Specified dates', 'vk-booking-manager' ); ?></option>
@@ -1103,7 +1261,7 @@ class Service_Menu_Post_Type {
 			$staff_all = null;
 		}
 		$other_conditions       = isset( $_POST['vkbm_service_menu_quick']['other_conditions'] ) ? sanitize_textarea_field( wp_unslash( $_POST['vkbm_service_menu_quick']['other_conditions'] ) ) : '';
-		$reservation_day_type   = $this->sanitize_reservation_day_type( isset( $_POST['vkbm_service_menu_quick']['reservation_day_type'] ) ? sanitize_text_field( wp_unslash( $_POST['vkbm_service_menu_quick']['reservation_day_type'] ) ) : '', $post_id );
+		$reservation_day_type   = Reservation_Day::sanitize_type( isset( $_POST['vkbm_service_menu_quick']['reservation_day_type'] ) ? sanitize_text_field( wp_unslash( $_POST['vkbm_service_menu_quick']['reservation_day_type'] ) ) : '' );
 		$disable_nomination_fee = ! empty( $_POST['vkbm_service_menu_quick']['disable_nomination_fee'] ) ? '1' : '';
 
 		$this->update_meta_value( $post_id, '_vkbm_base_price', $base_price );
@@ -1119,10 +1277,19 @@ class Service_Menu_Post_Type {
 			$this->update_meta_value( $post_id, self::META_STAFF_ALL, $staff_all );
 		}
 		$this->update_meta_value( $post_id, self::META_OTHER_CONDITIONS, $other_conditions );
-		$this->update_meta_value( $post_id, self::META_RESERVATION_DAY_TYPE, $reservation_day_type );
 		// 宿泊のサイトではこの欄を出さず送信されないため、保存済みの値を空で上書きしない。
 		if ( ! Industry_Presets::supports( 'lodging' ) ) {
 			$this->update_meta_value( $post_id, self::META_DISABLE_NOMINATION_FEE, $disable_nomination_fee );
+		}
+		// 種別を変えていない保存では、期限を過ぎた日付指定も保持する。
+		$saved_meta = Service_Menu_Validator::snapshot( $post_id );
+		if ( (string) ( $saved_meta[ self::META_RESERVATION_DAY_TYPE ] ?? '' ) !== $reservation_day_type ) {
+			$result = Service_Menu_Validator::validate( $saved_meta, array( self::META_RESERVATION_DAY_TYPE => $reservation_day_type ), Service_Menu_Validator::context() );
+			// クイック編集で入力できない定員・料金・提供期間へ整形を波及させない。
+			$day_keys              = array( self::META_RESERVATION_DAY_TYPE, Reservation_Day::META_CUSTOM_WEEKDAYS, Reservation_Day::META_CUSTOM_DATES );
+			$result['values']      = array_intersect_key( $result['values'], array_flip( $day_keys ) );
+			$result['delete_meta'] = array_intersect( $result['delete_meta'], $day_keys );
+			Service_Menu_Validator::persist( $post_id, $result );
 		}
 	}
 
@@ -1229,12 +1396,12 @@ class Service_Menu_Post_Type {
 	}
 
 	/**
-	 * Sanitize numeric values. Returns empty string if non-numeric or blank.
+	 * 数値を0以上の整数文字列へ整え、空欄・非数値は空文字にする。
 	 *
-	 * @param mixed $raw Raw value.
-	 * @return string
+	 * @param mixed $raw 入力値。
+	 * @return string 保存する数値文字列。
 	 */
-	private function sanitize_numeric_value( $raw ): string {
+	public function sanitize_numeric_value( $raw ): string {
 		$raw = trim( (string) $raw );
 
 		if ( '' === $raw || ! is_numeric( $raw ) ) {
@@ -1244,36 +1411,6 @@ class Service_Menu_Post_Type {
 		$value = max( 0, (int) $raw );
 
 		return (string) $value;
-	}
-
-	/**
-	 * Sanitize reservation day type.
-	 *
-	 * 許容値への正規化は共有ヘルパーに集約している。曜日指定・日付指定はクイック編集では
-	 * 詳細設定を編集できないため、対応する詳細メタが既に保存されている場合のみ許可し、
-	 * そうでなければ「指定なし」へ戻す（詳細未設定の custom 種別で全曜日不可になるのを防ぐ）。
-	 *
-	 * @param mixed $raw     Raw value.
-	 * @param int   $post_id 対象の投稿ID（custom 種別の詳細メタ有無の確認に使用）。
-	 * @return string
-	 */
-	private function sanitize_reservation_day_type( $raw, int $post_id = 0 ): string {
-		$value = Reservation_Day::sanitize_type( sanitize_text_field( wp_unslash( (string) $raw ) ) );
-
-		if ( Reservation_Day::TYPE_CUSTOM_WEEKDAY === $value ) {
-			// メタキーは Reservation_Day を単一の定義元として参照する（保存側との drift 防止）。
-			$config = get_post_meta( $post_id, Reservation_Day::META_CUSTOM_WEEKDAYS, true );
-			if ( ! is_array( $config ) || empty( $config ) ) {
-				return Reservation_Day::TYPE_NONE;
-			}
-		} elseif ( Reservation_Day::TYPE_CUSTOM_DATE === $value ) {
-			$config = get_post_meta( $post_id, Reservation_Day::META_CUSTOM_DATES, true );
-			if ( ! is_array( $config ) || empty( $config ) ) {
-				return Reservation_Day::TYPE_NONE;
-			}
-		}
-
-		return $value;
 	}
 
 	/**
@@ -1674,18 +1811,97 @@ class Service_Menu_Post_Type {
 	 * Register the taxonomy used to tag service menus.
 	 */
 	private function register_tag_taxonomy(): void {
-		$labels = array(
-			'name'              => __( 'Service Tag', 'vk-booking-manager' ),
-			'singular_name'     => __( 'Service Tag', 'vk-booking-manager' ),
-			'search_items'      => __( 'Find your service tag', 'vk-booking-manager' ),
-			'all_items'         => __( 'All service tags', 'vk-booking-manager' ),
-			'parent_item'       => __( 'Parent service tag', 'vk-booking-manager' ),
-			'parent_item_colon' => __( 'Parent service tag:', 'vk-booking-manager' ),
-			'edit_item'         => __( 'Edit service tag', 'vk-booking-manager' ),
-			'update_item'       => __( 'Update service tag', 'vk-booking-manager' ),
-			'add_new_item'      => __( 'Add service tag', 'vk-booking-manager' ),
-			'new_item_name'     => __( 'New Service Tag Name', 'vk-booking-manager' ),
-			'menu_name'         => __( 'Service Tag', 'vk-booking-manager' ),
+		// ラベルの組み立て中は取得済みの呼び方を使う。
+		$menu_label = \vkbm_get_custom_base_menu_label();
+		$labels     = array(
+			'name'              => \vkbm_get_admin_menu_label_text(
+				__( 'Service Tag', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( '%s tag', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'singular_name'     => \vkbm_get_admin_menu_label_text(
+				__( 'Service Tag', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( '%s tag', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'search_items'      => \vkbm_get_admin_menu_label_text(
+				__( 'Find your service tag', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Search %s tags', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'all_items'         => \vkbm_get_admin_menu_label_text(
+				__( 'All service tags', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'All %s tags', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'parent_item'       => \vkbm_get_admin_menu_label_text(
+				__( 'Parent service tag', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Parent %s tag', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'parent_item_colon' => \vkbm_get_admin_menu_label_text(
+				__( 'Parent service tag:', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Parent %s tag:', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'edit_item'         => \vkbm_get_admin_menu_label_text(
+				__( 'Edit service tag', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Edit %s tag', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'update_item'       => \vkbm_get_admin_menu_label_text(
+				__( 'Update service tag', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Update %s tag', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'add_new_item'      => \vkbm_get_admin_menu_label_text(
+				__( 'Add service tag', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Add %s tag', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'new_item_name'     => \vkbm_get_admin_menu_label_text(
+				__( 'New Service Tag Name', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'New %s tag name', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'menu_name'         => \vkbm_get_admin_menu_label_text(
+				__( 'Service Tag', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( '%s tag', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
 		);
 
 		$args = array(
@@ -1711,18 +1927,97 @@ class Service_Menu_Post_Type {
 	 * Register the taxonomy used to group service menus.
 	 */
 	private function register_group_taxonomy(): void {
-		$labels = array(
-			'name'              => __( 'Service Menu Group', 'vk-booking-manager' ),
-			'singular_name'     => __( 'Service Menu Group', 'vk-booking-manager' ),
-			'search_items'      => __( 'Search service menu group', 'vk-booking-manager' ),
-			'all_items'         => __( 'All service menu groups', 'vk-booking-manager' ),
-			'parent_item'       => __( 'Parent service menu group', 'vk-booking-manager' ),
-			'parent_item_colon' => __( 'Parent service menu group:', 'vk-booking-manager' ),
-			'edit_item'         => __( 'Edit service menu group', 'vk-booking-manager' ),
-			'update_item'       => __( 'Update service menu group', 'vk-booking-manager' ),
-			'add_new_item'      => __( 'Add service menu group', 'vk-booking-manager' ),
-			'new_item_name'     => __( 'New Service Menu Group Name', 'vk-booking-manager' ),
-			'menu_name'         => __( 'Service Group', 'vk-booking-manager' ),
+		// ラベルの組み立て中は取得済みの呼び方を使う。
+		$menu_label = \vkbm_get_custom_base_menu_label();
+		$labels     = array(
+			'name'              => \vkbm_get_admin_menu_label_text(
+				__( 'Service Menu Group', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( '%s group', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'singular_name'     => \vkbm_get_admin_menu_label_text(
+				__( 'Service Menu Group', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( '%s group', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'search_items'      => \vkbm_get_admin_menu_label_text(
+				__( 'Search service menu group', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Search %s groups', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'all_items'         => \vkbm_get_admin_menu_label_text(
+				__( 'All service menu groups', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'All %s groups', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'parent_item'       => \vkbm_get_admin_menu_label_text(
+				__( 'Parent service menu group', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Parent %s group', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'parent_item_colon' => \vkbm_get_admin_menu_label_text(
+				__( 'Parent service menu group:', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Parent %s group:', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'edit_item'         => \vkbm_get_admin_menu_label_text(
+				__( 'Edit service menu group', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Edit %s group', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'update_item'       => \vkbm_get_admin_menu_label_text(
+				__( 'Update service menu group', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Update %s group', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'add_new_item'      => \vkbm_get_admin_menu_label_text(
+				__( 'Add service menu group', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'Add %s group', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'new_item_name'     => \vkbm_get_admin_menu_label_text(
+				__( 'New Service Menu Group Name', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( 'New %s group name', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
+			'menu_name'         => \vkbm_get_admin_menu_label_text(
+				__( 'Service Group', 'vk-booking-manager' ),
+				/* translators: %s: メニューの呼び方。 */
+				__( '%s group', 'vk-booking-manager' ),
+				array(),
+				false,
+				$menu_label
+			),
 		);
 
 		$args = array(
@@ -1829,11 +2124,11 @@ class Service_Menu_Post_Type {
 	}
 
 	/**
-	 * REST での保存前の提供期間を、投稿 ID ごとに覚えておく。
+	 * REST での保存前のメタを、投稿 ID ごとに覚えておく。
 	 *
-	 * @var array<int, array{start: string, end: string, mode: string}>
+	 * @var array<int, array<string, mixed>>
 	 */
-	private array $service_period_before_rest_save = array();
+	private array $menu_meta_before_rest_save = array();
 
 	/**
 	 * リビジョン復元前の提供期間（投稿 ID => 開始日・終了日・モード）。復元後の検証に使う。
@@ -1843,22 +2138,22 @@ class Service_Menu_Post_Type {
 	private array $service_period_before_revision_restore = array();
 
 	/**
-	 * REST での保存より前に、保存済みの提供期間を覚える（`rest_pre_insert_vkbm_service_menu` フィルター）。
+	 * REST での保存より前に、共通検証で使う保存済みメタを覚える（`rest_pre_insert_vkbm_service_menu` フィルター）。
 	 *
 	 * @param \stdClass|\WP_Error $prepared_post 保存される投稿データ。
 	 * @param \WP_REST_Request    $request       リクエスト。
 	 * @return \stdClass|\WP_Error 渡された投稿データ（変更しない）。
 	 */
-	public function remember_service_period_before_rest_save( $prepared_post, $request ) {
+	public function remember_menu_meta_before_rest_save( $prepared_post, $request ) {
 		if ( $prepared_post instanceof \stdClass && ! empty( $prepared_post->ID ) ) {
-			$this->service_period_before_rest_save[ (int) $prepared_post->ID ] = Service_Period::get_period( (int) $prepared_post->ID ) + array( 'mode' => Service_Period::get_mode( (int) $prepared_post->ID ) );
+			$this->menu_meta_before_rest_save[ (int) $prepared_post->ID ] = Service_Menu_Validator::snapshot( (int) $prepared_post->ID );
 		}
 
 		return $prepared_post;
 	}
 
 	/**
-	 * REST 保存後に提供期間のモードと日付を正規化する（`rest_after_insert_vkbm_service_menu` アクション）。
+	 * REST 保存後にメタの全体の状態を共通検証で正規化する（`rest_after_insert_vkbm_service_menu` アクション）。
 	 *
 	 * 泊のモードを期間へ固定し、単日では両端を一致させる。不正な日付や逆転した入力は前回値へ戻す。
 	 * 新規作成で前回値が無い場合は無期限へ戻す。
@@ -1866,44 +2161,21 @@ class Service_Menu_Post_Type {
 	 * @param \WP_Post         $post    保存された投稿。
 	 * @param \WP_REST_Request $request リクエスト。
 	 */
-	public function normalize_service_period_after_rest_save( $post, $request ): void {
-		if ( self::is_night_unit( (int) $post->ID ) && 'single' === get_post_meta( $post->ID, Service_Period::META_MODE, true ) ) {
-			update_post_meta( $post->ID, Service_Period::META_MODE, 'range' );
-		}
-		$saved          = Service_Period::get_period( (int) $post->ID );
+	public function normalize_menu_meta_after_rest_save( $post, $request ): void {
+		$previous = $this->menu_meta_before_rest_save[ (int) $post->ID ] ?? array();
+		unset( $this->menu_meta_before_rest_save[ (int) $post->ID ] );
 		$requested_meta = $request->get_param( 'meta' );
-		$raw_start      = is_array( $requested_meta ) ? ( $requested_meta[ Service_Period::META_START ] ?? null ) : null;
-		if ( 'single' === Service_Period::get_mode( (int) $post->ID ) && null !== $raw_start && '' !== Service_Period::sanitize_date( $raw_start ) ) {
-			$saved['start'] = Service_Period::sanitize_date( $raw_start );
-			$saved['end']   = $saved['start'];
-			update_post_meta( $post->ID, Service_Period::META_END, $saved['end'] );
-		}
-		// 単日では開始日が実在し、保存後の両端が一致している必要がある。
-		$is_single_mode = 'single' === Service_Period::get_mode( (int) $post->ID );
-		$invalid_start  = null !== $raw_start && '' === Service_Period::sanitize_date( $raw_start );
-		$single_invalid = $is_single_mode && ( $invalid_start || '' === $saved['start'] || $saved['start'] !== $saved['end'] );
-		if ( ! $single_invalid && ! Service_Period::is_reversed( $saved['start'], $saved['end'] ) ) {
-			unset( $this->service_period_before_rest_save[ (int) $post->ID ] );
-			return;
-		}
-
-		$previous = $this->service_period_before_rest_save[ (int) $post->ID ] ?? array(
-			'start' => '',
-			'end'   => '',
-		);
-		unset( $this->service_period_before_rest_save[ (int) $post->ID ] );
-
-		foreach ( array(
-			Service_Period::META_START => $previous['start'],
-			Service_Period::META_END   => $previous['end'],
-			Service_Period::META_MODE  => $previous['mode'] ?? 'range',
-		) as $meta_key => $value ) {
-			if ( '' === $value ) {
-				delete_post_meta( $post->ID, $meta_key );
-			} else {
-				update_post_meta( $post->ID, $meta_key, $value );
+		$submitted      = is_array( $requested_meta ) ? $requested_meta : array();
+		$input          = array();
+		$current        = Service_Menu_Validator::snapshot( (int) $post->ID );
+		// コアが公開・認可・整形したメタだけを共通検証へ渡す。
+		foreach ( get_registered_meta_keys( 'post', self::POST_TYPE ) as $key => $settings ) {
+			if ( ! empty( $settings['show_in_rest'] ) && array_key_exists( $key, $submitted ) ) {
+				$input[ $key ] = $current[ $key ] ?? '';
 			}
 		}
+		$result = Service_Menu_Validator::validate( $previous, $input, Service_Menu_Validator::context() );
+		Service_Menu_Validator::persist( (int) $post->ID, $result );
 	}
 
 	/**
@@ -1965,6 +2237,22 @@ class Service_Menu_Post_Type {
 	 * Register REST-exposed post meta.
 	 */
 	public function register_meta(): void {
+		// 編集画面と同じ数値の正規化を REST 保存にも適用する。
+		foreach ( array( '_vkbm_duration_minutes', '_vkbm_buffer_after_minutes' ) as $key ) {
+			register_post_meta(
+				self::POST_TYPE,
+				$key,
+				array(
+					'type'              => 'string',
+					'single'            => true,
+					'show_in_rest'      => true,
+					'sanitize_callback' => array( $this, 'sanitize_numeric_value' ),
+					'auth_callback'     => static function ( $allowed, $meta_key, $post_id ) {
+						return current_user_can( 'edit_post', $post_id );
+					},
+				)
+			);
+		}
 		// 提供期間（開始日・終了日）。予約画面が REST のメニュー一覧から読み、終了済みの除外と初期表示月に使う。
 		foreach ( array( Service_Period::META_START, Service_Period::META_END ) as $service_period_meta_key ) {
 			register_post_meta(
@@ -2163,7 +2451,7 @@ class Service_Menu_Post_Type {
 
 		// 最小催行人数（グループ開催型）。同じ時間枠の合計予約人数がこの値に達したら開催確定とみなす表示用設定。
 		// デフォルト0は「制約なし（催行判定なし）」で従来挙動と完全互換。上限（max_capacity）との整合は
-		// 保存ゲート（Service_Menu_Editor::save_post）でクランプする（register_meta では単体メタしか参照できないため）。
+		// 共通検証（Service_Menu_Validator）でクランプする（register_meta では単体メタしか参照できないため）。
 		register_post_meta(
 			self::POST_TYPE,
 			self::META_MIN_CAPACITY,

@@ -3,7 +3,7 @@
  * Plugin Name: VK Booking Manager
  * Plugin URI:  https://vk-booking-manager.com/
  * Description: This is a booking plugin that supports complex service formats such as beauty, chiropractic, and private lessons. It can be used not only on websites but also as a standalone booking system.
- * Version:     3.23.0
+ * Version:     3.24.0
  * Requires at least: 6.8
  * Requires PHP: 8.3
  * Author:      Vektor,Inc.
@@ -51,7 +51,9 @@ if ( ! defined( 'VKBM_PLUGIN_DIR_URL' ) ) {
 	define( 'VKBM_PLUGIN_DIR_URL', plugin_dir_url( __FILE__ ) );
 }
 
-if ( file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
+if ( file_exists( __DIR__ . '/vendor/autoload_packages.php' ) ) {
+	require __DIR__ . '/vendor/autoload_packages.php';
+} elseif ( file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
 	require __DIR__ . '/vendor/autoload.php';
 }
 
@@ -124,6 +126,8 @@ require_once __DIR__ . '/src/notifications/class-booking-notification-service.ph
 require_once __DIR__ . '/src/integrations/class-booking-event-dispatcher.php';
 require_once __DIR__ . '/src/integrations/siteguard/class-siteguard-rest-api-check.php';
 require_once __DIR__ . '/src/integrations/siteguard/class-siteguard-login-captcha.php';
+require_once __DIR__ . '/src/resources/class-booking-linked-post-delete-guard.php';
+require_once __DIR__ . '/src/resources/class-service-menu-delete-guard.php';
 // Pro 版専用のファイル。無料版のビルドでは下のマーカーの間を行ごと削除する
 // （除外対象の一覧は docs/specification-distribution.md を参照。ここに足したファイルは
 // 無料版のビルド時の除外処理にも足すこと）。
@@ -420,6 +424,10 @@ if ( ! function_exists( 'vkbm_plugin' ) ) {
 			( new External_Calendar_Admin() )->register();
 			( new External_Booking_Display() )->register();
 		}
+
+		// サービスメニュー削除ガードを登録（無料版・Pro 版共通）。
+		// Register the service menu delete guard (shared by Free and Pro editions).
+		( new \VKBookingManager\Resources\Service_Menu_Delete_Guard() )->register();
 
 		// リソース（スタッフ）削除ガードを登録（実質 Pro 版限定機能。register() 内部で判定する）。
 		// Register the resource (staff) delete guard (effectively Pro edition only; gated inside register()).

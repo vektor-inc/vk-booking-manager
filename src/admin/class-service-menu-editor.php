@@ -22,6 +22,7 @@ use VKBookingManager\Common\Booking_Custom_Fields;
 use VKBookingManager\Common\Price_Tiers;
 use VKBookingManager\Common\Reservation_Day;
 use VKBookingManager\Common\Service_Period;
+use VKBookingManager\Common\Service_Menu_Validator;
 use VKBookingManager\Common\VKBM_Helper;
 use VKBookingManager\Common\Weekday_Rule;
 use VKBookingManager\PostTypes\Resource_Post_Type;
@@ -37,7 +38,7 @@ class Service_Menu_Editor {
 	private const NONCE_ACTION              = 'vkbm_service_menu_meta';
 	private const NONCE_NAME                = '_vkbm_service_menu_nonce';
 	private const META_USE_DETAIL_PAGE      = '_vkbm_use_detail_page';
-	private const META_RESERVATION_DAY_TYPE = '_vkbm_reservation_day_type';
+	private const META_RESERVATION_DAY_TYPE = Service_Menu_Post_Type::META_RESERVATION_DAY_TYPE;
 	// メタキーの定義元は Reservation_Day（single source of truth）。保存側とサニタイズ側の drift を防ぐ。
 	private const META_RESERVATION_CUSTOM_WEEKDAYS = Reservation_Day::META_CUSTOM_WEEKDAYS;
 	private const META_RESERVATION_CUSTOM_DATES    = Reservation_Day::META_CUSTOM_DATES;
@@ -47,15 +48,15 @@ class Service_Menu_Editor {
 	// メニュー単位で指名機能を無効化するメタキー（#391）。既定（未設定）は「指名を使う」。
 	private const META_DISABLE_NOMINATION          = '_vkbm_disable_nomination';
 	private const META_FIXED_START_TIMES           = '_vkbm_fixed_start_times';
-	private const META_MAX_CAPACITY                = '_vkbm_max_capacity';
-	private const META_MIN_CAPACITY                = '_vkbm_min_capacity';
-	private const META_ALLOW_MULTIPLE_GUESTS       = '_vkbm_allow_multiple_guests';
-	private const META_EXCLUSIVE_WHEN_BOOKED       = '_vkbm_exclusive_when_booked';
-	private const META_EXCLUSIVE_USER_SELECTABLE   = '_vkbm_exclusive_user_selectable';
-	private const META_EXCLUSIVE_FEE_PER_PERSON    = '_vkbm_exclusive_fee_per_person';
-	private const META_EXCLUSIVE_FEE_EXEMPT_GUESTS = '_vkbm_exclusive_fee_exempt_guests';
-	private const META_MAX_GUESTS_PER_BOOKING      = '_vkbm_max_guests_per_booking';
-	private const META_PRICE_TIERS                 = '_vkbm_price_tiers';
+	private const META_MAX_CAPACITY                = Service_Menu_Post_Type::META_MAX_CAPACITY;
+	private const META_MIN_CAPACITY                = Service_Menu_Post_Type::META_MIN_CAPACITY;
+	private const META_ALLOW_MULTIPLE_GUESTS       = Service_Menu_Post_Type::META_ALLOW_MULTIPLE_GUESTS;
+	private const META_EXCLUSIVE_WHEN_BOOKED       = Service_Menu_Post_Type::META_EXCLUSIVE_WHEN_BOOKED;
+	private const META_EXCLUSIVE_USER_SELECTABLE   = Service_Menu_Post_Type::META_EXCLUSIVE_USER_SELECTABLE;
+	private const META_EXCLUSIVE_FEE_PER_PERSON    = Service_Menu_Post_Type::META_EXCLUSIVE_FEE_PER_PERSON;
+	private const META_EXCLUSIVE_FEE_EXEMPT_GUESTS = Service_Menu_Post_Type::META_EXCLUSIVE_FEE_EXEMPT_GUESTS;
+	private const META_MAX_GUESTS_PER_BOOKING      = Service_Menu_Post_Type::META_MAX_GUESTS_PER_BOOKING;
+	private const META_PRICE_TIERS                 = Service_Menu_Post_Type::META_PRICE_TIERS;
 
 	/**
 	 * 時刻のプルダウンの「分」の選択肢（10 分刻み）。チェックアウト時刻に使う。
@@ -211,7 +212,11 @@ class Service_Menu_Editor {
 			'skippedSingular'    => __( '%d image that was already added was not added again.', 'vk-booking-manager' ),
 			/* translators: %d: number of images. */
 			'skippedPlural'      => __( '%d images that were already added were not added again.', 'vk-booking-manager' ),
-			'description'        => __( 'Shown as small images below the duration, capacity, and other details on the menu card. Clicking an image enlarges it.', 'vk-booking-manager' ),
+			'description'        => vkbm_get_admin_menu_label_text(
+				__( 'Shown as small images below the duration, capacity, and other details on the menu card. Clicking an image enlarges it.', 'vk-booking-manager' ),
+				/* translators: %1$s: 設定したメニューの呼び方。 */
+				Nomination_Min_Guests_Message::join_sentences( __( 'Shown as small images below the duration, capacity, and other details on the %1$s card.', 'vk-booking-manager' ), __( 'Clicking an image enlarges it.', 'vk-booking-manager' ) )
+			),
 			'descriptionReorder' => __( 'To change the order, drag an image or use the move buttons.', 'vk-booking-manager' ),
 			'descriptionRemove'  => __( 'Removing an image here does not delete it from the media library.', 'vk-booking-manager' ),
 		);
@@ -562,7 +567,17 @@ class Service_Menu_Editor {
 		<tr>
 			<th scope="row"><?php esc_html_e( 'Booking input items', 'vk-booking-manager' ); ?></th>
 			<td>
-				<p class="description"><?php esc_html_e( 'These are the items customers fill in when booking this service menu.', 'vk-booking-manager' ); ?></p>
+				<p class="description">
+				<?php
+				echo esc_html(
+					vkbm_get_admin_menu_label_text(
+						__( 'These are the items customers fill in when booking this service menu.', 'vk-booking-manager' ),
+						/* translators: %1$s: 設定したメニューの呼び方。 */
+						__( 'These are the items customers fill in when booking this %1$s.', 'vk-booking-manager' )
+					)
+				);
+				?>
+				</p>
 				<?php if ( $fields ) : ?>
 					<ul>
 						<?php foreach ( $fields as $field ) : ?>
@@ -570,7 +585,17 @@ class Service_Menu_Editor {
 						<?php endforeach; ?>
 						</ul>
 				<?php else : ?>
-					<p><?php esc_html_e( 'No items are displayed when booking this service menu.', 'vk-booking-manager' ); ?></p>
+					<p>
+					<?php
+					echo esc_html(
+						vkbm_get_admin_menu_label_text(
+							__( 'No items are displayed when booking this service menu.', 'vk-booking-manager' ),
+							/* translators: %1$s: 設定したメニューの呼び方。 */
+							__( 'No items are displayed when booking this %1$s.', 'vk-booking-manager' )
+						)
+					);
+					?>
+					</p>
 				<?php endif; ?>
 				<?php if ( current_user_can( Capabilities::MANAGE_PROVIDER_SETTINGS ) ) : ?>
 					<p><a href="<?php echo esc_url( $url ); ?>" target="_blank" rel="noopener noreferrer"><?php $fields ? esc_html_e( 'Edit booking input items', 'vk-booking-manager' ) : esc_html_e( 'Add booking input items', 'vk-booking-manager' ); ?></a></p>
@@ -775,7 +800,15 @@ class Service_Menu_Editor {
 			<td>
 				<label>
 					<input type="checkbox" name="vkbm_service_menu[disable_nomination_fee]" value="1" aria-describedby="<?php echo esc_attr( $nomination_fee_description_id ); ?>" <?php checked( '1', $disable_nomination_fee ); ?> />
-					<?php esc_html_e( 'Disable for this service menu', 'vk-booking-manager' ); ?>
+					<?php
+					echo esc_html(
+						vkbm_get_admin_menu_label_text(
+							__( 'Disable for this service menu', 'vk-booking-manager' ),
+							/* translators: %1$s: 設定したメニューの呼び方。 */
+							__( 'Disable for this %1$s', 'vk-booking-manager' )
+						)
+					);
+					?>
 				</label>
 				<p class="description" id="<?php echo esc_attr( $nomination_fee_description_id ); ?>">
 					<?php
@@ -785,7 +818,13 @@ class Service_Menu_Editor {
 						esc_html( vkbm_get_resource_label_singular() )
 					);
 					echo '<br>';
-					esc_html_e( 'When checked, it is not added to this service menu\'s price even if the customer nominates one.', 'vk-booking-manager' );
+					echo esc_html(
+						vkbm_get_admin_menu_label_text(
+							__( 'When checked, it is not added to this service menu\'s price even if the customer nominates one.', 'vk-booking-manager' ),
+							/* translators: %1$s: 設定したメニューの呼び方。 */
+							__( 'When checked, it is not added to this %1$s\'s price even if the customer nominates one.', 'vk-booking-manager' )
+						)
+					);
 					?>
 				</p>
 			</td>
@@ -1098,8 +1137,26 @@ class Service_Menu_Editor {
 							?>
 							<br>
 							<?php esc_html_e( 'A blank shared quantity unit hides the unit, but a blank field here follows the shared setting.', 'vk-booking-manager' ); ?><br>
-							<?php esc_html_e( 'Entered labels take priority for this menu only.', 'vk-booking-manager' ); ?><br>
-							<?php esc_html_e( 'Entering a unit here displays it for this menu even when the shared unit is hidden.', 'vk-booking-manager' ); ?><br>
+							<?php
+							echo esc_html(
+								vkbm_get_admin_menu_label_text(
+									__( 'Entered labels take priority for this menu only.', 'vk-booking-manager' ),
+									/* translators: %1$s: 設定したメニューの呼び方。 */
+									__( 'Entered labels take priority for this %1$s only.', 'vk-booking-manager' )
+								)
+							);
+							?>
+							<br>
+							<?php
+							echo esc_html(
+								vkbm_get_admin_menu_label_text(
+									__( 'Entering a unit here displays it for this menu even when the shared unit is hidden.', 'vk-booking-manager' ),
+									/* translators: %1$s: 設定したメニューの呼び方。 */
+									__( 'Entering a unit here displays it for this %1$s even when the shared unit is hidden.', 'vk-booking-manager' )
+								)
+							);
+							?>
+							<br>
 							<?php esc_html_e( 'Only the wording changes; capacity, prices and availability are counted the same way.', 'vk-booking-manager' ); ?><br>
 							<?php esc_html_e( 'Entering or changing these fields does not change the labels of previously accepted bookings.', 'vk-booking-manager' ); ?>
 							</p>
@@ -1185,7 +1242,17 @@ class Service_Menu_Editor {
 					</div>
 				</div>
 				<div id="vkbm-keep-ended-in-list-field" class="vkbm-keep-ended-in-list-field" <?php echo '' !== $period['end'] ? '' : 'hidden'; ?>>
-					<label><input type="checkbox" id="vkbm-keep-ended-in-list" name="vkbm_service_menu[keep_ended_in_list]" value="1" <?php checked( $keep_ended ); ?> <?php disabled( '' === $period['end'] ); ?> /> <?php esc_html_e( 'Keep showing this menu in the menu list after its service period ends', 'vk-booking-manager' ); ?></label>
+					<label><input type="checkbox" id="vkbm-keep-ended-in-list" name="vkbm_service_menu[keep_ended_in_list]" value="1" <?php checked( $keep_ended ); ?> <?php disabled( '' === $period['end'] ); ?> />
+					<?php
+					echo esc_html(
+						vkbm_get_admin_menu_label_text(
+							__( 'Keep showing this menu in the menu list after its service period ends', 'vk-booking-manager' ),
+							/* translators: %1$s: 設定したメニューの呼び方。 */
+							__( 'Keep this %1$s listed after its service period ends', 'vk-booking-manager' )
+						)
+					);
+					?>
+					</label>
 					<p class="description">
 						<?php esc_html_e( 'The reservation button will instead say “Reservations have ended”. Reservations will not be accepted. The order follows the manual order or other sorting settings.', 'vk-booking-manager' ); ?>
 						<a href="<?php echo esc_url( admin_url( 'admin.php?page=vkbm-provider-settings&tab=notation#vkbm-menu-loop-ended-label' ) ); ?>"><?php esc_html_e( 'Display text settings', 'vk-booking-manager' ); ?></a>
@@ -1195,8 +1262,20 @@ class Service_Menu_Editor {
 				<p id="<?php echo esc_attr( $end_id ); ?>" class="description vkbm-service-period-ended" data-range-text="<?php echo esc_attr( __( 'This period has ended.', 'vk-booking-manager' ) ); ?>" data-single-text="<?php echo esc_attr( __( 'This event date has ended.', 'vk-booking-manager' ) ); ?>" <?php echo $is_ended ? '' : 'hidden'; ?>>
 					<?php
 					echo '<span id="vkbm-service-period-ended-label">' . esc_html( $ended_label ) . '</span>' . ( preg_match( '/[\x00-\x7F]$/', $ended_label ) ? ' ' : '' );
-					echo '<span id="vkbm-service-period-ended-default"' . ( $keep_ended ? ' hidden' : '' ) . '>' . esc_html__( 'The menu is not shown in the menu list on the reservation page.', 'vk-booking-manager' ) . '</span>';
-					echo '<span id="vkbm-service-period-ended-kept"' . ( $keep_ended ? '' : ' hidden' ) . '>' . esc_html__( 'The menu is not shown in the reservation page menu selection, but remains in the menu list as “Reservations have ended”.', 'vk-booking-manager' ) . '</span>';
+					echo '<span id="vkbm-service-period-ended-default"' . ( $keep_ended ? ' hidden' : '' ) . '>' . esc_html(
+						vkbm_get_admin_menu_label_text(
+							__( 'The menu is not shown in the menu list on the reservation page.', 'vk-booking-manager' ),
+							/* translators: %1$s: 設定したメニューの呼び方。 */
+							__( 'This %1$s is not listed on the reservation page.', 'vk-booking-manager' )
+						)
+					) . '</span>';
+					echo '<span id="vkbm-service-period-ended-kept"' . ( $keep_ended ? '' : ' hidden' ) . '>' . esc_html(
+						vkbm_get_admin_menu_label_text(
+							__( 'The menu is not shown in the reservation page menu selection, but remains in the menu list as “Reservations have ended”.', 'vk-booking-manager' ),
+							/* translators: %1$s: 設定したメニューの呼び方。 */
+							__( 'This %1$s cannot be selected on the reservation page, but remains listed as “Reservations have ended”.', 'vk-booking-manager' )
+						)
+					) . '</span>';
 					?>
 				</p>
 				<p id="vkbm-service-period-range-help" class="description" <?php echo 'single' === $mode ? 'hidden' : ''; ?>>
@@ -1364,313 +1443,53 @@ class Service_Menu_Editor {
 	}
 
 	/**
-	 * 予約の単位とチェックイン／チェックアウト時刻を保存する（#570）。
+	 * 編集フォームの入力を共通検証が扱うメタ名の配列へ変換する。
 	 *
-	 * 宿泊の機能を使うサイトで、フォームに「予約の単位」が含まれているときだけ保存する。
-	 * それ以外（宿泊以外のサイト・項目が送られない保存）では既存のメタに触れない。
-	 *
-	 * @param int                  $post_id 投稿ID。
-	 * @param array<string, mixed> $data    送信された vkbm_service_menu 配列。
+	 * @param array $data ノンス確認後のフォーム入力。
+	 * @param array $price_tiers 整形済み料金区分。
+	 * @return array メタ名をキーにした入力。
 	 */
-	private function save_booking_unit_meta( int $post_id, array $data ): void {
-		if ( ! Industry_Presets::supports( 'lodging' ) || ! isset( $data['booking_unit'] ) ) {
-			return;
-		}
-
-		// 「泊」のときだけ保存し、時間枠（既定）はメタを削除する。
-		if ( Service_Menu_Post_Type::BOOKING_UNIT_NIGHT === $data['booking_unit'] ) {
-			update_post_meta( $post_id, Service_Menu_Post_Type::META_BOOKING_UNIT, Service_Menu_Post_Type::BOOKING_UNIT_NIGHT );
-		} else {
-			delete_post_meta( $post_id, Service_Menu_Post_Type::META_BOOKING_UNIT );
-		}
-
-		// 料金の単位（#572）。「1室1泊あたり」のときだけ保存し、それ以外はメタを削除する。
-		// 予約の単位に関わらず保存する（時間枠へ戻しても選択を残すため。読み取り側が泊単位のときだけ使う）。
-		if ( isset( $data['night_price_unit'] ) ) {
-			if ( Service_Menu_Post_Type::NIGHT_PRICE_UNIT_PER_ROOM === $data['night_price_unit'] ) {
-				update_post_meta( $post_id, Service_Menu_Post_Type::META_NIGHT_PRICE_UNIT, Service_Menu_Post_Type::NIGHT_PRICE_UNIT_PER_ROOM );
-			} else {
-				delete_post_meta( $post_id, Service_Menu_Post_Type::META_NIGHT_PRICE_UNIT );
-			}
-		}
-
-		// 休前日・特定日の基本料金（#737）。予約の単位に関わらず保存する（時間枠へ戻しても入力値を残すため）。
-		// 空欄はメタを削除し、その泊は平日の料金（休前日の料金が空欄のとき）または休前日の判定（特定日の料金が空欄のとき）で計算する。
-		$night_price_fields = array(
-			'night_price_pre_holiday' => Service_Menu_Post_Type::META_NIGHT_PRICE_PRE_HOLIDAY,
-			'night_price_special'     => Service_Menu_Post_Type::META_NIGHT_PRICE_SPECIAL,
+	private function build_validation_input( array $data, array $price_tiers ): array {
+		$input = array(
+			self::META_MAX_CAPACITY                => max( 1, (int) $this->sanitize_integer_value( $data, 'max_capacity' ) ),
+			self::META_MIN_CAPACITY                => max( 0, (int) $this->sanitize_integer_value( $data, 'min_capacity' ) ),
+			self::META_ALLOW_MULTIPLE_GUESTS       => isset( $data['allow_multiple_guests'] ),
+			self::META_EXCLUSIVE_WHEN_BOOKED       => isset( $data['exclusive_when_booked'] ),
+			self::META_EXCLUSIVE_USER_SELECTABLE   => isset( $data['exclusive_user_selectable'] ),
+			self::META_EXCLUSIVE_FEE_PER_PERSON    => max( 0, (int) $this->sanitize_integer_value( $data, 'exclusive_fee_per_person' ) ),
+			self::META_EXCLUSIVE_FEE_EXEMPT_GUESTS => max( 0, (int) $this->sanitize_integer_value( $data, 'exclusive_fee_exempt_guests' ) ),
+			self::META_PRICE_TIERS                 => $price_tiers,
+			self::META_RESERVATION_DAY_TYPE        => $data['reservation_day_type'] ?? '',
+			self::META_RESERVATION_CUSTOM_WEEKDAYS => $data['reservation_custom_weekdays'] ?? array(),
+			self::META_RESERVATION_CUSTOM_DATES    => $data['reservation_custom_dates'] ?? array(),
 		);
-		foreach ( $night_price_fields as $field_name => $meta_key ) {
-			if ( array_key_exists( $field_name, $data ) ) {
-				$this->update_meta_value( $post_id, $meta_key, $this->sanitize_numeric_value( $data, $field_name ) );
+		foreach ( array( 'booking_unit', 'night_price_unit', 'price_unit', 'night_price_pre_holiday', 'night_price_special' ) as $field ) {
+			if ( isset( $data[ $field ] ) ) {
+				$input[ '_vkbm_' . $field ] = in_array( $field, array( 'night_price_pre_holiday', 'night_price_special' ), true ) ? $this->sanitize_numeric_value( $data, $field ) : $data[ $field ];
 			}
 		}
-
-		// 時刻は単位に関わらず保存する（時間枠へ戻しても入力値を残すため）。不正値は削除して既定へ戻す。
-		$time_fields = array(
-			'check_in'  => Service_Menu_Post_Type::META_CHECK_IN_TIME,
-			'check_out' => Service_Menu_Post_Type::META_CHECK_OUT_TIME,
-		);
-		foreach ( $time_fields as $name_base => $meta_key ) {
-			if ( ! isset( $data[ $name_base . '_hour' ] ) ) {
-				continue;
-			}
-			$time = $this->sanitize_time_selection( $data[ $name_base . '_hour' ], $data[ $name_base . '_minute' ] ?? '' );
-			$this->update_meta_value( $post_id, $meta_key, $time );
-		}
-
-		$this->save_latest_check_in_time_meta( $post_id, $data );
-	}
-
-	/**
-	 * 最終チェックイン時刻を保存する（#1125）。チェックイン時刻の保存より後に呼ぶ（保存後のチェックイン時刻と比べるため）。
-	 *
-	 * - 「時」が「設定しない」（空文字）ならメタを削除する。
-	 * - チェックイン時刻より前なら、投稿の保存は止めず、最終チェックイン時刻だけを保存せずに管理画面の通知で知らせる。
-	 * - 項目が送られない保存では既存のメタに触れない。
-	 *
-	 * @param int                  $post_id 投稿ID。
-	 * @param array<string, mixed> $data    送信された vkbm_service_menu 配列。
-	 */
-	private function save_latest_check_in_time_meta( int $post_id, array $data ): void {
-		if ( ! array_key_exists( 'latest_check_in_hour', $data ) ) {
-			return;
-		}
-
-		// 「設定しない」のときは「分」が無効で送られないため、時の値だけで判定する。
-		if ( '' === $data['latest_check_in_hour'] ) {
-			delete_post_meta( $post_id, Service_Menu_Post_Type::META_LATEST_CHECK_IN_TIME );
-			return;
-		}
-
-		// 「分」の無効を解く処理（JS）が動かなかったときも、時だけの選択を 00 分として受け取る。
-		$time = $this->sanitize_time_selection( $data['latest_check_in_hour'], $data['latest_check_in_minute'] ?? '00' );
-		if ( '' !== $time && $time < Service_Menu_Post_Type::get_check_in_time( $post_id ) ) {
-			$this->add_admin_notice( __( 'The latest check-in time was not saved because it was earlier than the check-in time.', 'vk-booking-manager' ) );
-			return;
-		}
-
-		$this->update_meta_value( $post_id, Service_Menu_Post_Type::META_LATEST_CHECK_IN_TIME, $time );
-	}
-
-	/**
-	 * 時間枠のメニューの料金の単位（1名あたり／1ツアーあたり）を保存する（#1002）。
-	 *
-	 * 「1ツアーあたり」のときだけ per_booking を保存し、「1名あたり」（既定）はメタを削除する。
-	 * 業種プリセットが「アクティビティ・ツアー」のサイト以外・項目が送られない保存（予約枠の定員機能が OFF の画面など）では
-	 * 既存のメタに触れない（別の業種へ切り替えたあとも保存値を消さず、戻したときに復帰できるようにする）。
-	 *
-	 * @param int                  $post_id 投稿ID。
-	 * @param array<string, mixed> $data    送信された vkbm_service_menu 配列。
-	 */
-	private function save_price_unit_meta( int $post_id, array $data ): void {
-		if ( ! Industry_Presets::supports( 'per_booking_price' ) || ! isset( $data['price_unit'] ) ) {
-			return;
-		}
-
-		if ( Booking_Price::is_per_booking( $data['price_unit'] ) ) {
-			update_post_meta( $post_id, Service_Menu_Post_Type::META_PRICE_UNIT, Booking_Price::UNIT_PER_BOOKING );
-		} else {
-			delete_post_meta( $post_id, Service_Menu_Post_Type::META_PRICE_UNIT );
-		}
-	}
-
-	/**
-	 * 「1ツアーあたり」のメニューで、規定人数を超えた人数分の追加料金に関する設定を保存する（#1003）。
-	 *
-	 * - 追加料金を使うときだけ _vkbm_extra_guest_enabled を '1' で保存し、使わないときは削除する。
-	 * - 基本料金に含まれる人数は 1 以上にする。予約枠の定員機能が ON のときは、1ツアーの最大人数を超える値を最大人数に丸めて保存し、
-	 *   追加料金を使うときは丸めたことを管理画面の上部で知らせる（OFF のときは入力値を保持する）。
-	 * - 追加料金を使うのに料金区分が1件も無いときは、追加料金が加算されないことを管理画面の上部で知らせる（保存は止めない）。
-	 * - 「1ツアーあたり」で追加料金を使うときは、料金区分を超過1名あたりの追加料金として保存する
-	 *   （「複数人一括予約を許可」のチェックは1ツアーあたりでは使わないため、そのチェックに関わらず保存する）。
-	 * アクティビティ以外のサイト・項目が送られない保存（料金の単位の欄が無い画面）では何もしない。
-	 *
-	 * @param int                              $post_id        投稿ID。
-	 * @param array<string, mixed>             $data           送信された vkbm_service_menu 配列。
-	 * @param array<int, array<string, mixed>> $price_tiers    サニタイズ済みの料金区分。
-	 * @param bool                             $is_pro_edition Pro 版か。
-	 */
-	private function save_extra_guest_meta( int $post_id, array $data, array $price_tiers, bool $is_pro_edition ): void {
-		if ( ! Industry_Presets::supports( 'per_booking_price' ) || ! isset( $data['price_unit'] ) ) {
-			return;
-		}
-
-		$is_per_booking = Booking_Price::is_per_booking( $data['price_unit'] );
-		$is_enabled     = isset( $data['extra_guest_enabled'] ) && '1' === (string) $data['extra_guest_enabled'];
-		if ( $is_enabled ) {
-			update_post_meta( $post_id, Service_Menu_Post_Type::META_EXTRA_GUEST_ENABLED, '1' );
-		} else {
-			delete_post_meta( $post_id, Service_Menu_Post_Type::META_EXTRA_GUEST_ENABLED );
-		}
-
-		// 基本料金に含まれる人数。1 未満・空欄は 1。予約枠の定員機能が ON のときだけ、最大人数を超える値を最大人数に丸める。
-		// OFF のときは最大人数の欄が送られず保存済みの値が古いことがあるため、入力値を保持する（#412 の親スイッチ OFF は保持する方針）。
-		$is_capacity_enabled = $is_pro_edition && Staff_Editor::is_slot_capacity_enabled();
-		$requested           = max( 1, (int) $this->sanitize_integer_value( $data, 'included_guests' ) );
-		$max_capacity_raw    = get_post_meta( $post_id, self::META_MAX_CAPACITY, true );
-		$max_capacity        = '' === $max_capacity_raw ? 1 : max( 1, (int) $max_capacity_raw );
-		$included_guests     = $is_capacity_enabled ? min( $max_capacity, $requested ) : $requested;
-		update_post_meta( $post_id, Service_Menu_Post_Type::META_INCLUDED_GUESTS, $included_guests );
-		if ( $is_per_booking && $is_enabled && $included_guests < $requested ) {
-			$this->add_admin_notice(
-				sprintf(
-					/* translators: %d: maximum number of guests per tour (the number of guests included in the basic price was reduced to this value). */
-					__( 'The number of guests included in the basic price exceeded the maximum guests per tour, so it was reduced to %d.', 'vk-booking-manager' ),
-					$max_capacity
-				)
-			);
-		}
-
-		// 追加料金を使う1ツアーあたりは、複数人一括予約のチェックの保存分岐を通らないため、料金区分をここで保存する。
-		if ( $is_capacity_enabled && $is_per_booking && $is_enabled ) {
-			if ( ! empty( $price_tiers ) ) {
-				update_post_meta( $post_id, self::META_PRICE_TIERS, wp_slash( $price_tiers ) );
-			} else {
-				delete_post_meta( $post_id, self::META_PRICE_TIERS );
-				// 料金区分が無いと予約画面に区分ごとの人数欄が出ず、追加料金が加算されないため知らせる（保存は止めない）。
-				$this->add_admin_notice(
-					__( 'No price category is entered, so the extra guest fee is not added to the price. Enter at least one price category to charge the extra guest fee.', 'vk-booking-manager' )
-				);
+		foreach ( array(
+			'night_price_unit' => 'night_',
+			'price_unit'       => '',
+		) as $unit => $prefix ) {
+			if ( isset( $data[ $unit ] ) ) {
+				$input[ '_vkbm_' . $prefix . 'extra_guest_enabled' ] = isset( $data[ $prefix . 'extra_guest_enabled' ] ) && '1' === (string) $data[ $prefix . 'extra_guest_enabled' ] ? '1' : '';
+				$input[ '_vkbm_' . $prefix . 'included_guests' ]     = max( 1, (int) $this->sanitize_integer_value( $data, $prefix . 'included_guests' ) );
 			}
 		}
-	}
-
-	/**
-	 * 料金の単位が「1ツアーあたり」のメニューで使わない設定のメタを削除する（#1002）。
-	 *
-	 * - 料金区分: 規定人数を超えた分の追加料金を使わないときは、人数にかかわらず基本料金そのままの料金に、
-	 *   区分の人数掛けが混ざる誤りを防ぐため削除する（追加料金を使うときは超過分の単価として残す。#1003）。
-	 *   保存前に区分があった場合は、削除したことを管理画面の上部で知らせる。
-	 * - 予約者による貸切指定（とその貸し切り料金・適用外人数）: 貸し切り予約が自動で有効になり意味を持たないため削除する。
-	 * 「1ツアーあたり」が効いていないメニュー（1名あたり・アクティビティ以外のサイト）では何もしない。
-	 *
-	 * @param int  $post_id         投稿ID。
-	 * @param bool $had_price_tiers 保存前に料金区分があったか。
-	 */
-	private function delete_per_booking_unsupported_meta( int $post_id, bool $had_price_tiers ): void {
-		if ( ! Service_Menu_Post_Type::is_price_per_booking( $post_id ) ) {
-			return;
-		}
-
-		delete_post_meta( $post_id, self::META_EXCLUSIVE_USER_SELECTABLE );
-		delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_PER_PERSON );
-		delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_EXEMPT_GUESTS );
-
-		// 規定人数を超えた分の追加料金を使うときは、料金区分を超過分の単価として残す（#1003）。
-		if ( Service_Menu_Post_Type::is_extra_guest_fee_enabled( $post_id ) ) {
-			return;
-		}
-
-		delete_post_meta( $post_id, self::META_PRICE_TIERS );
-		if ( $had_price_tiers ) {
-			$this->add_admin_notice( __( 'The price unit is "Per tour", so the price categories were deleted.', 'vk-booking-manager' ) );
-		}
-	}
-
-	/**
-	 * 1室1泊あたりで、規定人数を超えた分の追加料金に関する設定を保存する（#934）。
-	 *
-	 * - 追加料金を使うか（チェック）と、基本料金に含まれる人数を保存する。予約の単位や料金の単位に関わらず保存する
-	 *   （時間枠・1名1泊あたりへ戻しても入力を残すため。読み取り側が1室1泊あたりのときだけ使う）。
-	 * - 基本料金に含まれる人数は 1 以上にする。予約枠の定員機能が ON のときは、1室の最大人数を超える値を最大人数に丸めて保存し、
-	 *   追加料金を使うときは丸めたことを管理画面の上部で知らせる（OFF のときは入力値を保持する）。
-	 * - 追加料金を使うのに料金区分が1件も無いときは、追加料金が加算されないことを管理画面の上部で知らせる（保存は止めない）。
-	 * - 1室1泊あたりで追加料金を使うときは、料金区分を超過1名・1泊あたりの追加料金として保存する
-	 *   （「複数人一括予約を許可」のチェックは1室1泊あたりでは使わないため、そのチェックに関わらず保存する）。
-	 * 宿泊以外のサイト・項目が送られない保存（料金の単位の欄が無い画面）では何もしない。
-	 *
-	 * @param int                              $post_id        投稿ID。
-	 * @param array<string, mixed>             $data           送信された vkbm_service_menu 配列。
-	 * @param array<int, array<string, mixed>> $price_tiers    サニタイズ済みの料金区分。
-	 * @param bool                             $is_pro_edition Pro 版か。
-	 */
-	private function save_night_extra_guest_meta( int $post_id, array $data, array $price_tiers, bool $is_pro_edition ): void {
-		if ( ! Industry_Presets::supports( 'lodging' ) || ! isset( $data['night_price_unit'] ) ) {
-			return;
-		}
-
-		$is_per_room = Service_Menu_Post_Type::NIGHT_PRICE_UNIT_PER_ROOM === $data['night_price_unit'];
-		$is_enabled  = isset( $data['night_extra_guest_enabled'] ) && '1' === (string) $data['night_extra_guest_enabled'];
-		if ( $is_enabled ) {
-			update_post_meta( $post_id, Service_Menu_Post_Type::META_NIGHT_EXTRA_GUEST_ENABLED, '1' );
-		} else {
-			delete_post_meta( $post_id, Service_Menu_Post_Type::META_NIGHT_EXTRA_GUEST_ENABLED );
-		}
-
-		// 基本料金に含まれる人数。1 未満・空欄は 1。予約枠の定員機能が ON のときだけ、最大人数を超える値を最大人数に丸める。
-		// 宿泊プリセットでは定員機能は ON に固定されるため、OFF の分岐は vkbm_industry_presets フィルターでプリセットを変えた場合だけ通る。
-		// OFF のときは最大人数の欄が送られず保存済みの値が古いことがあるため、入力値を保持する（#412 の親スイッチ OFF は保持する方針）。
-		$is_capacity_enabled = $is_pro_edition && Staff_Editor::is_slot_capacity_enabled();
-		$requested           = max( 1, (int) $this->sanitize_integer_value( $data, 'night_included_guests' ) );
-		$max_capacity_raw    = get_post_meta( $post_id, self::META_MAX_CAPACITY, true );
-		$max_capacity        = '' === $max_capacity_raw ? 1 : max( 1, (int) $max_capacity_raw );
-		$included_guests     = $is_capacity_enabled ? min( $max_capacity, $requested ) : $requested;
-		update_post_meta( $post_id, Service_Menu_Post_Type::META_NIGHT_INCLUDED_GUESTS, $included_guests );
-		if ( $is_per_room && $is_enabled && $included_guests < $requested ) {
-			$this->add_admin_notice(
-				sprintf(
-					/* translators: %d: maximum number of guests per room (the number of guests included in the basic price was reduced to this value). */
-					__( 'The number of guests included in the basic price exceeded the maximum guests per room, so it was reduced to %d.', 'vk-booking-manager' ),
-					$max_capacity
-				)
-			);
-		}
-
-		// 追加料金を使う1室1泊あたりは、複数人一括予約のチェックの保存分岐を通らないため、料金区分をここで保存する。
-		if ( $is_capacity_enabled && $is_per_room && $is_enabled ) {
-			if ( ! empty( $price_tiers ) ) {
-				update_post_meta( $post_id, self::META_PRICE_TIERS, wp_slash( $price_tiers ) );
-			} else {
-				delete_post_meta( $post_id, self::META_PRICE_TIERS );
-				// 料金区分が無いと予約画面に区分ごとの人数欄が出ず、追加料金が加算されないため知らせる（保存は止めない）。
-				$this->add_admin_notice(
-					__( 'No price category is entered, so the extra guest fee is not added to the price. Enter at least one price category to charge the extra guest fee.', 'vk-booking-manager' )
-				);
+		foreach ( array( 'check_in', 'check_out', 'latest_check_in' ) as $field ) {
+			if ( array_key_exists( $field . '_hour', $data ) ) {
+				$input[ '_vkbm_' . $field . '_time' ] = $this->sanitize_time_selection( $data[ $field . '_hour' ], $data[ $field . '_minute' ] ?? '00' );
 			}
 		}
-	}
-
-	/**
-	 * 提供期間（モード・開始日・終了日）を保存する。
-	 *
-	 * フォームに欄が含まれているときだけ保存し、それ以外の送信では既存の値に触れない。
-	 * 日付として読めない値は無期限（空欄）として扱い、空の側はメタを削除する。
-	 * 過去の終了日も保存できる（終了済みのメニューとして残すため）。
-	 * 開始日が終了日より後のときは、無期限への黙った変更を避けるため前回の値を保ち、画面上部のお知らせで知らせる。
-	 *
-	 * @param int                  $post_id 投稿ID。
-	 * @param array<string, mixed> $data    送信された vkbm_service_menu 配列。
-	 */
-	private function save_service_period_meta( int $post_id, array $data ): void {
-		if ( ! array_key_exists( 'service_period_start', $data ) || ! array_key_exists( 'service_period_end', $data ) ) {
-			return;
+		if ( array_key_exists( 'service_period_start', $data ) && array_key_exists( 'service_period_end', $data ) ) {
+			foreach ( array( 'start', 'end', 'mode' ) as $field ) {
+				if ( array_key_exists( 'service_period_' . $field, $data ) ) {
+					$input[ '_vkbm_service_period_' . $field ] = $data[ 'service_period_' . $field ];
+				}
+			}
 		}
-
-		$mode          = isset( $data['service_period_mode'] ) ? Service_Period::sanitize_mode( $data['service_period_mode'] ) : Service_Period::get_mode( $post_id );
-		$is_night_unit = isset( $data['booking_unit'] ) ? Service_Menu_Post_Type::BOOKING_UNIT_NIGHT === $data['booking_unit'] : Service_Menu_Post_Type::is_night_unit( $post_id );
-		// 泊のプランに切り替えた保存では、単日指定を期間に戻す。
-		$mode  = $is_night_unit ? 'range' : $mode;
-		$start = Service_Period::sanitize_date( $data['service_period_start'] );
-		$end   = 'single' === $mode ? $start : Service_Period::sanitize_date( $data['service_period_end'] );
-		if ( 'single' === $mode && '' === $start ) {
-			$this->add_admin_notice( __( 'Enter a valid event date and save again. The previous service period was kept.', 'vk-booking-manager' ) );
-			return;
-		}
-
-		if ( Service_Period::is_reversed( $start, $end ) ) {
-			$this->add_admin_notice(
-				Nomination_Min_Guests_Message::join_sentences(
-					__( 'The start of the service period was later than its end, so the service period was saved with its previous values.', 'vk-booking-manager' ),
-					__( 'Check the dates and save again.', 'vk-booking-manager' )
-				)
-			);
-			return;
-		}
-
-		$this->update_meta_value( $post_id, Service_Period::META_START, $start );
-		$this->update_meta_value( $post_id, Service_Period::META_END, $end );
-		$this->update_meta_value( $post_id, Service_Period::META_MODE, $mode );
+		return $input;
 	}
 
 	/**
@@ -1686,30 +1505,6 @@ class Service_Menu_Editor {
 		$messages      = is_string( $current ) && '' !== $current ? $current . ' ' : '';
 
 		set_transient( $transient_key, $messages . $message, MINUTE_IN_SECONDS );
-	}
-
-	/**
-	 * 泊単位のメニューで使わない設定のメタを削除する（#572）。
-	 *
-	 * - 予約者が選ぶ貸切（貸切指定・貸切料金・適用外人数）は泊単位では使わない。
-	 * - 1室1泊あたりで規定人数を超えた分の追加料金を使わないときは、料金区分を使わない。値が残ると読み取り側の分岐漏れで1室料金に人数が掛かるため削除する。
-	 * 宿泊が有効でない、または時間枠のメニューでは何もしない。
-	 *
-	 * @param int $post_id 投稿ID。
-	 */
-	private function delete_night_unit_unsupported_meta( int $post_id ): void {
-		if ( ! Service_Menu_Post_Type::is_night_unit( $post_id ) ) {
-			return;
-		}
-
-		delete_post_meta( $post_id, self::META_EXCLUSIVE_USER_SELECTABLE );
-		delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_PER_PERSON );
-		delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_EXEMPT_GUESTS );
-
-		// 1室1泊あたりでも、規定人数を超えた分の追加料金を使うときは区分を超過分の追加料金として使うため残す（#934）。
-		if ( Service_Menu_Post_Type::is_night_price_per_room( $post_id ) && ! Service_Menu_Post_Type::is_night_extra_guest_fee_enabled( $post_id ) ) {
-			delete_post_meta( $post_id, self::META_PRICE_TIERS );
-		}
 	}
 
 	/**
@@ -1972,7 +1767,16 @@ class Service_Menu_Editor {
 			<th scope="row"><?php esc_html_e( 'Booking unit', 'vk-booking-manager' ); ?></th>
 			<td>
 				<p class="description">
-					<?php esc_html_e( 'This menu is saved with the "Nights" booking unit. Because the industry preset is not "Lodging", it is currently handled as a time-slot menu.', 'vk-booking-manager' ); ?><br>
+					<?php
+					echo esc_html(
+						vkbm_get_admin_menu_label_text(
+							__( 'This menu is saved with the "Nights" booking unit. Because the industry preset is not "Lodging", it is currently handled as a time-slot menu.', 'vk-booking-manager' ),
+							/* translators: %1$s: 設定したメニューの呼び方。 */
+							Nomination_Min_Guests_Message::join_sentences( __( 'This %1$s is saved with the "Nights" booking unit.', 'vk-booking-manager' ), __( 'Because the industry preset is not "Lodging", it is currently handled as a time-slot %1$s.', 'vk-booking-manager' ) )
+						)
+					);
+					?>
+					<br>
 					<?php esc_html_e( 'To switch back to "Lodging", change the industry preset to "Lodging" at the link below.', 'vk-booking-manager' ); ?><br>
 					<a href="<?php echo esc_url( admin_url( 'admin.php?page=vkbm-provider-settings&tab=store#vkbm-industry-preset' ) ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Industry preset on the General Settings page', 'vk-booking-manager' ); ?></a>
 				</p>
@@ -2253,14 +2057,23 @@ class Service_Menu_Editor {
 					echo esc_html( $resource_selection_strings['exclusive_minimum_condition'] );
 					?>
 					<br>
-					<?php esc_html_e( 'This setting cannot be used together with "Private booking" for this menu.', 'vk-booking-manager' ); ?><br>
+					<?php
+					echo esc_html(
+						vkbm_get_admin_menu_label_text(
+							__( 'This setting cannot be used together with "Private booking" for this menu.', 'vk-booking-manager' ),
+							/* translators: %1$s: 設定したメニューの呼び方。 */
+							__( 'This setting cannot be used together with "Private booking" for this %1$s.', 'vk-booking-manager' )
+						)
+					);
+					?>
+					<br>
 					<?php esc_html_e( 'While "Private booking" is on, this setting is ignored.', 'vk-booking-manager' ); ?>
 				</p>
 				<div id="vkbm-exclusive-fee-fields" class="vkbm-exclusive-fee-fields" <?php echo $user_selectable ? '' : 'hidden'; ?>>
 					<p>
 						<label for="vkbm_service_menu_exclusive_fee_per_person" class="vkbm-exclusive-fee-label">
 							<span class="text-nowrap"><?php esc_html_e( 'Private booking fee', 'vk-booking-manager' ); ?></span>
-							<span class="text-nowrap"><?php echo esc_html( $currency_symbol ); ?><input type="number" id="vkbm_service_menu_exclusive_fee_per_person" name="vkbm_service_menu[exclusive_fee_per_person]" class="small-text vkbm-price-input" min="0" step="1" value="<?php echo esc_attr( (string) $fee_per_person ); ?>" /> 
+							<span class="text-nowrap"><?php echo esc_html( $currency_symbol ); ?><input type="number" id="vkbm_service_menu_exclusive_fee_per_person" name="vkbm_service_menu[exclusive_fee_per_person]" class="small-text vkbm-price-input" min="0" step="1" value="<?php echo esc_attr( (string) $fee_per_person ); ?>" />
 							<?php
 								/* translators: per one guest unit suffix shown after the private booking fee input. */
 								esc_html_e( '/ per guest', 'vk-booking-manager' );
@@ -2447,13 +2260,37 @@ class Service_Menu_Editor {
 				</p>
 				<p class="description vkbm-hide-price-guidance" id="vkbm-hide-price-description" <?php echo $is_night_unit ? 'hidden' : ''; ?>>
 				<?php
-					$hide_price_intro = __( 'Use this for insurance treatments or monthly plans where prices should not appear when booking.', 'vk-booking-manager' );
-					$hide_price_next  = __( 'When checked, prices are hidden from menu lists, booking screens, and confirmation emails.', 'vk-booking-manager' );
+					$hide_price_intro = vkbm_get_admin_menu_label_text(
+						__( 'Use this for insurance treatments or monthly plans where prices should not appear when booking.', 'vk-booking-manager' ),
+						/* translators: %1$s: 設定したメニューの呼び方（複数形）。 */
+						__( 'Use this for %1$s such as insurance treatments or monthly plans where prices should not appear when booking.', 'vk-booking-manager' ),
+						array(),
+						true
+					);
+					$hide_price_next = vkbm_get_admin_menu_label_text(
+						__( 'When checked, prices are hidden from menu lists, booking screens, and confirmation emails.', 'vk-booking-manager' ),
+						/* translators: %1$s: 設定したメニューの呼び方。 */
+						__( 'When checked, prices are hidden from lists of %1$s, booking screens, and confirmation emails.', 'vk-booking-manager' ),
+						array(),
+						true
+					);
 					// 英文の文間だけ空け、日本語の句点の後には空白を入れない。
 					echo esc_html( $hide_price_intro . ( preg_match( '/[.!?]$/', $hide_price_intro ) ? ' ' : '' ) . $hide_price_next );
 				?>
 				</p>
-				<p class="description" id="vkbm-hide-price-fees" <?php echo $is_night_unit ? 'hidden' : ''; ?>><?php esc_html_e( 'Nomination and exclusive fees are not added to menus with hidden prices.', 'vk-booking-manager' ); ?></p>
+				<p class="description" id="vkbm-hide-price-fees" <?php echo $is_night_unit ? 'hidden' : ''; ?>>
+				<?php
+				echo esc_html(
+					vkbm_get_admin_menu_label_text(
+						__( 'Nomination and exclusive fees are not added to menus with hidden prices.', 'vk-booking-manager' ),
+						/* translators: %1$s: 設定したメニューの呼び方。 */
+						__( 'Nomination and exclusive fees are not added to %1$s with hidden prices.', 'vk-booking-manager' ),
+						array(),
+						true
+					)
+				);
+				?>
+				</p>
 				<p class="description" id="vkbm-hide-price-editing" <?php echo ( $is_night_unit || ! $price_hidden ) ? 'hidden' : ''; ?>><?php esc_html_e( 'While hiding prices is enabled, saved prices are kept but cannot be edited. Uncheck the box to edit them.', 'vk-booking-manager' ); ?></p>
 				<?php if ( $supports_lodging ) : ?>
 					<p class="description vkbm-booking-unit-night-only" <?php echo $is_night_unit ? '' : 'hidden'; ?>>
@@ -2668,7 +2505,18 @@ class Service_Menu_Editor {
 					<?php
 					printf(
 						/* translators: %s: resource label (plural), e.g. "Staff". */
-						esc_html__( '%s added later will also be able to handle this menu automatically.', 'vk-booking-manager' ),
+						esc_html(
+							vkbm_get_admin_menu_label_text(
+								/* translators: %s: リソースの呼び方または入力項目名。 */
+								__( '%s added later will also be able to handle this menu automatically.', 'vk-booking-manager' ),
+								/* translators: %1$s: メニューの呼び方、%2$s: 項目名またはリソースの呼び方。 */
+								__( '%2$s added later will also be able to handle this %1$s automatically.', 'vk-booking-manager' ),
+								array( '%1$s' ),
+								false,
+								// 外側の printf が呼び方の % を書式として解釈しないようにする。
+									str_replace( '%', '%%', vkbm_get_custom_base_menu_label() )
+							)
+						),
 						esc_html( $plural_label )
 					);
 					?>
@@ -2811,74 +2659,25 @@ class Service_Menu_Editor {
 			return;
 		}
 
-		// 料金の単位を「1ツアーあたり」で保存するとき、保存前に料金区分があったかを通知の判断に使う（区分は下の保存処理で書き換わる）。
-		$had_price_tiers = array() !== Price_Tiers::normalize_tiers( get_post_meta( $post_id, self::META_PRICE_TIERS, true ) );
+		// 共通検証に渡す保存前の状態を確保する。
+		$saved_meta = Service_Menu_Validator::snapshot( $post_id );
 
-		$data                 = wp_unslash( $_POST['vkbm_service_menu'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each key is sanitized via sanitize_*_value() below.
-		$catch_copy           = $this->sanitize_text_value( $data, 'catch_copy' );
-		$internal_memo        = $this->sanitize_textarea_value( $data, 'internal_memo' );
-		$other_conditions     = $this->sanitize_textarea_value( $data, 'other_conditions' );
-		$base_price           = $this->sanitize_numeric_value( $data, 'base_price' );
-		$duration             = $this->sanitize_numeric_value( $data, 'duration_minutes' );
-		$buffer_after         = $this->sanitize_numeric_value( $data, 'buffer_after_minutes' );
-		$deadline             = $this->sanitize_numeric_value( $data, 'reservation_deadline_hours' );
-		$max_advance_days     = $this->sanitize_integer_value( $data, 'max_advance_booking_days' );
-		$reservation_day_type = $this->sanitize_reservation_day_type( $data['reservation_day_type'] ?? '' );
-		// 曜日指定（頻度 × 曜日）・日付指定（単日・期間）の詳細設定をサニタイズする。
-		// 排他だが、切替時に非表示側の入力を保持するため両方とも常に保存する（選択中の種別のみ有効化）。
-		$raw_weekdays    = ( isset( $data['reservation_custom_weekdays'] ) && is_array( $data['reservation_custom_weekdays'] ) ) ? $data['reservation_custom_weekdays'] : array();
-		$raw_dates       = ( isset( $data['reservation_custom_dates'] ) && is_array( $data['reservation_custom_dates'] ) ) ? $data['reservation_custom_dates'] : array();
-		$custom_weekdays = Weekday_Rule::sanitize_rules( $raw_weekdays );
-		// 過去日のみの日付指定は「常に予約不可」を招くため、当日基準（サイトのタイムゾーン）で除外する。
-		$today        = wp_date( 'Y-m-d' );
-		$custom_dates = Reservation_Day::sanitize_custom_dates( $raw_dates, $today );
-
-		// 予約可能日の保存に関する管理画面通知（空選択防止・部分破棄）を組み立てる。
-		$reservation_day_notices = array();
-
-		// 空選択の防止（design-rules: 注意書きではなくシステム側で防ぐ）。
-		// 曜日指定／日付指定を選んだのに有効な行が0件だと全曜日が不可になるため、種別を指定なしへ戻し理由を通知する。
-		if ( Reservation_Day::TYPE_CUSTOM_WEEKDAY === $reservation_day_type && empty( $custom_weekdays ) ) {
-			$reservation_day_type      = Reservation_Day::TYPE_NONE;
-			$reservation_day_notices[] = __( 'No valid day-of-week rows were found, so the reservation date was reset to "Not specified".', 'vk-booking-manager' );
-		} elseif ( Reservation_Day::TYPE_CUSTOM_DATE === $reservation_day_type && empty( $custom_dates ) ) {
-			$reservation_day_type      = Reservation_Day::TYPE_NONE;
-			$reservation_day_notices[] = __( 'No valid date rows were found, so the reservation date was reset to "Not specified".', 'vk-booking-manager' );
-		} elseif ( Reservation_Day::TYPE_CUSTOM_WEEKDAY === $reservation_day_type
-			&& count( $custom_weekdays ) < $this->count_meaningful_weekday_rows( $raw_weekdays ) ) {
-			// 選択中の種別が曜日指定で、入力のあった行の一部だけが破棄された場合に通知する（サイレント破棄の可視化）。
-			$reservation_day_notices[] = __( 'Some invalid day-of-week rows were not saved.', 'vk-booking-manager' );
-		} elseif ( Reservation_Day::TYPE_CUSTOM_DATE === $reservation_day_type
-			&& count( $custom_dates ) < $this->count_meaningful_date_rows( $raw_dates ) ) {
-			// 選択中の種別が日付指定で、入力のあった行の一部だけ（過去日・開始と終了が逆など）が破棄された場合に通知する。
-			$reservation_day_notices[] = __( 'Some invalid dates (past dates, or start after end) were not saved.', 'vk-booking-manager' );
-		}
-
-		if ( ! empty( $reservation_day_notices ) ) {
-			set_transient(
-				self::get_notice_transient_key(),
-				implode( ' ', $reservation_day_notices ),
-				MINUTE_IN_SECONDS
-			);
-		}
+		$data                   = wp_unslash( $_POST['vkbm_service_menu'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Each key is sanitized via sanitize_*_value() below.
+		$catch_copy             = $this->sanitize_text_value( $data, 'catch_copy' );
+		$internal_memo          = $this->sanitize_textarea_value( $data, 'internal_memo' );
+		$other_conditions       = $this->sanitize_textarea_value( $data, 'other_conditions' );
+		$base_price             = $this->sanitize_numeric_value( $data, 'base_price' );
+		$duration               = $this->sanitize_numeric_value( $data, 'duration_minutes' );
+		$buffer_after           = $this->sanitize_numeric_value( $data, 'buffer_after_minutes' );
+		$deadline               = $this->sanitize_numeric_value( $data, 'reservation_deadline_hours' );
+		$max_advance_days       = $this->sanitize_integer_value( $data, 'max_advance_booking_days' );
 		$online_unavailable     = isset( $data['online_unavailable'] ) ? '1' : '';
 		$archive                = isset( $data['is_archived'] ) ? '1' : '';
 		$keep_ended             = isset( $data['keep_ended_in_list'] ) ? '1' : '';
 		$use_detail_page        = isset( $data['use_detail_page'] ) ? '1' : '';
 		$disable_nomination_fee = isset( $data['disable_nomination_fee'] ) ? '1' : '';
-		$max_capacity           = max( 1, $this->sanitize_integer_value( $data, 'max_capacity' ) );
-		// 最小催行人数は 0 以上に丸め、最大受付数を上限としてクランプする（0=制約なし／後方互換）。
-		$min_capacity          = min( $max_capacity, max( 0, $this->sanitize_integer_value( $data, 'min_capacity' ) ) );
-		$allow_multiple_guests = isset( $data['allow_multiple_guests'] );
-		$exclusive_when_booked = isset( $data['exclusive_when_booked'] );
-		// ユーザーによる貸し切り指定（#305）。
-		$exclusive_user_selectable = isset( $data['exclusive_user_selectable'] );
-		// 貸し切り料金（1人あたり）と適用外人数。空欄は 0（=単価なし／上限なし）として保存する。
-		// sanitize_integer_value() は '' または数値文字列を返すため (int) で 0 へ正規化する。
-		$exclusive_fee_per_person = max( 0, (int) $this->sanitize_integer_value( $data, 'exclusive_fee_per_person' ) );
-		$exclusive_fee_exempt     = max( 0, (int) $this->sanitize_integer_value( $data, 'exclusive_fee_exempt_guests' ) );
-		$price_tiers              = $this->sanitize_price_tiers( $data['price_tiers'] ?? array() );
-		$staff_ids                = $this->sanitize_staff_ids( $data['staff_ids'] ?? array() );
+		$price_tiers            = $this->sanitize_price_tiers( $data['price_tiers'] ?? array() );
+		$staff_ids              = $this->sanitize_staff_ids( $data['staff_ids'] ?? array() );
 		// 「すべてのリソースが担当できる」ラジオ（#485）。value="1" のときだけ true。
 		$staff_all         = isset( $data['staff_all'] ) && '1' === (string) $data['staff_all'];
 		$fixed_start_times = $this->sanitize_fixed_start_times(
@@ -2907,12 +2706,6 @@ class Service_Menu_Editor {
 		$this->update_meta_value( $post_id, '_vkbm_buffer_after_minutes', $buffer_after );
 		$this->update_meta_value( $post_id, '_vkbm_reservation_deadline_hours', $deadline );
 		$this->update_meta_value( $post_id, '_vkbm_max_advance_booking_days', $max_advance_days );
-		$this->update_meta_value( $post_id, self::META_RESERVATION_DAY_TYPE, $reservation_day_type );
-		$this->save_service_period_meta( $post_id, $data );
-		// 曜日指定・日付指定の詳細は種別に関わらず常に保存する（切替時の非表示側の入力を保持するため）。
-		// 空配列のときはメタを削除する（update_meta_value は $allow_array=true で空を delete する）。
-		$this->update_meta_value( $post_id, self::META_RESERVATION_CUSTOM_WEEKDAYS, $custom_weekdays, true );
-		$this->update_meta_value( $post_id, self::META_RESERVATION_CUSTOM_DATES, $custom_dates, true );
 		$this->update_meta_value( $post_id, '_vkbm_online_unavailable', $online_unavailable );
 		delete_post_meta( $post_id, '_vkbm_online_available' );
 		$this->update_meta_value( $post_id, '_vkbm_is_archived', $archive );
@@ -2959,139 +2752,18 @@ class Service_Menu_Editor {
 				}
 			}
 		}
-		$this->save_booking_unit_meta( $post_id, $data );
-		$this->save_price_unit_meta( $post_id, $data );
-
-		// 予約枠の定員はPro版かつ予約枠の定員機能ON時のみ保存する。
-		//
-		// #412 A-1/A-4/B-4: 以前はここで「このメニューの指名が無効か」（保存後の値）も条件に
-		// 加えていた。しかしフォーム側の描画条件（保存"前"の値）とズレるため、指名ONの
-		// メニューでチェックを外した最初の保存では実フィールドがまだ描画されておらず
-		// $_POST に max_capacity 等が含まれないまま保存が走り、定員・複数人一括予約・
-		// 料金区分・貸切設定が意図せず削除／初期化されていた（A-1）。逆に指名を使うへ
-		// 戻す保存でも複数人一括予約系メタが明示的に削除され復元できなかった（A-4）。
-		//
-		// render_conditions_meta_box() 側を「予約枠の定員機能さえONなら、このメニューの
-		// 指名可否に関わらずフィールドを常に描画し、表示/非表示は hidden 属性のみで出し分ける」
-		// 方式へ変更したことで（B-4。保存の前後で描画条件が変わらなくなった）、保存側も
-		// このメニューの指名可否では保存対象を分岐する必要が無くなった。
-		//
-		// #392: 以前は「指名を使うメニューでも値は保存され続けるが、判定側が1対1へ抑止するため
-		// 保持していても無害」という多層防御の考え方だった。指名を使うメニューを1枠1組（貸切）
-		// として扱う仕様変更に伴い、予約枠の定員・複数人一括予約・料金区分は
-		// `Staff_Editor::is_multi_guest_available_for_menu()` から「指名OFF」条件を除去したため、
-		// ここで保存された値は指名ON中も実際に適用される（=「保持していても無害」ではなく
-		// 「意図どおり効く値」に変わった）。#440で「貸し切り予約・予約者による貸切指定・
-		// 貸切料金」3設定も `Staff_Editor::is_exclusive_booking_available_for_menu()`
-		// から「指名OFF」条件を除去したため、指名を使うメニューでも保存した値がそのまま適用される
-		// （3設定だけを別扱いにしていた以前の多層防御は無くなった。ただし予約時の排他制御は
-		// 「メニュー全体」ではなく「担当スタッフ単位」に変わる。実装は
-		// Booking_Draft_Controller / Booking_Confirmation_Controller 側）。
-		if ( $is_pro_edition && Staff_Editor::is_slot_capacity_enabled() ) {
-			$this->update_meta_value( $post_id, self::META_MAX_CAPACITY, $max_capacity );
-			// 最小催行人数を保存。0（制約なし）はメタを削除して従来挙動へ戻す。
-			if ( $min_capacity > 0 ) {
-				update_post_meta( $post_id, self::META_MIN_CAPACITY, $min_capacity );
-			} else {
-				delete_post_meta( $post_id, self::META_MIN_CAPACITY );
-			}
-			// 複数人一括予約の許可フラグを保存（Pro版かつ予約枠の定員機能ON時。このメニューの
-			// 指名可否では保存を分岐しない。#392 で読み取り側 `is_multi_guest_available_for_menu()`
-			// から「指名OFF」条件を除去したため、指名を使うメニューで保存した値も実際に適用される）。
-			// 1予約あたりの最大人数は「予約枠の定員」に統一したため、専用メタは保存せず削除する。
-			if ( $allow_multiple_guests ) {
-				// 登録時のメタ型（boolean）に合わせて真偽値で保存する。
-				update_post_meta( $post_id, self::META_ALLOW_MULTIPLE_GUESTS, true );
-				// 料金区分は複数人一括予約ON時のみ保存する。空配列ならメタを削除する（基本料金×人数へ戻す）。
-				if ( ! empty( $price_tiers ) ) {
-					update_post_meta( $post_id, self::META_PRICE_TIERS, wp_slash( $price_tiers ) );
-				} else {
-					delete_post_meta( $post_id, self::META_PRICE_TIERS );
-				}
-				// 貸し切り予約は複数人一括予約ON時のみ保存する（B案：複数人一括予約OFF時はフォームに無い）。
-				// ONなら true で保存、OFFならメタを削除する（_vkbm_allow_multiple_guests と同じ保存パターン）。
-				if ( $exclusive_when_booked ) {
-					update_post_meta( $post_id, self::META_EXCLUSIVE_WHEN_BOOKED, true );
-				} else {
-					delete_post_meta( $post_id, self::META_EXCLUSIVE_WHEN_BOOKED );
-				}
-				// ユーザーによる貸し切り指定（#305）も複数人一括予約ON時のみ保存する。
-				// ONなら true で保存し、貸し切り料金・適用外人数も保存する（0 は削除＝デフォルトへ戻す）。
-				// OFFなら関連メタをすべて削除する（stale な単価・適用外人数を残さない）。
-				//
-				// 「貸し切り予約」（$exclusive_when_booked）とは排他にする（#388）。
-				// 両方ONで保存されると、予約者の指定有無に関わらず枠全体が貸切扱いになるのに、
-				// 指定した予約者だけ貸し切り料金を負担する不整合（払った人が損をする）が起きるため、
-				// 「貸し切り予約」ON時は「ユーザーによる貸し切り指定」側のチェック状態を無視し、
-				// 従属メタ（本体・料金・適用外人数）を #330 の「複数人一括予約OFF時」と同じ書き方で削除する。
-				if ( $exclusive_when_booked ) {
-					delete_post_meta( $post_id, self::META_EXCLUSIVE_USER_SELECTABLE );
-					delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_PER_PERSON );
-					delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_EXEMPT_GUESTS );
-				} elseif ( $exclusive_user_selectable ) {
-					update_post_meta( $post_id, self::META_EXCLUSIVE_USER_SELECTABLE, true );
-					if ( $exclusive_fee_per_person > 0 ) {
-						update_post_meta( $post_id, self::META_EXCLUSIVE_FEE_PER_PERSON, $exclusive_fee_per_person );
-					} else {
-						delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_PER_PERSON );
-					}
-					if ( $exclusive_fee_exempt > 0 ) {
-						update_post_meta( $post_id, self::META_EXCLUSIVE_FEE_EXEMPT_GUESTS, $exclusive_fee_exempt );
-					} else {
-						delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_EXEMPT_GUESTS );
-					}
-				} else {
-					delete_post_meta( $post_id, self::META_EXCLUSIVE_USER_SELECTABLE );
-					delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_PER_PERSON );
-					delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_EXEMPT_GUESTS );
-				}
-			} else {
-				// このメニュー単位で「複数人一括予約を許可」チェックが OFF にされたケース。
-				// このとき料金区分・貸し切り予約・ユーザー貸し切り指定の各フィールドは
-				// JS（syncMultipleGuestsDependentFields）で同一チェックに連動して隠され、
-				// フォームには空（未チェック）として送られる。ユーザーが明示的に複数人一括予約を
-				// 無効化した＝従属設定を破棄する意思表示なので、従属メタは一括で削除する。
-				delete_post_meta( $post_id, self::META_ALLOW_MULTIPLE_GUESTS );
-				delete_post_meta( $post_id, self::META_PRICE_TIERS );
-				delete_post_meta( $post_id, self::META_EXCLUSIVE_WHEN_BOOKED );
-				// ユーザー貸し切り指定（#305）の3メタも兄弟と揃えて削除する（保持しない）。
-				delete_post_meta( $post_id, self::META_EXCLUSIVE_USER_SELECTABLE );
-				delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_PER_PERSON );
-				delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_EXEMPT_GUESTS );
-			}
-			delete_post_meta( $post_id, self::META_MAX_GUESTS_PER_BOOKING );
-		} elseif ( $is_pro_edition ) {
-			// Pro版だが予約枠の定員機能が親スイッチで無効な場合。フォームに予約枠の定員・
-			// 複数人一括予約・料金区分・貸切設定のフィールド自体が無いため、既存のメニュー単位設定は
-			// 削除せずそのまま保持する。これにより、親スイッチを再度ONにすれば元の設定で復帰でき、
-			// 後方互換を維持する（#412: このメニューの指名可否に関わらず同じ「保持」方針にした。
-			// 指名ONのメニューも指名OFFのメニューも、フォームに項目が無い理由は共通のため）。
-			// なお、実際の人数判定はゲート側（get_max_guests / resolve_guests / get_menu_max_capacity /
-			// is_menu_exclusive_when_booked / is_user_exclusive_selectable）が予約枠の定員機能OFFを
-			// 評価し1名へ抑止するため、メタを残しても挙動上の影響はない。
-			// 廃止済みの専用メタ（1予約あたり最大人数）は他分岐と同様に削除する。
-			delete_post_meta( $post_id, self::META_MAX_GUESTS_PER_BOOKING );
-		} elseif ( ! $is_pro_edition ) {
-			delete_post_meta( $post_id, self::META_MAX_CAPACITY );
-			// 最小催行人数は Pro 版限定機能のため無料版では削除する。
-			delete_post_meta( $post_id, self::META_MIN_CAPACITY );
-			delete_post_meta( $post_id, self::META_ALLOW_MULTIPLE_GUESTS );
-			delete_post_meta( $post_id, self::META_MAX_GUESTS_PER_BOOKING );
-			// 無料版では料金区分・貸し切り予約は利用できないため削除する。
-			delete_post_meta( $post_id, self::META_PRICE_TIERS );
-			delete_post_meta( $post_id, self::META_EXCLUSIVE_WHEN_BOOKED );
-			// ユーザー貸し切り指定（#305）も無料版では削除する。
-			delete_post_meta( $post_id, self::META_EXCLUSIVE_USER_SELECTABLE );
-			delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_PER_PERSON );
-			delete_post_meta( $post_id, self::META_EXCLUSIVE_FEE_EXEMPT_GUESTS );
+		// フォーム固有の入力を変換し、共通検証の結果を保存する。
+		$input  = $this->build_validation_input( $data, $price_tiers );
+		$result = Service_Menu_Validator::validate( $saved_meta, $input, Service_Menu_Validator::context() );
+		Service_Menu_Validator::persist( $post_id, $result );
+		// 予約可能日の通知がある保存では、前回の通知を置き換えてからほかの通知を追記する。
+		$reservation_notices = $result['notice_groups']['reservation_day'] ?? array();
+		if ( ! empty( $reservation_notices ) ) {
+			set_transient( self::get_notice_transient_key(), implode( ' ', $reservation_notices ), MINUTE_IN_SECONDS );
 		}
-		// 1室1泊あたりで規定人数を超えた分の追加料金を使う設定（#934）。料金区分を残すか消すかの判断に使うため、下の削除より先に保存する。
-		$this->save_night_extra_guest_meta( $post_id, $data, $price_tiers, $is_pro_edition );
-		// 1ツアーあたりで規定人数を超えた分の追加料金を使う設定（#1003）。料金区分を残すか消すかの判断に使うため、下の削除より先に保存する。
-		$this->save_extra_guest_meta( $post_id, $data, $price_tiers, $is_pro_edition );
-		// 予約枠の定員機能がオフでフォームに貸切・料金区分の欄が無い構成でも、泊単位では使わない値を残さない。
-		$this->delete_night_unit_unsupported_meta( $post_id );
-		$this->delete_per_booking_unsupported_meta( $post_id, $had_price_tiers );
+		foreach ( array_slice( $result['notices'], count( $reservation_notices ) ) as $notice ) {
+			$this->add_admin_notice( $notice );
+		}
 		if ( Staff_Editor::is_enabled() && isset( $data['staff_all'] ) && ! Service_Menu_Post_Type::is_valid_staff_selection( $staff_all, $staff_ids ) ) {
 			// 「選ぶ」でチェックが0件のときは、担当の設定を保存せずに案内する（#1144）。
 			// ブロックエディタでは service-menu-editor.js が保存前に止めるため、ここに来るのはその確認を通らなかった送信だけ。
@@ -3187,83 +2859,6 @@ class Service_Menu_Editor {
 		return (string) $value;
 	}
 
-		/**
-		 * Sanitize reservation day type.
-		 *
-		 * @param mixed $raw Raw value.
-		 * @return string
-		 */
-	private function sanitize_reservation_day_type( $raw ): string {
-		// 許容値への正規化（指定なし・土日限定・平日限定・曜日指定・日付指定）は共有ヘルパーに集約している。
-		$value = sanitize_text_field( (string) $raw );
-		return Reservation_Day::sanitize_type( $value );
-	}
-
-	/**
-	 * 曜日指定の生入力のうち「入力のあった行」の件数を数える。
-	 *
-	 * サニタイズ後の件数と比較して、一部の行だけが破棄されたか（部分破棄）を検出するために使う。
-	 * 曜日行はセレクトのため通常は頻度・曜日のいずれかに値があり、値の入った行を対象とする。
-	 *
-	 * @param array $raw 曜日指定の生入力配列。
-	 * @return int 入力のあった行数。
-	 */
-	private function count_meaningful_weekday_rows( array $raw ): int {
-		$count = 0;
-		foreach ( $raw as $row ) {
-			if ( ! is_array( $row ) ) {
-				continue;
-			}
-			$frequency = trim( (string) ( $row['frequency'] ?? '' ) );
-			$weekday   = trim( (string) ( $row['weekday'] ?? '' ) );
-			if ( '' !== $frequency || '' !== $weekday ) {
-				++$count;
-			}
-		}
-		return $count;
-	}
-
-	/**
-	 * 日付指定の生入力のうち「入力のあった行」の件数を数える。
-	 *
-	 * 単日は日付が入っている行、期間は開始・終了のいずれかが入っている行を「入力あり」とみなす。
-	 * サニタイズ後の件数と比較して、過去日・start>end などで一部の行だけが破棄されたか
-	 * （部分破棄）を検出するために使う。完全に空の行は対象外（未入力のまま残した行は破棄しても通知しない）。
-	 *
-	 * @param array $raw 日付指定の生入力配列。
-	 * @return int 入力のあった行数。
-	 */
-	private function count_meaningful_date_rows( array $raw ): int {
-		$count = 0;
-		foreach ( $raw as $row ) {
-			if ( ! is_array( $row ) ) {
-				continue;
-			}
-			$type = (string) ( $row['type'] ?? '' );
-			if ( 'range' === $type ) {
-				$start = trim( (string) ( $row['start'] ?? '' ) );
-				$end   = trim( (string) ( $row['end'] ?? '' ) );
-				if ( '' !== $start || '' !== $end ) {
-					++$count;
-				}
-			} else {
-				// 既定は単日として扱う（type 未指定でも date があれば入力ありとみなす）。
-				$date = trim( (string) ( $row['date'] ?? '' ) );
-				if ( '' !== $date ) {
-					++$count;
-				}
-			}
-		}
-		return $count;
-	}
-
-	/**
-	 * Sanitize date value formatted as Y-m-d.
-	 *
-	 * @param array  $data Submitted data.
-	 * @param string $key  Array key.
-	 * @return string
-	 */
 	/**
 	 * Sanitize fixed start times from parallel hour/minute arrays.
 	 *

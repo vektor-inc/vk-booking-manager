@@ -1,6 +1,6 @@
 // @category ログイン・会員登録・ゲスト予約
 import { test, expect, Page } from '@playwright/test';
-import { wpCliArgs, wpEvalPhp } from '../utils/helpers';
+import { wpCliArgs, wpEvalPhp, loginAsAdmin } from '../utils/helpers';
 
 /**
  * issue #507: メール認証が完了しないままログインできなくなった利用者の救済。
@@ -399,15 +399,8 @@ test.describe( 'issue #507: メール認証の再送・手動承認', () => {
 		ensureManualUser();
 
 		// @step 管理者でログインする
-		await page.goto( `${ WP_BASE_URL }/wp-login.php` );
-		await page.locator( '#user_login' ).fill( ADMIN_USER );
-		await page.locator( '#user_pass' ).fill( ADMIN_PASSWORD );
-		await page.locator( '#wp-submit' ).click();
-		// 管理画面への遷移（=ログイン Cookie の発行）が終わるまで待つ。
-		// 以前は networkidle を待っていたが、クリック直後はまだ遷移が始まっておらず
-		// 即座に解決することがあり、ログイン POST の完了前に次の goto が走って
-		// 未ログインのままログイン画面へ戻され、バッジが見つからないことがあった（#897）。
-		await page.waitForURL( /\/wp-admin\//, { timeout: 30000 } );
+		// 入力と送信後の待ち合わせは、共通のログインヘルパー（ユーザー名とパスワードを渡せる）に任せる（#897・#1268）。
+		await loginAsAdmin( page, ADMIN_USER, ADMIN_PASSWORD );
 
 		// @step 「ユーザー」一覧でそのユーザーを検索する
 		await page.goto(

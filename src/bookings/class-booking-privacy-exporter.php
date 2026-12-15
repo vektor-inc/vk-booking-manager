@@ -12,6 +12,7 @@ namespace VKBookingManager\Bookings;
 use VKBookingManager\Attendees\Attendee_Roster;
 use VKBookingManager\Attendees\Booking_Attendee_Resolver;
 use VKBookingManager\Common\Attendee_Name;
+use VKBookingManager\Common\Customer_Address;
 use VKBookingManager\ProviderSettings\Settings_Repository;
 use VKBookingManager\Common\Booking_Custom_Fields;
 use VKBookingManager\PostTypes\Booking_Post_Type;
@@ -95,7 +96,12 @@ class Booking_Privacy_Exporter {
 				$this->add_item( $items, $label, get_post_meta( $id, $key, true ) );
 			}
 			foreach ( array(
-				'_vkbm_booking_service_id'  => __( 'Menu', 'vk-booking-manager' ),
+				'_vkbm_booking_service_id'  => vkbm_get_admin_menu_label_text(
+					__( 'Menu', 'vk-booking-manager' ),
+					'%s',
+					array(),
+					false
+				),
 				'_vkbm_booking_resource_id' => \vkbm_get_resource_label_singular(),
 			) as $key => $label ) {
 				$related_id = (int) get_post_meta( $id, $key, true );
@@ -142,12 +148,13 @@ class Booking_Privacy_Exporter {
 		}
 		$items = array();
 		foreach ( array(
-			'first_name'      => __( 'First name', 'vk-booking-manager' ),
-			'last_name'       => __( 'Last name', 'vk-booking-manager' ),
-			'vkbm_kana_name'  => __( 'Furigana', 'vk-booking-manager' ),
-			'vkbm_birth_date' => __( 'Birth date', 'vk-booking-manager' ),
-			'gender'          => __( 'Gender', 'vk-booking-manager' ),
-			'phone_number'    => __( 'Telephone number', 'vk-booking-manager' ),
+			'first_name'                => __( 'First name', 'vk-booking-manager' ),
+			'last_name'                 => __( 'Last name', 'vk-booking-manager' ),
+			'vkbm_kana_name'            => __( 'Furigana', 'vk-booking-manager' ),
+			'vkbm_birth_date'           => __( 'Birth date', 'vk-booking-manager' ),
+			'gender'                    => __( 'Gender', 'vk-booking-manager' ),
+			'phone_number'              => __( 'Telephone number', 'vk-booking-manager' ),
+			Customer_Address::USER_META => __( 'Address', 'vk-booking-manager' ),
 		) as $key => $label ) {
 			$value = get_user_meta( $user->ID, $key, true );
 			if ( 'gender' === $key ) {

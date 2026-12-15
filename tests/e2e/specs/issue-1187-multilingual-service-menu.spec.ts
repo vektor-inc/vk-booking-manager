@@ -263,18 +263,10 @@ async function proceedToConfirm( page: Page, url: string ): Promise< string > {
  * @param page Playwright の Page。
  */
 async function loginAsSubscriber( page: Page ): Promise< void > {
+	// 共通のログインヘルパーは、ログイン済みならログインし直さないため、先に Cookie を消す。
 	await page.context().clearCookies();
-	await page.goto( '/wp-login.php' );
-	await page.waitForLoadState( 'load' );
-	await page.locator( '#user_login' ).fill( SUBSCRIBER.name );
-	await page.locator( '#user_pass' ).fill( SUBSCRIBER.password );
-	await expect( page.locator( '#user_pass' ) ).toHaveValue(
-		SUBSCRIBER.password
-	);
-	await page.locator( '#wp-submit' ).click();
-	await page.waitForURL( ( u ) => ! u.pathname.includes( 'wp-login.php' ), {
-		timeout: 30000,
-	} );
+	// 入力と送信後の待ち合わせは、共通のログインヘルパー（ユーザー名とパスワードを渡せる）に任せる（#1268）。
+	await loginAsAdmin( page, SUBSCRIBER.name, SUBSCRIBER.password );
 }
 
 test.describe

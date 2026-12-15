@@ -6,6 +6,8 @@ namespace VKBookingManager\Tests\Bookings;
 use VKBookingManager\Bookings\Booking_Privacy_Exporter;
 use VKBookingManager\Attendees\Attendee_Roster;
 use VKBookingManager\PostTypes\Booking_Post_Type;
+use VKBookingManager\Common\Customer_Address;
+use VKBookingManager\ProviderSettings\Settings_Repository;
 use WP_UnitTestCase;
 
 /** @group bookings */
@@ -104,6 +106,35 @@ class Booking_Privacy_Exporter_Test extends WP_UnitTestCase {
 		$this->assertSame( __( 'VK Booking Manager member profile', 'vk-booking-manager' ), $result['data'][0]['group_label'] );
 		$this->assertSame( __( 'woman', 'vk-booking-manager' ), array_column( $result['data'][0]['data'], 'value', 'name' )[ __( 'Gender', 'vk-booking-manager' ) ] );
 		$this->assertStringContainsString( '12345', wp_json_encode( $result ) );
+
+		// 保存された住所は業種に関係なく出力し、空文字と未登録は省略する。
+		$address_cases = array(
+			array( 'test_condition_name' => '宿泊の会員住所を出力', 'industry' => 'lodging', 'address' => '東京都千代田区1-2-3', 'expected' => array( '東京都千代田区1-2-3' ) ),
+			array( 'test_condition_name' => '空の会員住所は行を出さない', 'industry' => 'lodging', 'address' => '', 'expected' => array() ),
+			array( 'test_condition_name' => '未登録の会員住所は行を出さない', 'industry' => 'lodging', 'address' => null, 'expected' => array() ),
+			array( 'test_condition_name' => '宿泊以外でも保存された会員住所を出力', 'industry' => 'salon', 'address' => '大阪府大阪市4-5-6', 'expected' => array( '大阪府大阪市4-5-6' ) ),
+		);
+		$original_settings = get_option( Settings_Repository::OPTION_KEY );
+		try {
+			foreach ( $address_cases as $case ) {
+				update_option( Settings_Repository::OPTION_KEY, array( 'industry_preset' => $case['industry'] ) );
+				delete_user_meta( $user, Customer_Address::USER_META );
+				if ( null !== $case['address'] ) {
+					update_user_meta( $user, Customer_Address::USER_META, $case['address'] );
+				}
+				$result = $this->exporter->export_member( 'member@example.com' );
+				$addresses = array_values( array_filter( $result['data'][0]['data'], static function ( $item ) {
+					return __( 'Address', 'vk-booking-manager' ) === $item['name'];
+				} ) );
+				$this->assertSame( $case['expected'], array_column( $addresses, 'value' ), $case['test_condition_name'] );
+			}
+		} finally {
+			if ( false === $original_settings ) {
+				delete_option( Settings_Repository::OPTION_KEY );
+			} else {
+				update_option( Settings_Repository::OPTION_KEY, $original_settings );
+			}
+		}
 	}
 
 	/** 配列の性別メタでも会員情報の出力を継続する。 */

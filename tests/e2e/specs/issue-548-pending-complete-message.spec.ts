@@ -96,14 +96,12 @@ test.describe( 'Issue #548: tentative reservation completion message', () => {
 	/**
 	 * wp-login.php 経由で作成済みユーザーとしてログインする。
 	 *
+	 * 入力と送信後の待ち合わせは、共通のログインヘルパー（ユーザー名とパスワードを渡せる）に任せる（#1268）。
+	 *
 	 * @param page Playwright ページ。
 	 */
 	const login = async ( page: Page ) => {
-		await page.goto( `${ WP_BASE_URL }/wp-login.php` );
-		await page.locator( '#user_login' ).fill( username );
-		await page.locator( '#user_pass' ).fill( password );
-		await page.locator( '#wp-submit' ).click();
-		await page.waitForLoadState( 'networkidle' );
+		await loginAsAdmin( page, username, password );
 	};
 
 	/**

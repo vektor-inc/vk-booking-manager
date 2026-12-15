@@ -103,7 +103,11 @@ class Staff_Editor_Room_Surcharge_Unit_Test extends WP_UnitTestCase {
 			unset( $GLOBALS['wp_meta_boxes'] );
 			$this->set_site( $case['preset'] );
 
+			// 標準欄を先に登録し、宿泊を含めて除去されることを確認する。
+			add_meta_box( 'postcustom', 'Custom fields', '__return_false', Resource_Post_Type::POST_TYPE, 'normal' );
 			( new Staff_Editor() )->add_meta_boxes();
+			$this->assertFalse( $GLOBALS['wp_meta_boxes'][ Resource_Post_Type::POST_TYPE ]['normal']['default']['postcustom'], $case['test_condition_name'] );
+			$this->assertTrue( post_type_supports( Resource_Post_Type::POST_TYPE, 'custom-fields' ) );
 
 			$this->assertSame(
 				$case['expected'],

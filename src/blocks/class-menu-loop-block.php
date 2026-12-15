@@ -139,7 +139,28 @@ class Menu_Loop_Block {
 	 */
 	public function register(): void {
 		add_action( 'init', array( $this, 'register_block' ) );
+		add_action( 'enqueue_block_editor_assets', array( $this, 'localize_editor_menu_labels' ) );
 		add_filter( 'wp_content_img_tag', array( $this, 'filter_card_image_tag' ) );
+	}
+
+	/**
+	 * ブロック設定で使うメニューの呼び方の基本値を渡す。
+	 *
+	 * @return void
+	 */
+	public function localize_editor_menu_labels(): void {
+		$handle = generate_block_asset_handle( 'vk-booking-manager/menu-loop', 'editorScript' );
+		if ( ! wp_script_is( $handle, 'registered' ) ) {
+			return;
+		}
+		wp_localize_script(
+			$handle,
+			'vkbmAdminMenuLabels',
+			array(
+				'menuLabel'       => vkbm_get_custom_base_menu_label(),
+				'menuLabelPlural' => vkbm_get_custom_base_menu_label_plural(),
+			)
+		);
 	}
 
 	/**
