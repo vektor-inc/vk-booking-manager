@@ -1,4 +1,4 @@
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, _n, _x, sprintf } from '@wordpress/i18n';
 import { formatCurrency } from '../../shared/pricing';
 import { formatGuestsCount } from '../../shared/guests';
 import {
@@ -8,6 +8,64 @@ import {
 } from '../pricing-breakdown';
 import { PricingRowLabel } from './pricing-row-label';
 import { getMenuHeading } from './menu-label';
+
+/**
+ * マイページの予約カードの「返金額」の行に出す内容を、返金の状態から作る。
+ *
+ * 値が無い・知らない状態のときは null を返し、行を出さない。
+ * 仮押さえの取り消し（authorization_released）は、返金ではなく「お支払い」の行にする。
+ *
+ * @param {Object|null|undefined} refund REST の refund（status と amount）。
+ * @return {{ heading: string, text: string, amount?: number, suffix: string, note: string }|null} 行の内容。出さないなら null。
+ */
+const buildRefundRow = ( refund ) => {
+	const status = typeof refund?.status === 'string' ? refund.status : '';
+	const amount = Number( refund?.amount );
+	const heading = __( 'Refund amount', 'vk-booking-manager' );
+
+	if ( status === 'no_refund' ) {
+		return {
+			heading,
+			text: __( 'No refund', 'vk-booking-manager' ),
+			suffix: '',
+			note: '',
+		};
+	}
+	if ( status === 'authorization_released' ) {
+		return {
+			heading: _x(
+				'Payment',
+				'Heading of the row on a canceled reservation card',
+				'vk-booking-manager'
+			),
+			text: __( 'No charge', 'vk-booking-manager' ),
+			suffix: '',
+			note: '',
+		};
+	}
+
+	// 金額つきの状態ごとに、金額の後ろに添える括弧書きを決める。
+	const suffixes = {
+		refunded: __( 'Full refund', 'vk-booking-manager' ),
+		partially_refunded: __( 'Partial refund', 'vk-booking-manager' ),
+		processing: __( 'Refund in progress', 'vk-booking-manager' ),
+		needs_contact: __( 'Refund not completed', 'vk-booking-manager' ),
+	};
+	if ( ! suffixes[ status ] || ! Number.isFinite( amount ) || amount < 0 ) {
+		return null;
+	}
+
+	return {
+		heading,
+		text: '',
+		amount,
+		suffix: suffixes[ status ],
+		note:
+			status === 'needs_contact'
+				? __( 'Please contact the store.', 'vk-booking-manager' )
+				: '',
+	};
+};
 
 export const BookingSummaryItems = ( {
 	booking,
@@ -71,6 +129,9 @@ export const BookingSummaryItems = ( {
 		currencySymbol,
 		guestsUnitLabel,
 	} );
+
+	// キャンセル済みの予約にだけ付く返金の内容（無ければ行を出さない）。
+	const refundRow = buildRefundRow( booking?.refund );
 
 	return (
 		<>
@@ -223,6 +284,37 @@ export const BookingSummaryItems = ( {
 						{ formatCurrency(
 							booking?.total_price || 0,
 							currencySymbol
+						) }
+					</dd>
+				</dl>
+			) }
+			{ /* 返金額の行は、料金の行（基本料金合計）の直下に置く。 */ }
+			{ refundRow && (
+				<dl className="vkbm-confirm__summary-item vkbm-confirm__summary-item--refund">
+					<dt className="vkbm-confirm__summary-item-title">
+						{ refundRow.heading }
+					</dt>
+					<dd className="vkbm-confirm__summary-item-value">
+						{ refundRow.suffix === '' ? (
+							refundRow.text
+						) : (
+							<>
+								{ formatCurrency(
+									refundRow.amount,
+									currencySymbol,
+									true
+								) }{ ' ' }
+								{ sprintf(
+									/* translators: %s: refund status label, e.g. Full refund */
+									__( '(%s)', 'vk-booking-manager' ),
+									refundRow.suffix
+								) }
+							</>
+						) }
+						{ refundRow.note !== '' && (
+							<span className="vkbm-confirm__summary-item-note">
+								{ refundRow.note }
+							</span>
 						) }
 					</dd>
 				</dl>

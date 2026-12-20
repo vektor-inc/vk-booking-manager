@@ -3,7 +3,7 @@
  * Plugin Name: VK Booking Manager
  * Plugin URI:  https://vk-booking-manager.com/
  * Description: This is a booking plugin that supports complex service formats such as beauty, chiropractic, and private lessons. It can be used not only on websites but also as a standalone booking system.
- * Version:     3.24.0
+ * Version:     3.25.0
  * Requires at least: 6.8
  * Requires PHP: 8.3
  * Author:      Vektor,Inc.
@@ -102,6 +102,7 @@ require_once __DIR__ . '/src/blocks/shared/class-inner-blocks-template.php';
 require_once __DIR__ . '/src/blocks/class-menu-search-block.php';
 require_once __DIR__ . '/src/blocks/class-menu-loop-block.php';
 require_once __DIR__ . '/src/blocks/class-menu-card-block.php';
+require_once __DIR__ . '/src/blocks/class-policy-links-block.php';
 require_once __DIR__ . '/src/blocks/class-reservation-block.php';
 require_once __DIR__ . '/src/blocks/class-reservation-button-block.php';
 require_once __DIR__ . '/src/availability/interface-slot-strategy.php';
@@ -117,6 +118,7 @@ require_once __DIR__ . '/src/rest/class-provider-settings-controller.php';
 require_once __DIR__ . '/src/rest/class-current-user-controller.php';
 require_once __DIR__ . '/src/rest/class-reservation-content-routes.php';
 require_once __DIR__ . '/src/bookings/class-booking-confirmation-controller.php';
+require_once __DIR__ . '/src/bookings/booking-total-functions.php';
 require_once __DIR__ . '/src/bookings/class-guest-booking-controller.php';
 require_once __DIR__ . '/src/bookings/class-guest-cancel-controller.php';
 require_once __DIR__ . '/src/staff/class-staff-editor.php';
@@ -367,6 +369,7 @@ if ( ! function_exists( 'vkbm_plugin' ) ) {
 		$menu_search_block               = new Menu_Search_Block();
 		$menu_loop_block                 = new Menu_Loop_Block( $settings_repository, $reservation_button_renderer, $service_menu_detail_link );
 		$menu_card_block                 = new Menu_Card_Block( $menu_loop_block );
+		( new \VKBookingManager\Blocks\Policy_Links_Block( $settings_repository ) )->register();
 		// issue #512: render_block フィルタ（ログイン失敗フォールバック描画）から、同一
 		// リクエスト内のログイン失敗コード・予約ページURLを参照するために先に生成する。
 		$auth_shortcodes              = new Auth_Shortcodes( $settings_service );

@@ -528,13 +528,14 @@ class Plugin {
 			return $file;
 		}
 
-		// ファイルパスが無い場合でも、menu-loop / menu-card / reservation-button ブロックの場合は
+		// ファイルパスが無い場合でも、menu-loop / menu-card / reservation-button / policy-links ブロックの場合は
 		// 処理を続行（index.js にマージされた edit.js の翻訳 JSON を探すため）.
 		// その他の場合は早期リターン.
 		if ( ! $file
 			&& false === strpos( $handle, 'menu-loop' )
 			&& false === strpos( $handle, 'menu-card' )
-			&& false === strpos( $handle, 'reservation-button' ) ) {
+			&& false === strpos( $handle, 'reservation-button' )
+			&& false === strpos( $handle, 'policy-links' ) ) {
 			return $file;
 		}
 
@@ -598,13 +599,13 @@ class Plugin {
 			}
 		}
 
-		// ステップ3-2: menu-loop / menu-card / reservation-button ブロックの場合は、index.jsのJSONファイルを優先的に検索.
+		// ステップ3-2: menu-loop / menu-card / reservation-button / policy-links ブロックの場合は、index.jsのJSONファイルを優先的に検索.
 		// （index.jsにはダミーの翻訳文字列が追加され、build:i18n:json実行時にbin/merge-json-translations.jsで
 		// edit.jsの翻訳がindex.jsのJSONにマージされている）.
 		// ハンドル名のパターン: vk-booking-manager-menu-loop-editor-script / vk-booking-manager/menu-card-editor-script など.
 		// いずれも同じ「index.js優先・edit.jsフォールバック」探索のため、共通ヘルパーに集約している.
 		// 注意: reservation-button は上のステップ3で reservation app.js に吸い込まれないよう除外済み.
-		foreach ( array( 'menu-loop', 'menu-card', 'reservation-button' ) as $block_slug ) {
+		foreach ( array( 'menu-loop', 'menu-card', 'reservation-button', 'policy-links' ) as $block_slug ) {
 			if ( false === strpos( $handle, $block_slug ) ) {
 				continue;
 			}

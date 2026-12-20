@@ -17,6 +17,7 @@ use DateTimeImmutable;
 use VKBookingManager\Admin\Email_Log_Repository;
 use VKBookingManager\Bookings\Booking_Customer_Cancellation;
 use VKBookingManager\Bookings\Booking_Source;
+use VKBookingManager\Bookings\Booking_Refund_Summary;
 use VKBookingManager\Bookings\Guest_Cancel_Controller;
 use VKBookingManager\Bookings\Lodging_Booking;
 use VKBookingManager\Common\Booking_Price;
@@ -632,6 +633,11 @@ class Booking_Notification_Service {
 		$payload = $this->build_booking_payload( $booking_id, ! $this->is_provider_notification_type( $type ) );
 		if ( array() === $payload ) {
 			return;
+		}
+
+		// キャンセルメールには、決済プラグインが返す返金の内容（無ければ null）を載せる。
+		if ( in_array( $type, array( self::TYPE_CANCELLED_CUSTOMER, self::TYPE_CANCELLED_PROVIDER ), true ) ) {
+			$payload['refund'] = Booking_Refund_Summary::get( $booking_id, Booking_Refund_Summary::CONTEXT_MAIL );
 		}
 
 		$payload = $this->attach_guest_cancel_info( $type, $booking_id, $payload );
@@ -1655,6 +1661,10 @@ class Booking_Notification_Service {
 			$lines[] = __( 'Request contents/memo:', 'vk-booking-manager' );
 			$lines[] = $payload['memo'];
 		}
+		// キャンセルメールだけ、予約情報の後ろ（案内・キャンセルポリシーの前）に返金の案内を入れる。
+		if ( is_array( $payload['refund'] ?? null ) ) {
+			$lines = array_merge( $lines, Booking_Refund_Summary::build_customer_mail_lines( $payload['refund'] ) );
+		}
 		$lines[]  = '';
 		$guidance = Email_Guidance::texts_for( (array) ( get_option( 'vkbm_provider_settings', array() )[ Email_Guidance::KEY ] ?? array() ), $type, determine_locale() );
 		if ( array() !== $guidance ) {
@@ -1746,7 +1756,11 @@ class Booking_Notification_Service {
 		}
 		// #431: 希望タグは店舗向け通知メールにのみ含める（$show_resource_tag = true）。
 		// 表示位置（担当者名の行の直後）は get_reservation_information_lines() 側で制御する。
-		$lines   = array_merge( $lines, $this->get_reservation_information_lines( $payload, $status_label, true ) );
+		$lines = array_merge( $lines, $this->get_reservation_information_lines( $payload, $status_label, true ) );
+		// キャンセルメールだけ、予約情報の後ろに返金の内容を入れる。
+		if ( is_array( $payload['refund'] ?? null ) ) {
+			$lines = array_merge( $lines, Booking_Refund_Summary::build_provider_mail_lines( $payload['refund'] ) );
+		}
 		$lines[] = '';
 		$lines[] = __( '--- Customer information ---', 'vk-booking-manager' );
 		/* translators: %s: Customer name. */

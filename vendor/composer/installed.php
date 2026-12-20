@@ -1,9 +1,9 @@
 <?php return array(
     'root' => array(
         'name' => 'kurudrive/vk-booking-manager',
-        'pretty_version' => '3.24.0',
-        'version' => '3.24.0.0',
-        'reference' => '85132e28926acb422e9d58ade2fc4feaedca84be',
+        'pretty_version' => '3.25.0',
+        'version' => '3.25.0.0',
+        'reference' => 'f2499c5bd0c90638958419dcd158319b4bfbb1e0',
         'type' => 'wordpress-plugin',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -11,9 +11,9 @@
     ),
     'versions' => array(
         'kurudrive/vk-booking-manager' => array(
-            'pretty_version' => '3.24.0',
-            'version' => '3.24.0.0',
-            'reference' => '85132e28926acb422e9d58ade2fc4feaedca84be',
+            'pretty_version' => '3.25.0',
+            'version' => '3.25.0.0',
+            'reference' => 'f2499c5bd0c90638958419dcd158319b4bfbb1e0',
             'type' => 'wordpress-plugin',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),

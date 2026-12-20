@@ -1,0 +1,49 @@
+{
+	"apiVersion": 3,
+	"name": "vk-booking-manager/policy-links",
+	"title": "Terms and Policy Links",
+	"category": "vk-booking-manager",
+	"icon": "admin-links",
+	"textdomain": "vk-booking-manager",
+	"keywords": [
+		"policy",
+		"cancellation",
+		"privacy",
+		"terms"
+	],
+	"attributes": {
+		"showCancellationPolicy": {
+			"type": "boolean",
+			"default": true
+		},
+		"showTermsOfService": {
+			"type": "boolean",
+			"default": true
+		},
+		"showPrivacyPolicy": {
+			"type": "boolean",
+			"default": true
+		}
+	},
+	"supports": {
+		"html": false,
+		"color": {
+			"text": true,
+			"background": false
+		},
+		"typography": {
+			"fontSize": true
+		},
+		"spacing": {
+			"margin": true,
+			"padding": true
+		}
+	},
+	"editorScript": "file:./index.js",
+	"viewScript": "file:./view.js",
+	"style": [
+		"vkbm-components",
+		"file:./style-index.css"
+	],
+	"description": "Display BM Settings policies as popups for text or links for URLs."
+}

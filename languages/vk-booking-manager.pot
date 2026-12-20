@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: VK Booking Manager Pro 3.23.0\n"
+"Project-Id-Version: VK Booking Manager Pro 3.24.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/vk-booking-manager\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-13T17:12:15+00:00\n"
+"POT-Creation-Date: 2026-12-17T11:29:52+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.10.0\n"
 "X-Domain: vk-booking-manager\n"
@@ -464,6 +464,8 @@ msgstr ""
 #: src/admin/class-provider-settings-navigation.php:130
 #: src/admin/class-provider-settings-page.php:1147
 #: src/admin/class-provider-settings-page.php:4102
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:106
+#: src/integrations/ai-connector/class-service-menu-fields.php:283
 #: src/multilingual/class-resource-multilingual-meta-box.php:31
 #: src/multilingual/class-resource-multilingual-meta-box.php:48
 #: src/multilingual/class-service-menu-multilingual-meta-box.php:88
@@ -497,7 +499,7 @@ msgid "People receiving the service"
 msgstr ""
 
 #: src/admin/class-provider-settings-navigation.php:153
-#: src/admin/class-service-menu-editor.php:567
+#: src/admin/class-service-menu-editor.php:568
 msgid "Booking input items"
 msgstr ""
 
@@ -835,7 +837,7 @@ msgstr ""
 #: src/blocks/reservation/booking-confirm-app.js:320
 #: src/blocks/reservation/booking-confirm-app.js:731
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:581
-#: src/blocks/reservation/components/booking-summary-items.js:31
+#: src/blocks/reservation/components/booking-summary-items.js:89
 #: src/blocks/reservation/components/guest-result-frame.js:139
 #: src/blocks/reservation/resource-tag-empty-message.js:22
 msgid "Staff"
@@ -889,7 +891,7 @@ msgstr ""
 #: src/blocks/reservation/app.js:697
 #: src/blocks/reservation/app.js:1309
 #: src/blocks/reservation/booking-confirm-app.js:329
-#: src/blocks/reservation/components/booking-summary-items.js:237
+#: src/blocks/reservation/components/booking-summary-items.js:329
 msgid "Other conditions"
 msgstr ""
 
@@ -971,9 +973,10 @@ msgid "It is used as the sender name of notification emails and in the header."
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:1233
-#: src/bookings/class-booking-admin.php:1424
+#: src/bookings/class-booking-admin.php:1428
 #: src/bookings/class-booking-anonymizer.php:197
-#: src/bookings/class-booking-privacy-exporter.php:89
+#: src/bookings/class-booking-privacy-exporter.php:90
+#: src/bookings/class-booking-privacy-exporter.php:157
 msgid "Address"
 msgstr ""
 
@@ -1015,17 +1018,17 @@ msgid "No regular holidays"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:1321
-#: src/admin/class-service-menu-editor.php:1347
+#: src/admin/class-service-menu-editor.php:1348
 msgid "period"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:1322
-#: src/admin/class-service-menu-editor.php:1348
+#: src/admin/class-service-menu-editor.php:1349
 msgid "day of week"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:1323
-#: src/admin/class-service-menu-editor.php:1349
+#: src/admin/class-service-menu-editor.php:1350
 msgid "operation"
 msgstr ""
 
@@ -1232,15 +1235,15 @@ msgid "%1$s display mode"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:1772
-#: src/post-types/class-service-menu-post-type.php:2075
-#: src/post-types/class-service-menu-post-type.php:2103
+#: src/post-types/class-service-menu-post-type.php:2057
+#: src/post-types/class-service-menu-post-type.php:2085
 #: src/blocks/menu-loop/edit.js:48
 msgid "card"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:1775
-#: src/post-types/class-service-menu-post-type.php:2074
-#: src/post-types/class-service-menu-post-type.php:2102
+#: src/post-types/class-service-menu-post-type.php:2056
+#: src/post-types/class-service-menu-post-type.php:2084
 #: src/blocks/menu-loop/edit.js:49
 msgid "text"
 msgstr ""
@@ -1439,26 +1442,27 @@ msgstr ""
 
 #. translators: %s: field name such as "Check-in time".
 #: src/admin/class-provider-settings-page.php:2067
-#: src/admin/class-service-menu-editor.php:2169
+#: src/admin/class-service-menu-editor.php:1886
 msgid "%s (hour)"
 msgstr ""
 
 #. translators: %s: field name such as "Check-in time".
 #: src/admin/class-provider-settings-page.php:2067
 #: src/admin/class-provider-settings-page.php:2081
-#: src/admin/class-service-menu-editor.php:1859
-#: src/admin/class-service-menu-editor.php:2092
+#: src/admin/class-service-menu-editor.php:1576
+#: src/admin/class-service-menu-editor.php:1809
+#: src/integrations/ai-connector/class-service-menu-fields.php:221
 msgid "Latest check-in time"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:2071
-#: src/admin/class-service-menu-editor.php:2176
+#: src/admin/class-service-menu-editor.php:1893
 msgid "Do not set"
 msgstr ""
 
 #. translators: %s: field name such as "Check-in time".
 #: src/admin/class-provider-settings-page.php:2081
-#: src/admin/class-service-menu-editor.php:2171
+#: src/admin/class-service-menu-editor.php:1888
 msgid "%s (minute)"
 msgstr ""
 
@@ -1509,19 +1513,19 @@ msgid " It is not used for lodging plans."
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:2121
-#: src/post-types/class-service-menu-post-type.php:579
-#: src/post-types/class-service-menu-post-type.php:1079
+#: src/post-types/class-service-menu-post-type.php:582
+#: src/post-types/class-service-menu-post-type.php:1082
 msgid "Post-service buffer"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:2132
-#: src/post-types/class-service-menu-post-type.php:1069
-#: src/post-types/class-service-menu-post-type.php:1081
+#: src/post-types/class-service-menu-post-type.php:1072
+#: src/post-types/class-service-menu-post-type.php:1084
 msgid "minutes"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:2133
-#: src/admin/class-service-menu-editor.php:880
+#: src/admin/class-service-menu-editor.php:881
 msgid "During the service time plus the buffer time, new reservations will not be accepted."
 msgstr ""
 
@@ -1539,31 +1543,31 @@ msgid "If there is an input for each %1$s, that will take priority."
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:2153
-#: src/admin/class-service-menu-editor.php:621
-#: src/post-types/class-service-menu-post-type.php:578
-#: src/post-types/class-service-menu-post-type.php:1073
+#: src/admin/class-service-menu-editor.php:622
+#: src/post-types/class-service-menu-post-type.php:581
+#: src/post-types/class-service-menu-post-type.php:1076
 msgid "Reservation deadline"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:2164
-#: src/admin/class-service-menu-editor.php:624
-#: src/post-types/class-service-menu-post-type.php:1075
+#: src/admin/class-service-menu-editor.php:625
+#: src/post-types/class-service-menu-post-type.php:1078
 msgid "hours ago"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:2181
-#: src/admin/class-service-menu-editor.php:643
+#: src/admin/class-service-menu-editor.php:644
 msgid "Max advance booking period"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:2192
 #: src/admin/class-provider-settings-page.php:3932
-#: src/admin/class-service-menu-editor.php:646
+#: src/admin/class-service-menu-editor.php:647
 msgid "days"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:2194
-#: src/admin/class-service-menu-editor.php:648
+#: src/admin/class-service-menu-editor.php:649
 msgid "The maximum number of days in advance that reservations can be made. Set to 0 for no limit."
 msgstr ""
 
@@ -1685,9 +1689,9 @@ msgstr ""
 #: src/admin/class-provider-settings-page.php:2365
 #: src/admin/class-provider-settings-page.php:4180
 #: src/bookings/class-booking-admin.php:809
-#: src/bookings/class-booking-admin.php:1828
-#: src/bookings/class-booking-admin.php:2129
-#: src/bookings/class-booking-privacy-exporter.php:82
+#: src/bookings/class-booking-admin.php:1832
+#: src/bookings/class-booking-admin.php:2133
+#: src/bookings/class-booking-privacy-exporter.php:83
 msgid "Reservation status"
 msgstr ""
 
@@ -1893,8 +1897,8 @@ msgstr ""
 #: src/auth/class-auth-shortcodes.php:1251
 #: src/auth/class-auth-shortcodes.php:1497
 #: src/auth/class-auth-shortcodes.php:1757
-#: src/bookings/class-booking-privacy-exporter.php:152
-#: src/bookings/class-booking-privacy-exporter.php:179
+#: src/bookings/class-booking-privacy-exporter.php:153
+#: src/bookings/class-booking-privacy-exporter.php:181
 #: src/blocks/reservation/components/attendee-selector.js:265
 msgid "Furigana"
 msgstr ""
@@ -2042,8 +2046,10 @@ msgstr ""
 
 #: src/admin/class-provider-settings-page.php:2666
 #: src/admin/class-provider-settings-page.php:4120
+#: src/blocks/class-policy-links-block.php:75
 #: src/multilingual/class-multilingual-settings-panel.php:219
 #: src/multilingual/class-multilingual-settings-panel.php:451
+#: src/blocks/policy-links/index.js:14
 #: src/blocks/reservation/booking-confirm-app.js:2594
 #: src/blocks/reservation/components/footer-model.js:103
 msgid "Cancellation policy"
@@ -2055,6 +2061,8 @@ msgstr ""
 
 #: src/admin/class-provider-settings-page.php:2681
 #: src/auth/class-auth-shortcodes.php:1531
+#: src/blocks/class-policy-links-block.php:80
+#: src/blocks/policy-links/index.js:18
 #: src/blocks/reservation/booking-confirm-app.js:2626
 #: src/blocks/reservation/components/footer-model.js:112
 msgid "System Terms of Use"
@@ -2070,6 +2078,8 @@ msgstr ""
 #: src/auth/class-auth-shortcodes.php:1553
 #: src/auth/class-auth-shortcodes.php:1575
 #: src/auth/class-auth-shortcodes.php:1591
+#: src/blocks/class-policy-links-block.php:86
+#: src/blocks/policy-links/index.js:22
 #: src/blocks/reservation/components/footer-model.js:118
 msgid "Privacy policy"
 msgstr ""
@@ -2245,9 +2255,9 @@ msgid "Service menu term"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:3003
-#: src/bookings/class-booking-admin.php:1197
-#: src/bookings/class-booking-admin.php:1826
-#: src/bookings/class-booking-privacy-exporter.php:99
+#: src/bookings/class-booking-admin.php:1201
+#: src/bookings/class-booking-admin.php:1830
+#: src/bookings/class-booking-privacy-exporter.php:100
 #: src/multilingual/class-multilingual-settings-panel.php:552
 #: src/resources/resource-labels.php:619
 #: src/resources/resource-labels.php:670
@@ -2924,7 +2934,7 @@ msgid "Email body order"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:4106
-#: src/bookings/class-booking-privacy-exporter.php:86
+#: src/bookings/class-booking-privacy-exporter.php:87
 #: src/integrations/google-calendar/class-google-calendar-settings-panel.php:394
 msgid "Customer name"
 msgstr ""
@@ -3034,9 +3044,9 @@ msgstr ""
 #: src/admin/class-provider-settings-page.php:4170
 #: src/admin/class-provider-settings-page.php:5971
 #: src/admin/class-provider-settings-page.php:6137
-#: src/admin/class-service-menu-editor.php:357
-#: src/admin/class-service-menu-editor.php:2223
-#: src/admin/class-service-menu-editor.php:2697
+#: src/admin/class-service-menu-editor.php:358
+#: src/admin/class-service-menu-editor.php:1940
+#: src/admin/class-service-menu-editor.php:2414
 #: src/attendees/class-attendee-roster-user-profile.php:109
 #: src/attendees/class-attendee-roster-user-profile.php:133
 #: src/attendees/class-attendee-roster-user-profile.php:141
@@ -3406,9 +3416,9 @@ msgstr ""
 
 #: src/admin/class-provider-settings-page.php:5424
 #: src/admin/class-provider-settings-page.php:5603
-#: src/admin/class-service-menu-editor.php:1437
-#: src/bookings/class-booking-admin.php:1439
-#: src/bookings/class-booking-admin.php:1454
+#: src/admin/class-service-menu-editor.php:1438
+#: src/bookings/class-booking-admin.php:1443
+#: src/bookings/class-booking-admin.php:1458
 #: src/common/class-weekday-rule.php:180
 #: src/resources/class-resource-schedule-meta-box.php:298
 #: src/shifts/class-shift-editor.php:280
@@ -3581,14 +3591,14 @@ msgid "After adding %1$s, check it here to display this item in its bookings."
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:6108
-#: src/admin/class-service-menu-editor.php:1236
-#: src/admin/class-service-menu-editor.php:1433
+#: src/admin/class-service-menu-editor.php:1237
+#: src/admin/class-service-menu-editor.php:1434
 msgid "Start date"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:6117
-#: src/admin/class-service-menu-editor.php:1239
-#: src/admin/class-service-menu-editor.php:1435
+#: src/admin/class-service-menu-editor.php:1240
+#: src/admin/class-service-menu-editor.php:1436
 msgid "End date"
 msgstr ""
 
@@ -3600,980 +3610,970 @@ msgstr ""
 msgid "e.g. New Year holidays"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:187
+#: src/admin/class-service-menu-editor.php:188
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:82
 msgid "Sub images"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:188
+#: src/admin/class-service-menu-editor.php:189
 msgid "+ Add images"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:189
+#: src/admin/class-service-menu-editor.php:190
 msgid "Select sub images"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:190
+#: src/admin/class-service-menu-editor.php:191
 msgid "Add to sub images"
 msgstr ""
 
 #. translators: %d: number of images.
-#: src/admin/class-service-menu-editor.php:192
+#: src/admin/class-service-menu-editor.php:193
 msgid "%d image"
 msgstr ""
 
 #. translators: %d: number of images.
-#: src/admin/class-service-menu-editor.php:194
+#: src/admin/class-service-menu-editor.php:195
 msgid "%d images"
 msgstr ""
 
 #. translators: %d: position of the image in the list (starting from 1).
-#: src/admin/class-service-menu-editor.php:196
+#: src/admin/class-service-menu-editor.php:197
 msgid "Remove image %d from sub images"
 msgstr ""
 
 #. translators: %d: position of the image in the list (starting from 1).
-#: src/admin/class-service-menu-editor.php:198
+#: src/admin/class-service-menu-editor.php:199
 msgid "Move image %d earlier"
 msgstr ""
 
 #. translators: %d: position of the image in the list (starting from 1).
-#: src/admin/class-service-menu-editor.php:200
+#: src/admin/class-service-menu-editor.php:201
 msgid "Move image %d later"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:201
+#: src/admin/class-service-menu-editor.php:202
 msgid "Move earlier"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:202
+#: src/admin/class-service-menu-editor.php:203
 msgid "Move later"
 msgstr ""
 
 #. translators: 1: new position of the image, 2: total number of images.
-#: src/admin/class-service-menu-editor.php:204
+#: src/admin/class-service-menu-editor.php:205
 msgid "Moved to position %1$d of %2$d."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:205
+#: src/admin/class-service-menu-editor.php:206
 msgid "Image removed."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:206
+#: src/admin/class-service-menu-editor.php:207
 msgid "Remove all"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:207
+#: src/admin/class-service-menu-editor.php:208
 msgid "All images removed."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:208
+#: src/admin/class-service-menu-editor.php:209
 msgid "Undo"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:209
+#: src/admin/class-service-menu-editor.php:210
 msgid "All images restored."
 msgstr ""
 
 #. translators: %d: number of images.
-#: src/admin/class-service-menu-editor.php:211
+#: src/admin/class-service-menu-editor.php:212
 msgid "%d image that was already added was not added again."
 msgstr ""
 
 #. translators: %d: number of images.
-#: src/admin/class-service-menu-editor.php:213
+#: src/admin/class-service-menu-editor.php:214
 msgid "%d images that were already added were not added again."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:215
+#: src/admin/class-service-menu-editor.php:216
 msgid "Shown as small images below the duration, capacity, and other details on the menu card. Clicking an image enlarges it."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:217
+#: src/admin/class-service-menu-editor.php:218
 msgid "Shown as small images below the duration, capacity, and other details on the %1$s card."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:217
+#: src/admin/class-service-menu-editor.php:218
 msgid "Clicking an image enlarges it."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:219
+#: src/admin/class-service-menu-editor.php:220
 msgid "To change the order, drag an image or use the move buttons."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:220
+#: src/admin/class-service-menu-editor.php:221
 msgid "Removing an image here does not delete it from the media library."
 msgstr ""
 
 #. Translators: Placeholder for the price category name input. / 料金区分名の入力プレースホルダー.
-#: src/admin/class-service-menu-editor.php:359
-#: src/admin/class-service-menu-editor.php:2652
+#: src/admin/class-service-menu-editor.php:360
+#: src/admin/class-service-menu-editor.php:2369
 msgid "Category name (e.g. Adult)"
 msgstr ""
 
 #. Translators: aria-label for the price category name input. / 料金区分名入力の aria-label.
-#: src/admin/class-service-menu-editor.php:361
-#: src/admin/class-service-menu-editor.php:2615
+#: src/admin/class-service-menu-editor.php:362
+#: src/admin/class-service-menu-editor.php:2332
 msgid "Price category name"
 msgstr ""
 
 #. Translators: aria-label for the price input. / 料金入力の aria-label.
-#: src/admin/class-service-menu-editor.php:363
-#: src/admin/class-service-menu-editor.php:393
-#: src/admin/class-service-menu-editor.php:2618
+#: src/admin/class-service-menu-editor.php:364
+#: src/admin/class-service-menu-editor.php:394
+#: src/admin/class-service-menu-editor.php:2335
 msgid "Price"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:366
-#: src/admin/class-service-menu-editor.php:1046
+#: src/admin/class-service-menu-editor.php:367
+#: src/admin/class-service-menu-editor.php:1047
 #: src/blocks/class-menu-loop-block.php:1769
+#: src/integrations/ai-connector/class-service-menu-fields.php:48
 msgid "Minimum participants to confirm"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:367
-#: src/admin/class-service-menu-editor.php:1044
-msgid "Minimum guests to accept a booking"
-msgstr ""
-
 #: src/admin/class-service-menu-editor.php:368
-#: src/admin/class-service-menu-editor.php:1070
-msgid "When bookings sharing the same time slot reach this number, the session is treated as confirmed."
+#: src/admin/class-service-menu-editor.php:1045
+#: src/integrations/ai-connector/class-service-menu-fields.php:48
+msgid "Minimum guests to accept a booking"
 msgstr ""
 
 #: src/admin/class-service-menu-editor.php:369
 #: src/admin/class-service-menu-editor.php:1071
-msgid "Enter 0 to disable the minimum and accept any number of bookings."
+msgid "When bookings sharing the same time slot reach this number, the session is treated as confirmed."
 msgstr ""
 
 #: src/admin/class-service-menu-editor.php:370
-#: src/admin/class-service-menu-editor.php:1065
 #: src/admin/class-service-menu-editor.php:1072
+msgid "Enter 0 to disable the minimum and accept any number of bookings."
+msgstr ""
+
+#: src/admin/class-service-menu-editor.php:371
+#: src/admin/class-service-menu-editor.php:1066
+#: src/admin/class-service-menu-editor.php:1073
 msgid "Values above the time slot capacity are reduced to that capacity."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:373
-#: src/admin/class-service-menu-editor.php:1058
-msgid "Because private booking is turned on, a single booking fills this time slot."
-msgstr ""
-
 #: src/admin/class-service-menu-editor.php:374
-#: src/admin/class-service-menu-editor.php:1062
-msgid "If the number of guests is below this value, the reservation cannot be accepted."
+#: src/admin/class-service-menu-editor.php:1059
+msgid "Because private booking is turned on, a single booking fills this time slot."
 msgstr ""
 
 #: src/admin/class-service-menu-editor.php:375
 #: src/admin/class-service-menu-editor.php:1063
-msgid "Enter 0 to remove the minimum and accept bookings from 1 guest."
+msgid "If the number of guests is below this value, the reservation cannot be accepted."
 msgstr ""
 
 #: src/admin/class-service-menu-editor.php:376
-#: src/admin/class-service-menu-editor.php:1067
+#: src/admin/class-service-menu-editor.php:1064
+msgid "Enter 0 to remove the minimum and accept bookings from 1 guest."
+msgstr ""
+
+#: src/admin/class-service-menu-editor.php:377
+#: src/admin/class-service-menu-editor.php:1068
 msgid "Values above the time slot capacity (the maximum guests per group) are reduced to that capacity."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:378
-#: src/admin/class-service-menu-editor.php:1056
+#: src/admin/class-service-menu-editor.php:379
+#: src/admin/class-service-menu-editor.php:1057
 msgid "Each booking is for one group using one room."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:379
-#: src/admin/class-service-menu-editor.php:1024
+#: src/admin/class-service-menu-editor.php:380
+#: src/admin/class-service-menu-editor.php:1025
 msgid "Maximum number of guests that can be booked together in a single reservation."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:388
-#: src/admin/class-service-menu-editor.php:2478
-#: src/admin/class-service-menu-editor.php:2658
+#: src/admin/class-service-menu-editor.php:389
+#: src/admin/class-service-menu-editor.php:2195
+#: src/admin/class-service-menu-editor.php:2375
 #: src/blocks/reservation/lodging/night-rates.js:45
 msgid "Regular"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:389
-#: src/admin/class-service-menu-editor.php:2450
-#: src/admin/class-service-menu-editor.php:2726
+#: src/admin/class-service-menu-editor.php:390
+#: src/admin/class-service-menu-editor.php:2167
+#: src/admin/class-service-menu-editor.php:2443
 #: src/blocks/reservation/lodging/night-rates.js:42
 msgid "Pre-holiday"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:390
-#: src/admin/class-service-menu-editor.php:2456
-#: src/admin/class-service-menu-editor.php:2730
+#: src/admin/class-service-menu-editor.php:391
+#: src/admin/class-service-menu-editor.php:2173
+#: src/admin/class-service-menu-editor.php:2447
 #: src/blocks/reservation/lodging/night-rates.js:38
 msgid "Special date"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:391
-#: src/admin/class-service-menu-editor.php:2727
+#: src/admin/class-service-menu-editor.php:392
+#: src/admin/class-service-menu-editor.php:2444
+#: src/integrations/ai-connector/class-service-menu-fields.php:181
 msgid "Price (pre-holiday)"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:392
-#: src/admin/class-service-menu-editor.php:2731
+#: src/admin/class-service-menu-editor.php:393
+#: src/admin/class-service-menu-editor.php:2448
+#: src/integrations/ai-connector/class-service-menu-fields.php:186
 msgid "Price (special date)"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:394
-#: src/admin/class-service-menu-editor.php:2630
+#: src/admin/class-service-menu-editor.php:395
+#: src/admin/class-service-menu-editor.php:2347
 msgid "Price (per guest, per night)"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:396
-#: src/admin/class-service-menu-editor.php:2626
+#: src/admin/class-service-menu-editor.php:397
+#: src/admin/class-service-menu-editor.php:2343
 msgid "Additional fee per extra guest, per night"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:397
-#: src/admin/class-service-menu-editor.php:408
-#: src/admin/class-service-menu-editor.php:1018
-#: src/admin/class-service-menu-editor.php:1022
+#: src/admin/class-service-menu-editor.php:398
+#: src/admin/class-service-menu-editor.php:409
+#: src/admin/class-service-menu-editor.php:1019
+#: src/admin/class-service-menu-editor.php:1023
 msgid "The price does not change with the number of people up to the number included in the basic price."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:402
-#: src/admin/class-service-menu-editor.php:1005
+#: src/admin/class-service-menu-editor.php:403
+#: src/admin/class-service-menu-editor.php:1006
 #: src/blocks/class-menu-loop-block.php:1754
+#: src/integrations/ai-connector/class-service-menu-fields.php:47
 msgid "Maximum guests per tour"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:403
-#: src/admin/class-service-menu-editor.php:1020
+#: src/admin/class-service-menu-editor.php:404
+#: src/admin/class-service-menu-editor.php:1021
 msgid "Enter the maximum number of guests who can join one tour."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:404
-#: src/admin/class-service-menu-editor.php:424
-#: src/admin/class-service-menu-editor.php:1017
-#: src/admin/class-service-menu-editor.php:1021
+#: src/admin/class-service-menu-editor.php:405
+#: src/admin/class-service-menu-editor.php:425
+#: src/admin/class-service-menu-editor.php:1018
+#: src/admin/class-service-menu-editor.php:1022
 msgid "Guests can choose up to this number in the number of guests field on the reservation screen."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:405
-#: src/admin/class-service-menu-editor.php:1022
+#: src/admin/class-service-menu-editor.php:406
+#: src/admin/class-service-menu-editor.php:1023
 #: src/blocks/reservation/pricing-breakdown.js:563
 msgid "The price does not change even if the number of guests is entered."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:407
-#: src/admin/class-service-menu-editor.php:2628
+#: src/admin/class-service-menu-editor.php:408
+#: src/admin/class-service-menu-editor.php:2345
 msgid "Additional fee per extra guest"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:409
-#: src/admin/class-service-menu-editor.php:1094
+#: src/admin/class-service-menu-editor.php:410
+#: src/admin/class-service-menu-editor.php:1095
 msgid "The price is multiplied by the number of people."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:410
-#: src/admin/class-service-menu-editor.php:425
-#: src/admin/class-service-menu-editor.php:1018
-#: src/admin/class-service-menu-editor.php:1092
+#: src/admin/class-service-menu-editor.php:411
+#: src/admin/class-service-menu-editor.php:426
+#: src/admin/class-service-menu-editor.php:1019
+#: src/admin/class-service-menu-editor.php:1093
 msgid "The price does not change with the number of people."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:412
-#: src/admin/class-service-menu-editor.php:936
-#: src/admin/class-service-menu-editor.php:1007
-#: src/admin/class-service-menu-editor.php:1181
+#: src/admin/class-service-menu-editor.php:413
+#: src/admin/class-service-menu-editor.php:937
+#: src/admin/class-service-menu-editor.php:1008
+#: src/admin/class-service-menu-editor.php:1182
 #: src/blocks/class-menu-loop-block.php:1755
+#: src/integrations/ai-connector/class-service-menu-fields.php:47
 msgid "Time slot capacity"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:417
-#: src/admin/class-service-menu-editor.php:1032
+#: src/admin/class-service-menu-editor.php:418
+#: src/admin/class-service-menu-editor.php:1033
 msgid "Default is 1."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:422
-#: src/admin/class-service-menu-editor.php:1003
+#: src/admin/class-service-menu-editor.php:423
+#: src/admin/class-service-menu-editor.php:1004
+#: src/integrations/ai-connector/class-service-menu-fields.php:47
 msgid "Maximum guests per room"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:423
-#: src/admin/class-service-menu-editor.php:1016
+#: src/admin/class-service-menu-editor.php:424
+#: src/admin/class-service-menu-editor.php:1017
 msgid "Enter the maximum number of guests who can stay in this room."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:449
+#: src/admin/class-service-menu-editor.php:450
 #: src/blocks/class-block-category.php:45
 msgid "VK Booking Manager"
 msgstr ""
 
 #. translators: %s: resource label (plural), e.g. "Staff".
-#: src/admin/class-service-menu-editor.php:463
+#: src/admin/class-service-menu-editor.php:464
 msgid "%s collaboration"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:476
+#: src/admin/class-service-menu-editor.php:477
 msgid "Public settings"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:573
+#: src/admin/class-service-menu-editor.php:574
 msgid "These are the items customers fill in when booking this service menu."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:575
+#: src/admin/class-service-menu-editor.php:576
 msgid "These are the items customers fill in when booking this %1$s."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:583
+#: src/admin/class-service-menu-editor.php:584
 msgid " (required)"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:591
+#: src/admin/class-service-menu-editor.php:592
 msgid "No items are displayed when booking this service menu."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:593
+#: src/admin/class-service-menu-editor.php:594
 msgid "No items are displayed when booking this %1$s."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:600
+#: src/admin/class-service-menu-editor.php:601
 msgid "Edit booking input items"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:600
+#: src/admin/class-service-menu-editor.php:601
 msgid "Add booking input items"
 msgstr ""
 
 #. translators: %s: link to the reservation deadline setting on the provider settings page.
 #. translators: %s: link to the max advance booking period setting on the provider settings page.
-#: src/admin/class-service-menu-editor.php:630
-#: src/admin/class-service-menu-editor.php:653
+#: src/admin/class-service-menu-editor.php:631
+#: src/admin/class-service-menu-editor.php:654
 msgid "If not filled in, the information entered on %s will be reflected."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:634
+#: src/admin/class-service-menu-editor.php:635
 msgid "Reservation deadline on the General Settings page"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:657
+#: src/admin/class-service-menu-editor.php:658
 msgid "Max advance booking period on the General Settings page"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:677
+#: src/admin/class-service-menu-editor.php:678
 msgid "Internal memo (customer hidden)"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:696
+#: src/admin/class-service-menu-editor.php:697
 msgid "Details page"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:700
+#: src/admin/class-service-menu-editor.php:701
 msgid "Use"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:724
+#: src/admin/class-service-menu-editor.php:725
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:70
 msgid "Catchphrase"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:773
+#: src/admin/class-service-menu-editor.php:774
 msgid "The time slot capacity and multi-guest booking settings below are shown regardless of this checkbox."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:805
-#: src/post-types/class-service-menu-post-type.php:1040
+#: src/admin/class-service-menu-editor.php:806
+#: src/post-types/class-service-menu-post-type.php:1043
 msgid "Disable for this service menu"
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:807
-#: src/post-types/class-service-menu-post-type.php:1042
+#: src/admin/class-service-menu-editor.php:808
+#: src/post-types/class-service-menu-post-type.php:1045
 msgid "Disable for this %1$s"
 msgstr ""
 
 #. translators: %s: resource label (singular)
-#: src/admin/class-service-menu-editor.php:816
+#: src/admin/class-service-menu-editor.php:817
 msgid "This is the fee you enter on each %s's edit screen."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:822
+#: src/admin/class-service-menu-editor.php:823
 msgid "When checked, it is not added to this service menu's price even if the customer nominates one."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:824
+#: src/admin/class-service-menu-editor.php:825
 msgid "When checked, it is not added to this %1$s's price even if the customer nominates one."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:867
+#: src/admin/class-service-menu-editor.php:868
 msgid "Time required (minutes)"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:875
+#: src/admin/class-service-menu-editor.php:876
 msgid "Post-service buffer (min)"
 msgstr ""
 
 #. translators: %s: link to the post-service buffer setting on the provider settings page.
-#: src/admin/class-service-menu-editor.php:885
-#: src/post-types/class-service-menu-post-type.php:1097
+#: src/admin/class-service-menu-editor.php:886
+#: src/post-types/class-service-menu-post-type.php:1100
 msgid "If it is left blank, the information entered on %s will be reflected."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:889
-#: src/post-types/class-service-menu-post-type.php:1101
+#: src/admin/class-service-menu-editor.php:890
+#: src/post-types/class-service-menu-post-type.php:1104
 msgid "Post-service buffer on the General Settings page"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:905
+#: src/admin/class-service-menu-editor.php:906
 msgid "If there is anything customers should know in advance, such as additional fees that may apply under certain conditions, enter it here."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:940
+#: src/admin/class-service-menu-editor.php:941
 msgid "To set the time slot capacity to 2 or more, enable the time slot capacity option in the basic settings."
 msgstr ""
 
 #. translators: %1$s: opening anchor tag, %2$s: closing anchor tag (基本設定画面へのリンク).
-#: src/admin/class-service-menu-editor.php:944
+#: src/admin/class-service-menu-editor.php:945
 msgid "The time slot capacity can be enabled from the %1$sbasic settings page%2$s."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1079
+#: src/admin/class-service-menu-editor.php:1080
 msgid "Booking multiple people at once"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1084
+#: src/admin/class-service-menu-editor.php:1085
 msgid "Allow the same user to book for multiple people at once"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1087
+#: src/admin/class-service-menu-editor.php:1088
 msgid "A single booking can reserve for multiple people by entering the number of people."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1124
-#: src/admin/class-service-menu-editor.php:1127
+#: src/admin/class-service-menu-editor.php:1125
+#: src/admin/class-service-menu-editor.php:1128
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:125
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:129
 msgid "Quantity labels"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1128
+#: src/admin/class-service-menu-editor.php:1129
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:125
 msgid "Heading"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1130
+#: src/admin/class-service-menu-editor.php:1131
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:129
 msgid "Unit"
 msgstr ""
 
 #. translators: %1$s: shared quantity heading, %2$s: shared quantity unit.
-#: src/admin/class-service-menu-editor.php:1135
+#: src/admin/class-service-menu-editor.php:1136
 msgid "Blank fields use the shared settings (currently heading: %1$s / unit: %2$s)."
 msgstr ""
 
 #. translators: %1$s: shared quantity heading, %2$s: shared quantity unit.
-#: src/admin/class-service-menu-editor.php:1135
+#: src/admin/class-service-menu-editor.php:1136
 msgid "Do not display"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1138
+#: src/admin/class-service-menu-editor.php:1139
 msgid "A blank shared quantity unit hides the unit, but a blank field here follows the shared setting."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1142
+#: src/admin/class-service-menu-editor.php:1143
 msgid "Entered labels take priority for this menu only."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:1144
+#: src/admin/class-service-menu-editor.php:1145
 msgid "Entered labels take priority for this %1$s only."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1152
+#: src/admin/class-service-menu-editor.php:1153
 msgid "Entering a unit here displays it for this menu even when the shared unit is hidden."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:1154
+#: src/admin/class-service-menu-editor.php:1155
 msgid "Entering a unit here displays it for this %1$s even when the shared unit is hidden."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1159
+#: src/admin/class-service-menu-editor.php:1160
 msgid "Only the wording changes; capacity, prices and availability are counted the same way."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1160
+#: src/admin/class-service-menu-editor.php:1161
 msgid "Entering or changing these fields does not change the labels of previously accepted bookings."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1186
+#: src/admin/class-service-menu-editor.php:1187
 msgid "Setting the time slot capacity and staff auto-assignment are available in the Pro edition."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1219
-#: src/admin/class-service-menu-editor.php:1261
+#: src/admin/class-service-menu-editor.php:1220
+#: src/admin/class-service-menu-editor.php:1262
 msgid "This event date has ended."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1219
-#: src/admin/class-service-menu-editor.php:1261
+#: src/admin/class-service-menu-editor.php:1220
+#: src/admin/class-service-menu-editor.php:1262
 msgid "This period has ended."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1225
-#: src/admin/class-service-menu-editor.php:1229
+#: src/admin/class-service-menu-editor.php:1226
+#: src/admin/class-service-menu-editor.php:1230
 #: src/blocks/class-menu-loop-block.php:1661
-#: src/post-types/class-service-menu-post-type.php:592
+#: src/post-types/class-service-menu-post-type.php:595
 msgid "Service period"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1230
+#: src/admin/class-service-menu-editor.php:1231
 msgid "Range (start to end)"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1232
+#: src/admin/class-service-menu-editor.php:1233
 msgid "One day only"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1236
+#: src/admin/class-service-menu-editor.php:1237
 #: src/blocks/class-menu-loop-block.php:1661
-#: src/post-types/class-service-menu-post-type.php:800
+#: src/post-types/class-service-menu-post-type.php:803
 msgid "Event date"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1238
+#: src/admin/class-service-menu-editor.php:1239
 msgctxt "separator between the start date and the end date of the service period"
 msgid "~"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1248
+#: src/admin/class-service-menu-editor.php:1249
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:113
 msgid "Keep showing this menu in the menu list after its service period ends"
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:1250
+#: src/admin/class-service-menu-editor.php:1251
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:115
 msgid "Keep this %1$s listed after its service period ends"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1256
+#: src/admin/class-service-menu-editor.php:1257
 msgid "The reservation button will instead say “Reservations have ended”. Reservations will not be accepted. The order follows the manual order or other sorting settings."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1257
+#: src/admin/class-service-menu-editor.php:1258
 msgid "Display text settings"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1260
+#: src/admin/class-service-menu-editor.php:1261
 msgid "Choose an end date that is the same as or later than the start date."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1266
+#: src/admin/class-service-menu-editor.php:1267
 msgid "The menu is not shown in the menu list on the reservation page."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:1268
+#: src/admin/class-service-menu-editor.php:1269
 msgid "This %1$s is not listed on the reservation page."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1273
+#: src/admin/class-service-menu-editor.php:1274
 msgid "The menu is not shown in the reservation page menu selection, but remains in the menu list as “Reservations have ended”."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:1275
+#: src/admin/class-service-menu-editor.php:1276
 msgid "This %1$s cannot be selected on the reservation page, but remains listed as “Reservations have ended”."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1284
+#: src/admin/class-service-menu-editor.php:1285
 msgid "Only dates within this period can be booked."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1285
+#: src/admin/class-service-menu-editor.php:1286
 msgid "If a date is left blank, that side of the period is not limited."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1290
+#: src/admin/class-service-menu-editor.php:1291
 msgid "Set the event time in Fixed start times."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1291
+#: src/admin/class-service-menu-editor.php:1292
 msgid "For a plan billed per night, a reservation can be made when the check-in date is within this range."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1329
+#: src/admin/class-service-menu-editor.php:1330
 #: src/blocks/class-menu-loop-block.php:1673
-#: src/bookings/class-booking-admin.php:836
-#: src/post-types/class-service-menu-post-type.php:592
-#: src/post-types/class-service-menu-post-type.php:1154
+#: src/bookings/class-booking-admin.php:840
+#: src/post-types/class-service-menu-post-type.php:595
+#: src/post-types/class-service-menu-post-type.php:1157
 msgid "Reservation date"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1333
-#: src/post-types/class-service-menu-post-type.php:1157
+#: src/admin/class-service-menu-editor.php:1334
+#: src/post-types/class-service-menu-post-type.php:1160
 msgid "Not specified"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1334
+#: src/admin/class-service-menu-editor.php:1335
 #: src/common/class-reservation-day.php:321
-#: src/post-types/class-service-menu-post-type.php:1158
+#: src/post-types/class-service-menu-post-type.php:1161
 msgid "Saturdays and Sundays only"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1335
+#: src/admin/class-service-menu-editor.php:1336
 #: src/common/class-reservation-day.php:325
-#: src/post-types/class-service-menu-post-type.php:1159
+#: src/post-types/class-service-menu-post-type.php:1162
 msgid "Weekdays only"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1336
+#: src/admin/class-service-menu-editor.php:1337
 #: src/common/class-reservation-day.php:329
-#: src/post-types/class-service-menu-post-type.php:1173
+#: src/post-types/class-service-menu-post-type.php:1176
 msgid "Specified days of the week"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1337
+#: src/admin/class-service-menu-editor.php:1338
 #: src/common/class-reservation-day.php:333
-#: src/post-types/class-service-menu-post-type.php:1174
+#: src/post-types/class-service-menu-post-type.php:1177
 msgid "Specified dates"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1339
+#: src/admin/class-service-menu-editor.php:1340
 msgid "If not specified, reservations are accepted on all days of the week (within the range where shifts exist)."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1343
+#: src/admin/class-service-menu-editor.php:1344
 msgid "Specify the days of the week when reservations are accepted."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1361
+#: src/admin/class-service-menu-editor.php:1362
 msgid "+ Add day of the week"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1362
+#: src/admin/class-service-menu-editor.php:1363
 msgid "Combine \"every week\" or \"1st to 5th\" with a day of the week. Reservations are accepted only on the specified days of the week (within the range where shifts exist)."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1374
+#: src/admin/class-service-menu-editor.php:1375
 msgid "Specify the dates when reservations are accepted."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1383
+#: src/admin/class-service-menu-editor.php:1384
 msgid "+ Add date"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1384
+#: src/admin/class-service-menu-editor.php:1385
 msgid "Choose \"Single day\" or a \"Range\" (start to end) per row. Reservations are accepted only on the specified dates (within the range where shifts exist)."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1425
+#: src/admin/class-service-menu-editor.php:1426
 msgid "Date specification type"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1426
+#: src/admin/class-service-menu-editor.php:1427
 msgid "Single day"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1427
+#: src/admin/class-service-menu-editor.php:1428
 msgid "Range"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1430
+#: src/admin/class-service-menu-editor.php:1431
 #: src/shifts/class-shift-lodging-editor.php:228
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:101
 msgid "Date"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1527
-msgid "The latest check-in time was not saved because it was earlier than the check-in time."
-msgstr ""
-
-#. translators: %d: maximum number of guests per tour (the number of guests included in the basic price was reduced to this value).
-#: src/admin/class-service-menu-editor.php:1597
-msgid "The number of guests included in the basic price exceeded the maximum guests per tour, so it was reduced to %d."
-msgstr ""
-
-#: src/admin/class-service-menu-editor.php:1611
-#: src/admin/class-service-menu-editor.php:1706
-msgid "No price category is entered, so the extra guest fee is not added to the price. Enter at least one price category to charge the extra guest fee."
-msgstr ""
-
-#: src/admin/class-service-menu-editor.php:1645
-msgid "The price unit is \"Per tour\", so the price categories were deleted."
-msgstr ""
-
-#. translators: %d: maximum number of guests per room (the number of guests included in the basic price was reduced to this value).
-#: src/admin/class-service-menu-editor.php:1692
-msgid "The number of guests included in the basic price exceeded the maximum guests per room, so it was reduced to %d."
-msgstr ""
-
-#: src/admin/class-service-menu-editor.php:1735
-msgid "Enter a valid event date and save again. The previous service period was kept."
-msgstr ""
-
-#: src/admin/class-service-menu-editor.php:1742
-msgid "The start of the service period was later than its end, so the service period was saved with its previous values."
-msgstr ""
-
-#: src/admin/class-service-menu-editor.php:1743
-msgid "Check the dates and save again."
-msgstr ""
-
-#: src/admin/class-service-menu-editor.php:1831
-#: src/admin/class-service-menu-editor.php:1834
-#: src/admin/class-service-menu-editor.php:2050
+#: src/admin/class-service-menu-editor.php:1548
+#: src/admin/class-service-menu-editor.php:1551
+#: src/admin/class-service-menu-editor.php:1767
+#: src/integrations/ai-connector/class-service-menu-fields.php:279
 msgid "Booking unit"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1837
+#: src/admin/class-service-menu-editor.php:1554
 msgid "Time slot"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1842
+#: src/admin/class-service-menu-editor.php:1559
 msgid "Nights"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1846
+#: src/admin/class-service-menu-editor.php:1563
 msgid "If you choose \"Nights\", bookings are accepted by check-in date and check-out date."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1847
+#: src/admin/class-service-menu-editor.php:1564
 msgid "If you choose \"Nights\" and save, the private booking by customer settings are deleted."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1848
+#: src/admin/class-service-menu-editor.php:1565
 msgid "If you choose \"Nights\", the time required, post-service buffer, and fixed start times fields are not used, so they are hidden."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1853
-#: src/admin/class-service-menu-editor.php:1855
+#: src/admin/class-service-menu-editor.php:1570
+#: src/admin/class-service-menu-editor.php:1572
+#: src/integrations/ai-connector/class-service-menu-fields.php:211
 msgid "Check-in time"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1865
+#: src/admin/class-service-menu-editor.php:1582
 msgid "Check-out time (departure day)"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1867
+#: src/admin/class-service-menu-editor.php:1584
+#: src/integrations/ai-connector/class-service-menu-fields.php:231
 msgid "Check-out time"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1869
+#: src/admin/class-service-menu-editor.php:1586
 msgid "This is the time on the day after the last night of the stay."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1886
+#: src/admin/class-service-menu-editor.php:1603
 msgid "/ 1 tour"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1889
+#: src/admin/class-service-menu-editor.php:1606
 msgid "/ 1 guest"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1913
-#: src/admin/class-service-menu-editor.php:1916
-#: src/admin/class-service-menu-editor.php:1999
-#: src/admin/class-service-menu-editor.php:2002
+#: src/admin/class-service-menu-editor.php:1630
+#: src/admin/class-service-menu-editor.php:1633
+#: src/admin/class-service-menu-editor.php:1716
+#: src/admin/class-service-menu-editor.php:1719
+#: src/integrations/ai-connector/class-service-menu-fields.php:280
+#: src/integrations/ai-connector/class-service-menu-fields.php:281
 msgid "Price unit"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1919
+#: src/admin/class-service-menu-editor.php:1636
 msgid "Per guest"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1924
+#: src/admin/class-service-menu-editor.php:1641
 msgid "Per tour"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1928
+#: src/admin/class-service-menu-editor.php:1645
 msgid "If you choose \"Per tour\", the basic price is the price of one tour regardless of the number of guests."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1929
+#: src/admin/class-service-menu-editor.php:1646
 msgid "If you choose \"Per tour\" and save, private booking is turned on automatically, and the private booking by customer settings are deleted."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1934
+#: src/admin/class-service-menu-editor.php:1651
 msgid "Price categories can be used with \"Per tour\" only when the additional fee for exceeding the specified number is enabled."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1935
-#: src/admin/class-service-menu-editor.php:2016
+#: src/admin/class-service-menu-editor.php:1652
+#: src/admin/class-service-menu-editor.php:1733
 msgid "If it is not enabled, price categories you have already set are deleted when you save."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1944
-#: src/admin/class-service-menu-editor.php:2022
+#: src/admin/class-service-menu-editor.php:1661
+#: src/admin/class-service-menu-editor.php:1739
+#: src/integrations/ai-connector/class-service-menu-fields.php:200
+#: src/integrations/ai-connector/class-service-menu-fields.php:204
 msgid "An additional fee applies, depending on the number of guests, when the specified number is exceeded"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1947
-#: src/admin/class-service-menu-editor.php:2025
+#: src/admin/class-service-menu-editor.php:1664
+#: src/admin/class-service-menu-editor.php:1742
+#: src/integrations/ai-connector/class-service-menu-fields.php:201
+#: src/integrations/ai-connector/class-service-menu-fields.php:205
 msgid "Guests included in the basic price"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1950
-#: src/admin/class-service-menu-editor.php:2028
+#: src/admin/class-service-menu-editor.php:1667
+#: src/admin/class-service-menu-editor.php:1745
 msgid "guests or fewer"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1953
-#: src/admin/class-service-menu-editor.php:2031
+#: src/admin/class-service-menu-editor.php:1670
+#: src/admin/class-service-menu-editor.php:1748
 msgid "Enter the specified number of guests (the number included in the basic price) as 1 or more."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1954
-#: src/admin/class-service-menu-editor.php:2032
+#: src/admin/class-service-menu-editor.php:1671
+#: src/admin/class-service-menu-editor.php:1749
 msgid "Set the basic price in the \"Basic price\" field below."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1955
+#: src/admin/class-service-menu-editor.php:1672
 msgid "Values above the maximum guests per tour are reduced to that maximum."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1972
+#: src/admin/class-service-menu-editor.php:1689
 msgid "/ per room, per night"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:1975
+#: src/admin/class-service-menu-editor.php:1692
 msgid "/ per guest, per night"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2005
+#: src/admin/class-service-menu-editor.php:1722
 msgid "Per guest, per night"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2010
+#: src/admin/class-service-menu-editor.php:1727
 msgid "Per room, per night"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2014
+#: src/admin/class-service-menu-editor.php:1731
 msgid "If you choose \"Per room, per night\", enter the price of one room per night as the basic price. It is not multiplied by the number of guests."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2015
+#: src/admin/class-service-menu-editor.php:1732
 msgid "Price categories can be used with \"Per room, per night\" only when the additional fee for exceeding the specified number is enabled."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2017
+#: src/admin/class-service-menu-editor.php:1734
 msgid "When you switch between \"Per room, per night\" with the additional fee and \"Per guest, per night\", review the amounts in the price categories."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2033
+#: src/admin/class-service-menu-editor.php:1750
 msgid "Values above the maximum guests per room are reduced to that maximum."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2056
+#: src/admin/class-service-menu-editor.php:1773
 msgid "This menu is saved with the \"Nights\" booking unit. Because the industry preset is not \"Lodging\", it is currently handled as a time-slot menu."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:2058
+#: src/admin/class-service-menu-editor.php:1775
 msgid "This %1$s is saved with the \"Nights\" booking unit."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:2058
+#: src/admin/class-service-menu-editor.php:1775
 msgid "Because the industry preset is not \"Lodging\", it is currently handled as a time-slot %1$s."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2063
+#: src/admin/class-service-menu-editor.php:1780
 msgid "To switch back to \"Lodging\", change the industry preset to \"Lodging\" at the link below."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2064
+#: src/admin/class-service-menu-editor.php:1781
 msgid "Industry preset on the General Settings page"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2084
+#: src/admin/class-service-menu-editor.php:1801
 msgid "Latest check-in time on the General Settings page"
 msgstr ""
 
 #. translators: %s: latest check-in time on the General Settings page (HH:MM).
-#: src/admin/class-service-menu-editor.php:2088
+#: src/admin/class-service-menu-editor.php:1805
 msgid "General Settings value (%s)"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2096
+#: src/admin/class-service-menu-editor.php:1813
 msgid "On the booking screen, the estimated check-in time can be chosen every 30 minutes from the check-in time up to this time."
 msgstr ""
 
 #. translators: 1: link to the latest check-in time on the General Settings page, 2: its current value (HH:MM).
-#: src/admin/class-service-menu-editor.php:2104
+#: src/admin/class-service-menu-editor.php:1821
 msgid "If not set, the %1$s (currently %2$s) is used."
 msgstr ""
 
 #. translators: %s: link to the latest check-in time on the General Settings page.
-#: src/admin/class-service-menu-editor.php:2111
+#: src/admin/class-service-menu-editor.php:1828
 msgid "If not set, the %s is used."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2115
+#: src/admin/class-service-menu-editor.php:1832
 msgid "If it is not set on the General Settings page either, times up to 23:30 can be chosen."
 msgstr ""
 
 #. translators: 1: link to the latest check-in time on the General Settings page, 2: its value (HH:MM), 3: check-in time of this plan (HH:MM).
-#: src/admin/class-service-menu-editor.php:2129
+#: src/admin/class-service-menu-editor.php:1846
 msgid "The %1$s (%2$s) is earlier than the check-in time (%3$s), so it is not used for this plan."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2135
+#: src/admin/class-service-menu-editor.php:1852
 msgid "Set the latest check-in time for this plan."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2203
+#: src/admin/class-service-menu-editor.php:1920
 msgid "Fixed start times"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2227
+#: src/admin/class-service-menu-editor.php:1944
 msgid "+ Add time"
 msgstr ""
 
 #. translators: %s: link to the reservation slot time setting on the provider settings page.
-#: src/admin/class-service-menu-editor.php:2233
+#: src/admin/class-service-menu-editor.php:1950
 msgid "If not set, reservation slots are based on the interval specified in %s."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2237
+#: src/admin/class-service-menu-editor.php:1954
 msgid "Reservation slot time on the General Settings page"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2244
+#: src/admin/class-service-menu-editor.php:1961
 msgid "If set, only the specified times are available for booking."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2273
+#: src/admin/class-service-menu-editor.php:1990
 #: src/blocks/reservation/booking-confirm-app.js:3286
 msgid "Private booking"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2277
+#: src/admin/class-service-menu-editor.php:1994
 msgid "Make the slot private once a booking is placed"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2280
+#: src/admin/class-service-menu-editor.php:1997
 msgid "When enabled, once even a single booking is placed in a time slot, other users can no longer book that slot even if seats remain."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2287
+#: src/admin/class-service-menu-editor.php:2004
 msgid "This is intended for tours where strangers should not share the same slot (e.g. SUP, diving)."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2319
+#: src/admin/class-service-menu-editor.php:2036
 msgid "Private booking by customer"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2323
+#: src/admin/class-service-menu-editor.php:2040
 msgid "Accept private booking requests from customers"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2326
+#: src/admin/class-service-menu-editor.php:2043
 msgid "Only the first person to book the same date and time can choose this."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2346
+#: src/admin/class-service-menu-editor.php:2063
 msgid "This setting cannot be used together with \"Private booking\" for this menu."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:2348
+#: src/admin/class-service-menu-editor.php:2065
 msgid "This setting cannot be used together with \"Private booking\" for this %1$s."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2353
+#: src/admin/class-service-menu-editor.php:2070
 msgid "While \"Private booking\" is on, this setting is ignored."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2358
+#: src/admin/class-service-menu-editor.php:2075
+#: src/integrations/ai-connector/class-service-menu-fields.php:197
 #: src/blocks/reservation/app.js:2515
 #: src/blocks/reservation/app.js:5270
 #: src/blocks/reservation/booking-confirm-app.js:3263
@@ -4581,151 +4581,156 @@ msgid "Private booking fee"
 msgstr ""
 
 #. translators: per one guest unit suffix shown after the private booking fee input.
-#: src/admin/class-service-menu-editor.php:2362
+#: src/admin/class-service-menu-editor.php:2079
 msgid "/ per guest"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2367
+#: src/admin/class-service-menu-editor.php:2084
 msgid "The private booking fee is added per guest."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2370
+#: src/admin/class-service-menu-editor.php:2087
+#: src/integrations/ai-connector/class-service-menu-fields.php:198
 msgid "Number of guests that exempts the private booking fee"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2375
+#: src/admin/class-service-menu-editor.php:2092
 msgid "The private booking fee is not added when the number of guests is this value or more."
 msgstr ""
 
 #. translators: the numbers are an example threshold. Keep the second number one less than the first.
-#: src/admin/class-service-menu-editor.php:2378
+#: src/admin/class-service-menu-editor.php:2095
 msgid "Example: if you enter 5, the fee is added for up to 4 guests and not added for 5 or more."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2381
+#: src/admin/class-service-menu-editor.php:2098
 msgid "If left blank or set to 0, the private booking fee is always added regardless of the number of guests."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2451
+#: src/admin/class-service-menu-editor.php:2168
+#: src/integrations/ai-connector/class-service-menu-fields.php:202
 msgid "Basic price (pre-holiday)"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2457
+#: src/admin/class-service-menu-editor.php:2174
+#: src/integrations/ai-connector/class-service-menu-fields.php:203
 msgid "Basic price (special date)"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2466
-#: src/post-types/class-service-menu-post-type.php:967
+#: src/admin/class-service-menu-editor.php:2183
+#: src/post-types/class-service-menu-post-type.php:970
 msgid "Basic price"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2538
+#: src/admin/class-service-menu-editor.php:2255
 msgid "Price categories are set, so the basic price is not used."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2542
+#: src/admin/class-service-menu-editor.php:2259
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:108
+#: src/integrations/ai-connector/class-service-menu-fields.php:282
 msgid "Do not show prices to customers on screens and in emails"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2547
+#: src/admin/class-service-menu-editor.php:2264
 msgid "Use this for insurance treatments or monthly plans where prices should not appear when booking."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方（複数形）。
-#: src/admin/class-service-menu-editor.php:2549
+#: src/admin/class-service-menu-editor.php:2266
 msgid "Use this for %1$s such as insurance treatments or monthly plans where prices should not appear when booking."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2554
+#: src/admin/class-service-menu-editor.php:2271
 msgid "When checked, prices are hidden from menu lists, booking screens, and confirmation emails."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:2556
+#: src/admin/class-service-menu-editor.php:2273
 msgid "When checked, prices are hidden from lists of %1$s, booking screens, and confirmation emails."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2568
+#: src/admin/class-service-menu-editor.php:2285
 msgid "Nomination and exclusive fees are not added to menus with hidden prices."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/admin/class-service-menu-editor.php:2570
+#: src/admin/class-service-menu-editor.php:2287
 msgid "Nomination and exclusive fees are not added to %1$s with hidden prices."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2577
+#: src/admin/class-service-menu-editor.php:2294
 msgid "While hiding prices is enabled, saved prices are kept but cannot be edited. Uncheck the box to edit them."
 msgstr ""
 
 #. translators: %s: link to the pre-holiday and special date settings on the provider settings page.
-#: src/admin/class-service-menu-editor.php:2583
+#: src/admin/class-service-menu-editor.php:2300
 msgid "If the pre-holiday price is empty, the regular price is used. If the special date price is empty, the night is priced as a pre-holiday or regular night. Set the days of the week and dates in %s."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2587
+#: src/admin/class-service-menu-editor.php:2304
 msgid "Pre-holidays and special dates on the General Settings page"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2616
+#: src/admin/class-service-menu-editor.php:2333
 msgid "Price (regular)"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2617
+#: src/admin/class-service-menu-editor.php:2334
 msgid "Category name"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2636
-#: src/post-types/class-service-menu-post-type.php:685
+#: src/admin/class-service-menu-editor.php:2353
+#: src/post-types/class-service-menu-post-type.php:688
 msgid "Price categories"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2701
+#: src/admin/class-service-menu-editor.php:2418
 msgid "+ Add price category"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2702
+#: src/admin/class-service-menu-editor.php:2419
 msgid "Define categories such as \"Adult\" and \"Child\", each with its own price."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2704
+#: src/admin/class-service-menu-editor.php:2421
 msgid "When one or more categories are defined, the basic price is ignored and the price is calculated from the categories."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2705
+#: src/admin/class-service-menu-editor.php:2422
 msgid "If no category is defined, the basic price multiplied by the number of guests is used."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2706
+#: src/admin/class-service-menu-editor.php:2423
 msgid "Enter the fee added for each guest over the number included in the basic price, per night."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2707
-#: src/admin/class-service-menu-editor.php:2710
+#: src/admin/class-service-menu-editor.php:2424
+#: src/admin/class-service-menu-editor.php:2427
 msgid "Guests in the highest-priced categories are included in the basic price first, and the remaining guests are charged."
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2709
+#: src/admin/class-service-menu-editor.php:2426
 msgid "Enter the fee added for each guest over the number included in the basic price."
 msgstr ""
 
 #. translators: %s: リソースの呼び方または入力項目名。
-#: src/admin/class-service-menu-editor.php:2794
+#: src/admin/class-service-menu-editor.php:2511
 msgid "%s added later will also be able to handle this menu automatically."
 msgstr ""
 
 #. translators: %1$s: メニューの呼び方、%2$s: 項目名またはリソースの呼び方。
-#: src/admin/class-service-menu-editor.php:2796
+#: src/admin/class-service-menu-editor.php:2513
 msgid "%2$s added later will also be able to handle this %1$s automatically."
 msgstr ""
 
 #. translators: %s: resource label (plural), e.g. "Staff".
-#: src/admin/class-service-menu-editor.php:2825
+#: src/admin/class-service-menu-editor.php:2542
 msgid "After adding %s, check them here so they can be in charge."
 msgstr ""
 
 #. translators: %s: resource label (plural), e.g. "Staff".
-#: src/admin/class-service-menu-editor.php:2841
+#: src/admin/class-service-menu-editor.php:2558
 msgid "No %s are registered."
 msgstr ""
 
@@ -4733,36 +4738,20 @@ msgstr ""
 #. translators: %s: resource label (singular), e.g. "room".
 #. translators: %s: Resource label (singular).
 #. translators: %s: メニューの呼び方。
-#: src/admin/class-service-menu-editor.php:2849
+#: src/admin/class-service-menu-editor.php:2566
 #: src/admin/class-setup-notices.php:481
 #: src/post-types/class-resource-post-type.php:52
-#: src/post-types/class-service-menu-post-type.php:393
-#: src/post-types/class-service-menu-post-type.php:401
+#: src/post-types/class-service-menu-post-type.php:396
+#: src/post-types/class-service-menu-post-type.php:404
 msgid "Add %s"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2906
+#: src/admin/class-service-menu-editor.php:2623
 msgid "Disable online reservations"
 msgstr ""
 
-#: src/admin/class-service-menu-editor.php:2912
+#: src/admin/class-service-menu-editor.php:2629
 msgid "Mark as archived"
-msgstr ""
-
-#: src/admin/class-service-menu-editor.php:2974
-msgid "No valid day-of-week rows were found, so the reservation date was reset to \"Not specified\"."
-msgstr ""
-
-#: src/admin/class-service-menu-editor.php:2977
-msgid "No valid date rows were found, so the reservation date was reset to \"Not specified\"."
-msgstr ""
-
-#: src/admin/class-service-menu-editor.php:2981
-msgid "Some invalid day-of-week rows were not saved."
-msgstr ""
-
-#: src/admin/class-service-menu-editor.php:2985
-msgid "Some invalid dates (past dates, or start after end) were not saved."
 msgstr ""
 
 #: src/admin/class-setup-notices.php:302
@@ -4813,7 +4802,7 @@ msgid "Service not registered yet. First, add a %1$s."
 msgstr ""
 
 #: src/admin/class-setup-notices.php:501
-#: src/post-types/class-service-menu-post-type.php:399
+#: src/post-types/class-service-menu-post-type.php:402
 msgid "Add service"
 msgstr ""
 
@@ -5062,8 +5051,8 @@ msgstr ""
 #: src/admin/class-shift-dashboard-page.php:221
 #: src/admin/class-shift-dashboard-page.php:2272
 #: src/admin/class-shift-dashboard-page.php:3023
-#: src/bookings/class-booking-admin.php:3117
-#: src/notifications/class-booking-notification-service.php:1448
+#: src/bookings/class-booking-admin.php:3121
+#: src/notifications/class-booking-notification-service.php:1454
 msgid "Confirmed"
 msgstr ""
 
@@ -5162,7 +5151,7 @@ msgid "Schedule table (scrollable horizontally)"
 msgstr ""
 
 #: src/admin/class-shift-dashboard-page.php:386
-#: src/bookings/class-booking-admin.php:842
+#: src/bookings/class-booking-admin.php:846
 #: src/shifts/class-shift-editor.php:213
 msgid "time"
 msgstr ""
@@ -5180,18 +5169,18 @@ msgstr ""
 #: src/admin/class-shift-dashboard-page.php:498
 #: src/admin/class-shift-dashboard-page.php:2164
 #: src/admin/class-shift-dashboard-page.php:2223
-#: src/bookings/class-booking-admin.php:1057
-#: src/bookings/class-booking-admin.php:1860
-#: src/bookings/class-booking-admin.php:1868
+#: src/bookings/class-booking-admin.php:1061
+#: src/bookings/class-booking-admin.php:1864
+#: src/bookings/class-booking-admin.php:1872
 #: src/common/class-booking-custom-fields.php:662
 #: src/integrations/google-calendar/class-google-calendar-event-builder.php:146
-#: src/notifications/class-booking-notification-service.php:1508
 #: src/notifications/class-booking-notification-service.php:1514
-#: src/notifications/class-booking-notification-service.php:1536
-#: src/notifications/class-booking-notification-service.php:1555
-#: src/notifications/class-booking-notification-service.php:1572
-#: src/notifications/class-booking-notification-service.php:1583
-#: src/notifications/class-booking-notification-service.php:2032
+#: src/notifications/class-booking-notification-service.php:1520
+#: src/notifications/class-booking-notification-service.php:1542
+#: src/notifications/class-booking-notification-service.php:1561
+#: src/notifications/class-booking-notification-service.php:1578
+#: src/notifications/class-booking-notification-service.php:1589
+#: src/notifications/class-booking-notification-service.php:2046
 msgid "%1$s: %2$s"
 msgstr ""
 
@@ -5219,7 +5208,8 @@ msgstr ""
 
 #: src/admin/class-shift-dashboard-page.php:603
 #: src/blocks/class-menu-loop-block.php:1369
-#: src/bookings/class-booking-admin.php:3410
+#: src/blocks/class-policy-links-block.php:191
+#: src/bookings/class-booking-admin.php:3414
 #: src/resources/class-resource-delete-guard.php:286
 #: src/resources/class-service-menu-delete-guard.php:253
 #: src/blocks/reservation/components/policy-modal.js:107
@@ -5277,7 +5267,7 @@ msgstr ""
 #: src/admin/class-shift-dashboard-page.php:1712
 #: src/admin/class-shift-dashboard-page.php:1851
 #: src/admin/class-shift-dashboard-page.php:1975
-#: src/bookings/class-booking-admin.php:1910
+#: src/bookings/class-booking-admin.php:1914
 msgid "Name not entered"
 msgstr ""
 
@@ -5358,10 +5348,10 @@ msgstr ""
 #. translators: %1$s: Provider name, %2$s: Booking status label.
 #: src/admin/class-shift-dashboard-page.php:2152
 #: src/admin/class-shift-dashboard-page.php:3024
-#: src/bookings/class-booking-admin.php:3118
-#: src/notifications/class-booking-notification-service.php:1440
-#: src/notifications/class-booking-notification-service.php:1441
-#: src/notifications/class-booking-notification-service.php:1476
+#: src/bookings/class-booking-admin.php:3122
+#: src/notifications/class-booking-notification-service.php:1446
+#: src/notifications/class-booking-notification-service.php:1447
+#: src/notifications/class-booking-notification-service.php:1482
 #: src/blocks/reservation/app.js:4025
 msgid "Pending"
 msgstr ""
@@ -5443,7 +5433,7 @@ msgid "You don't have permission."
 msgstr ""
 
 #: src/admin/class-shift-dashboard-page.php:2552
-#: src/bookings/class-my-bookings-controller.php:342
+#: src/bookings/class-my-bookings-controller.php:344
 #: src/post-types/class-booking-post-type.php:53
 msgid "No reservations found."
 msgstr ""
@@ -5537,16 +5527,16 @@ msgid "Customer flag: %s"
 msgstr ""
 
 #: src/admin/class-shift-dashboard-page.php:3025
-#: src/bookings/class-booking-admin.php:3119
-#: src/notifications/class-booking-notification-service.php:1469
-#: src/notifications/class-booking-notification-service.php:1731
+#: src/bookings/class-booking-admin.php:3123
+#: src/notifications/class-booking-notification-service.php:1475
+#: src/notifications/class-booking-notification-service.php:1741
 #: src/blocks/reservation/app.js:4030
 #: src/blocks/reservation/booking-confirm-app.js:2945
 msgid "Cancelled"
 msgstr ""
 
 #: src/admin/class-shift-dashboard-page.php:3026
-#: src/bookings/class-booking-admin.php:3120
+#: src/bookings/class-booking-admin.php:3124
 msgid "No-show"
 msgstr ""
 
@@ -5576,8 +5566,8 @@ msgstr ""
 
 #: src/admin/class-user-profile-fields.php:108
 #: src/auth/class-auth-shortcodes.php:1767
-#: src/bookings/class-booking-admin.php:1400
-#: src/bookings/class-booking-admin.php:1410
+#: src/bookings/class-booking-admin.php:1404
+#: src/bookings/class-booking-admin.php:1414
 #: src/bookings/class-booking-anonymizer.php:193
 msgid "telephone number"
 msgstr ""
@@ -5624,7 +5614,7 @@ msgstr ""
 
 #: src/admin/class-user-profile-fields.php:154
 #: src/auth/class-auth-shortcodes.php:1776
-#: src/bookings/class-booking-admin.php:1427
+#: src/bookings/class-booking-admin.php:1431
 #: src/blocks/reservation/components/customer-address-field.js:58
 msgid "Address (optional)"
 msgstr ""
@@ -5697,7 +5687,7 @@ msgstr ""
 
 #. translators: %s: Customer name.
 #: src/attendees/class-attendee-roster-user-profile.php:113
-#: src/notifications/class-booking-notification-service.php:1753
+#: src/notifications/class-booking-notification-service.php:1767
 msgid "Name: %s"
 msgstr ""
 
@@ -6014,7 +6004,7 @@ msgid "Only half-width alphanumeric characters・_・@・.・- can be used."
 msgstr ""
 
 #: src/auth/class-auth-shortcodes.php:1464
-#: src/bookings/class-booking-privacy-exporter.php:87
+#: src/bookings/class-booking-privacy-exporter.php:88
 #: src/customers/class-customer-flag-meta-box.php:426
 msgid "Email address"
 msgstr ""
@@ -6034,8 +6024,8 @@ msgid "Password (confirm)"
 msgstr ""
 
 #: src/auth/class-auth-shortcodes.php:1507
-#: src/bookings/class-booking-privacy-exporter.php:88
-#: src/bookings/class-booking-privacy-exporter.php:155
+#: src/bookings/class-booking-privacy-exporter.php:89
+#: src/bookings/class-booking-privacy-exporter.php:156
 #: src/customers/class-customer-flag-meta-box.php:429
 #: src/blocks/reservation/booking-confirm-app.js:2421
 msgid "Telephone number"
@@ -6078,8 +6068,8 @@ msgid "Edit user information"
 msgstr ""
 
 #: src/auth/class-auth-shortcodes.php:1745
-#: src/bookings/class-booking-admin.php:1401
-#: src/bookings/class-booking-admin.php:1416
+#: src/bookings/class-booking-admin.php:1405
+#: src/bookings/class-booking-admin.php:1420
 #: src/bookings/class-booking-anonymizer.php:201
 msgid "email address"
 msgstr ""
@@ -6104,7 +6094,7 @@ msgstr ""
 #: src/bookings/class-booking-confirmation-controller.php:280
 #: src/bookings/class-booking-confirmation-controller.php:344
 #: src/bookings/class-booking-confirmation-controller.php:429
-#: src/bookings/class-my-bookings-controller.php:332
+#: src/bookings/class-my-bookings-controller.php:334
 #: src/bookings/class-user-favorites-controller.php:126
 #: src/bookings/class-user-favorites-controller.php:164
 #: src/bookings/class-user-favorites-controller.php:231
@@ -6146,7 +6136,7 @@ msgstr ""
 #. translators: %s: provider email address.
 #. translators: %s: Customer email address.
 #: src/auth/class-auth-shortcodes.php:2279
-#: src/notifications/class-booking-notification-service.php:1757
+#: src/notifications/class-booking-notification-service.php:1771
 msgid "Email: %s"
 msgstr ""
 
@@ -6246,7 +6236,7 @@ msgid "Link expires in %d hours."
 msgstr ""
 
 #: src/auth/class-auth-shortcodes.php:3612
-#: src/bookings/class-booking-privacy-exporter.php:151
+#: src/bookings/class-booking-privacy-exporter.php:152
 msgid "Last name"
 msgstr ""
 
@@ -6259,17 +6249,17 @@ msgid "sex"
 msgstr ""
 
 #: src/auth/class-auth-shortcodes.php:3667
-#: src/bookings/class-booking-privacy-exporter.php:161
+#: src/bookings/class-booking-privacy-exporter.php:163
 msgid "male"
 msgstr ""
 
 #: src/auth/class-auth-shortcodes.php:3668
-#: src/bookings/class-booking-privacy-exporter.php:162
+#: src/bookings/class-booking-privacy-exporter.php:164
 msgid "woman"
 msgstr ""
 
 #: src/auth/class-auth-shortcodes.php:3669
-#: src/bookings/class-booking-privacy-exporter.php:163
+#: src/bookings/class-booking-privacy-exporter.php:165
 msgid "others"
 msgstr ""
 
@@ -6696,7 +6686,7 @@ msgstr ""
 
 #. translators: %d: duration in minutes
 #: src/blocks/class-menu-loop-block.php:1547
-#: src/notifications/class-booking-notification-service.php:1949
+#: src/notifications/class-booking-notification-service.php:1963
 msgid "%d minutes"
 msgstr ""
 
@@ -6740,6 +6730,46 @@ msgstr ""
 
 #: src/blocks/class-menu-search-block.php:631
 msgid "all"
+msgstr ""
+
+#. translators: %s: link text (e.g. Privacy policy)
+#: src/blocks/class-policy-links-block.php:155
+#: src/blocks/class-policy-links-block.php:172
+#: src/blocks/reservation/components/reservation-footer.js:88
+msgid "%s (opens in a new tab)"
+msgstr ""
+
+#: src/blocks/class-policy-links-block.php:207
+msgid "Enable the policies you want to display."
+msgstr ""
+
+#: src/blocks/class-policy-links-block.php:210
+msgid "Empty policies:"
+msgstr ""
+
+#: src/blocks/class-policy-links-block.php:213
+msgid "Set policy text or URLs in BM Settings."
+msgstr ""
+
+#: src/blocks/class-policy-links-block.php:214
+#: src/blocks/class-policy-links-block.php:223
+msgid "Configure terms and policies in BM Settings"
+msgstr ""
+
+#: src/blocks/class-policy-links-block.php:216
+msgid "Ask the site administrator to configure policy text or URLs."
+msgstr ""
+
+#: src/blocks/class-policy-links-block.php:221
+msgid "No privacy policy method has been selected in BM Settings (still set to \"please select\")."
+msgstr ""
+
+#: src/blocks/class-policy-links-block.php:225
+msgid "Ask the site administrator to select a privacy policy method in BM Settings."
+msgstr ""
+
+#: src/blocks/class-policy-links-block.php:236
+msgid "Ask the site administrator to select the privacy policy page again in BM Settings."
 msgstr ""
 
 #: src/blocks/class-reservation-block.php:791
@@ -6890,484 +6920,484 @@ msgstr ""
 msgid "Reserver"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:822
+#: src/bookings/class-booking-admin.php:826
 msgid "Stay"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:831
+#: src/bookings/class-booking-admin.php:835
 msgid "The check-in and check-out date and time of a stay reservation cannot be changed on this screen. To change the dates, cancel this reservation and accept a new one."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:845
+#: src/bookings/class-booking-admin.php:849
 msgid "start"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:850
+#: src/bookings/class-booking-admin.php:854
 msgid "end"
 msgstr ""
 
 #. translators: %s: Resource label (singular).
-#: src/bookings/class-booking-admin.php:869
+#: src/bookings/class-booking-admin.php:873
 msgid "Person in charge%s and number of guests"
 msgstr ""
 
 #. translators: %1$s: Resource label (singular), e.g. "staff".
-#: src/bookings/class-booking-admin.php:902
+#: src/bookings/class-booking-admin.php:906
 msgid "The selected %1$s cannot take this booking at this date and time (not enough remaining capacity, or another booking at the same time). You can still save because duplicate bookings are allowed in the settings."
 msgstr ""
 
 #. translators: %1$s: Resource label (singular), e.g. "staff".
-#: src/bookings/class-booking-admin.php:908
+#: src/bookings/class-booking-admin.php:912
 msgid "The selected %1$s cannot take this booking at this date and time (not enough remaining capacity, or another booking at the same time). You cannot save as is, so select another %1$s or change the date, time, or number of guests."
 msgstr ""
 
 #. translators: %s: Resource label (singular).
 #. translators: %s: label of the resource (e.g. room).
 #. translators: %s: menu term set in the settings (e.g. Plan).
-#: src/bookings/class-booking-admin.php:957
+#: src/bookings/class-booking-admin.php:961
 #: src/shifts/class-shift-editor.php:158
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:777
 msgid "Select %s"
 msgstr ""
 
 #. translators: %s: リソースの呼び方または入力項目名。
-#: src/bookings/class-booking-admin.php:993
+#: src/bookings/class-booking-admin.php:997
 msgid "Any %s who cannot take this booking (not enough remaining capacity for this menu, or already booked for another menu at this time) are excluded from the options."
 msgstr ""
 
 #. translators: %1$s: メニューの呼び方、%2$s: 項目名またはリソースの呼び方。
-#: src/bookings/class-booking-admin.php:995
+#: src/bookings/class-booking-admin.php:999
 msgid "Any %2$s who cannot take this booking (not enough remaining capacity for this %1$s, or already booked for another %1$s at this time) are excluded from the options."
 msgstr ""
 
 #. translators: %s: Comma-separated resource tag names requested by the customer.
-#: src/bookings/class-booking-admin.php:1012
-#: src/notifications/class-booking-notification-service.php:1522
+#: src/bookings/class-booking-admin.php:1016
+#: src/notifications/class-booking-notification-service.php:1528
 msgid "Requested tag: %s"
 msgstr ""
 
 #. translators: %s: Resource label (singular), e.g. "staff".
-#: src/bookings/class-booking-admin.php:1022
+#: src/bookings/class-booking-admin.php:1026
 msgid "The selected %s does not have the requested resource tag."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1066
+#: src/bookings/class-booking-admin.php:1070
 msgid "This booking uses price categories. The breakdown is fixed at the time of reservation."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1078
+#: src/bookings/class-booking-admin.php:1082
 msgid "This booking's number of guests cannot be edited because the slot capacity feature is currently disabled."
 msgstr ""
 
 #. translators: %d: Maximum number of guests per booking.
-#: src/bookings/class-booking-admin.php:1096
+#: src/bookings/class-booking-admin.php:1100
 msgid "Up to %d guests can be reserved per booking. The base fee is recalculated from the number of guests on save."
 msgstr ""
 
 #. translators: %s: リソースの呼び方または入力項目名。
-#: src/bookings/class-booking-admin.php:1109
+#: src/bookings/class-booking-admin.php:1113
 msgid "Because this menu allows %1$s selection, the selected %1$s will be assigned to this entire group, making the time slot exclusive to this booking."
 msgstr ""
 
 #. translators: %1$s: メニューの呼び方、%2$s: 項目名またはリソースの呼び方。
-#: src/bookings/class-booking-admin.php:1111
+#: src/bookings/class-booking-admin.php:1115
 msgid "Because this %1$s allows %2$s selection, the selected %2$s will be assigned to this entire group, making the time slot exclusive to this booking."
 msgstr ""
 
 #. translators: %s: リソースの呼び方または入力項目名。
-#: src/bookings/class-booking-admin.php:1122
+#: src/bookings/class-booking-admin.php:1126
 msgid "Because this menu uses nomination, the nominated %s will take charge of this entire group, making the time slot exclusive to this booking."
 msgstr ""
 
 #. translators: %1$s: メニューの呼び方、%2$s: 項目名またはリソースの呼び方。
-#: src/bookings/class-booking-admin.php:1124
+#: src/bookings/class-booking-admin.php:1128
 msgid "Because this %1$s uses nomination, the nominated %2$s will take charge of this entire group, making the time slot exclusive to this booking."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1141
+#: src/bookings/class-booking-admin.php:1145
 msgid "Selection category"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1141
+#: src/bookings/class-booking-admin.php:1145
 msgid "Nomination category"
 msgstr ""
 
 #. translators: %s: Resource label (singular).
-#: src/bookings/class-booking-admin.php:1149
+#: src/bookings/class-booking-admin.php:1153
 msgid "Reservation with %s selected by customer"
 msgstr ""
 
 #. translators: %s: Resource label (singular).
-#: src/bookings/class-booking-admin.php:1149
+#: src/bookings/class-booking-admin.php:1153
 msgid "Reservation of %s nomination by customer"
 msgstr ""
 
 #. translators: %s: Resource label (singular).
-#: src/bookings/class-booking-admin.php:1159
+#: src/bookings/class-booking-admin.php:1163
 msgid "Checked when a customer makes a reservation by selecting %s."
 msgstr ""
 
 #. translators: %s: Resource label (singular).
-#: src/bookings/class-booking-admin.php:1159
+#: src/bookings/class-booking-admin.php:1163
 msgid "Checked when a customer makes a reservation by naming %s."
 msgstr ""
 
 #. translators: %s: nomination fee label
-#: src/bookings/class-booking-admin.php:1167
+#: src/bookings/class-booking-admin.php:1171
 msgid "Prices are based on the \"basic service fee\", \"%s\", and \"total basic fee\" saved at the time of reservation. Please enter the \"total billing amount\" if necessary."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1210
+#: src/bookings/class-booking-admin.php:1214
 msgid "Change menu (exception)"
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/bookings/class-booking-admin.php:1212
+#: src/bookings/class-booking-admin.php:1216
 msgid "Change %1$s (exception)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1222
+#: src/bookings/class-booking-admin.php:1226
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:775
 msgid "Select menu"
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/bookings/class-booking-admin.php:1224
+#: src/bookings/class-booking-admin.php:1228
 msgid "Select %1$s"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1239
+#: src/bookings/class-booking-admin.php:1243
 msgid "In principle, the menu selected at the time of reservation will not be changed. Please check and select only if you need to make changes (the price saved at the time of booking will not be changed)."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/bookings/class-booking-admin.php:1241
+#: src/bookings/class-booking-admin.php:1245
 msgid "In principle, the %1$s selected at the time of reservation will not be changed."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/bookings/class-booking-admin.php:1241
+#: src/bookings/class-booking-admin.php:1245
 msgid "Please check and select only if you need to make changes (the price saved at the time of booking will not be changed)."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1251
+#: src/bookings/class-booking-admin.php:1255
 #: src/blocks/reservation/pricing-breakdown.js:245
 msgid "Service basic fee"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1269
+#: src/bookings/class-booking-admin.php:1273
 msgid "This is the basic service charge at the time of reservation. (Cannot be edited)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1277
+#: src/bookings/class-booking-admin.php:1281
 msgid "Extra guest fee"
 msgstr ""
 
 #. translators: %d: number of guests included in the basic price.
-#: src/bookings/class-booking-admin.php:1294
+#: src/bookings/class-booking-admin.php:1298
 msgid "This is the fee for the guests over the %d included in the basic price. (Cannot be edited)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1303
+#: src/bookings/class-booking-admin.php:1307
 #: src/blocks/reservation/app.js:2527
 #: src/blocks/reservation/booking-confirm-app.js:3299
-#: src/blocks/reservation/components/booking-summary-items.js:220
+#: src/blocks/reservation/components/booking-summary-items.js:281
 msgid "Total basic fee"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1311
+#: src/bookings/class-booking-admin.php:1315
 msgid "Prices are not shown to customers for this menu."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/bookings/class-booking-admin.php:1313
+#: src/bookings/class-booking-admin.php:1317
 msgid "Prices are not shown to customers for this %1$s."
 msgstr ""
 
 #. translators: %s: nomination fee label
-#: src/bookings/class-booking-admin.php:1329
+#: src/bookings/class-booking-admin.php:1333
 msgid "This is the total of the basic service fee + %s at the time of reservation. (Cannot be edited)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1333
+#: src/bookings/class-booking-admin.php:1337
 msgid "This is the total fee at the time of reservation. (Cannot be edited)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1340
-#: src/bookings/class-booking-admin.php:1829
+#: src/bookings/class-booking-admin.php:1344
+#: src/bookings/class-booking-admin.php:1833
 msgid "Total billing amount"
 msgstr ""
 
 #. translators: %s: nomination fee label
-#: src/bookings/class-booking-admin.php:1363
+#: src/bookings/class-booking-admin.php:1367
 msgid "If there are any service changes or additional charges, please enter the final amount charged, including the %s. If not entered, the total basic fee will be applied."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1367
+#: src/bookings/class-booking-admin.php:1371
 msgid "If there are any service changes or additional charges, please enter the final amount charged. If not entered, the total basic fee will be applied."
 msgstr ""
 
 #. translators: %s: price amount
-#: src/bookings/class-booking-admin.php:1377
+#: src/bookings/class-booking-admin.php:1381
 msgid "Current applicable amount (reference): %s"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1399
-#: src/bookings/class-booking-admin.php:1404
+#: src/bookings/class-booking-admin.php:1403
+#: src/bookings/class-booking-admin.php:1408
 #: src/bookings/class-booking-anonymizer.php:177
 msgid "customer name"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1430
+#: src/bookings/class-booking-admin.php:1434
 msgid "Please enter the address at the time of booking in 255 characters or fewer."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1436
+#: src/bookings/class-booking-admin.php:1440
 msgid "History image"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1461
+#: src/bookings/class-booking-admin.php:1465
 msgid "enlarge image"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1465
+#: src/bookings/class-booking-admin.php:1469
 msgid "Previous"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1468
+#: src/bookings/class-booking-admin.php:1472
 msgid "to the next"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1471
+#: src/bookings/class-booking-admin.php:1475
 msgid "close"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1478
+#: src/bookings/class-booking-admin.php:1482
 msgid "addition"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1480
+#: src/bookings/class-booking-admin.php:1484
 msgid "You can register multiple images."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1480
+#: src/bookings/class-booking-admin.php:1484
 msgid "Images uploaded from here will be automatically converted and resized to jpg format."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1486
 #: src/bookings/class-booking-admin.php:1490
+#: src/bookings/class-booking-admin.php:1494
 #: src/bookings/class-booking-anonymizer.php:210
 msgid "memo"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1487
-#: src/bookings/class-booking-admin.php:1496
+#: src/bookings/class-booking-admin.php:1491
+#: src/bookings/class-booking-admin.php:1500
 #: src/bookings/class-booking-anonymizer.php:214
 #: src/blocks/reservation/booking-confirm-app.js:2542
 msgid "Management memo"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1823
+#: src/bookings/class-booking-admin.php:1827
 msgid "Reservation title"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1824
+#: src/bookings/class-booking-admin.php:1828
 msgid "Reserved name"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1825
+#: src/bookings/class-booking-admin.php:1829
 #: src/blocks/reservation/booking-confirm-app.js:2938
 #: src/blocks/reservation/booking-confirm-app.js:3117
 #: src/blocks/reservation/components/guest-verify-result.js:328
 msgid "Reservation date and time"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1827
+#: src/bookings/class-booking-admin.php:1831
 msgid "In charge"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1879
+#: src/bookings/class-booking-admin.php:1883
 msgid "Guest booking"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1905
-#: src/bookings/class-booking-admin.php:3310
+#: src/bookings/class-booking-admin.php:1909
+#: src/bookings/class-booking-admin.php:3314
 #: src/bookings/class-booking-anonymize-bulk-action.php:265
 msgid "Anonymized"
 msgstr ""
 
 #. translators: %s: 予約を所有する会員の現在の名前。
-#: src/bookings/class-booking-admin.php:1924
+#: src/bookings/class-booking-admin.php:1928
 msgid "Booking account: %s"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1961
-#: src/bookings/class-booking-admin.php:1971
-#: src/bookings/class-booking-admin.php:1992
-#: src/bookings/class-booking-admin.php:3321
+#: src/bookings/class-booking-admin.php:1965
+#: src/bookings/class-booking-admin.php:1975
+#: src/bookings/class-booking-admin.php:1996
+#: src/bookings/class-booking-admin.php:3325
 #: src/integrations/ical-import/class-external-calendar-status.php:203
-#: src/notifications/class-booking-notification-service.php:315
-#: src/notifications/class-booking-notification-service.php:359
-#: src/notifications/class-booking-notification-service.php:1362
-#: src/notifications/class-booking-notification-service.php:1782
-#: src/notifications/class-booking-notification-service.php:1813
-#: src/notifications/class-booking-notification-service.php:1883
-#: src/notifications/class-booking-notification-service.php:1904
+#: src/notifications/class-booking-notification-service.php:316
+#: src/notifications/class-booking-notification-service.php:360
+#: src/notifications/class-booking-notification-service.php:1368
+#: src/notifications/class-booking-notification-service.php:1796
+#: src/notifications/class-booking-notification-service.php:1827
+#: src/notifications/class-booking-notification-service.php:1897
+#: src/notifications/class-booking-notification-service.php:1918
 msgid "Not set"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1969
-#: src/bookings/class-booking-admin.php:1990
-#: src/bookings/class-booking-admin.php:1999
+#: src/bookings/class-booking-admin.php:1973
+#: src/bookings/class-booking-admin.php:1994
+#: src/bookings/class-booking-admin.php:2003
 #: src/integrations/ical-import/class-external-booking-display.php:133
 msgid "Not clear"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1981
+#: src/bookings/class-booking-admin.php:1985
 msgid "Requested tag"
 msgstr ""
 
 #. translators: 1: resource label, 2: resource name
-#: src/bookings/class-booking-admin.php:2739
+#: src/bookings/class-booking-admin.php:2743
 msgid "This %1$s (%2$s) has another reservation for the same time slot."
 msgstr ""
 
 #. translators: %s: resource label
-#: src/bookings/class-booking-admin.php:2746
+#: src/bookings/class-booking-admin.php:2750
 msgid "This %1$s has other reservations for the same time slot."
 msgstr ""
 
 #. translators: 1: resource label, 2: maximum number of guests per resource.
-#: src/bookings/class-booking-admin.php:2763
+#: src/bookings/class-booking-admin.php:2767
 msgid "The number of guests per %1$s exceeds the maximum (%2$d), so the reservation was not saved."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:2768
+#: src/bookings/class-booking-admin.php:2772
 msgid "Please reduce the number of guests and save again."
 msgstr ""
 
 #. translators: 1: Check-in date and time, 2: Check-out date and time, 3: Number of nights (e.g. 1 night).
 #. translators: 1: Check-in date, 2: Check-out date, 3: Number of nights (e.g. 1 night).
-#: src/bookings/class-booking-admin.php:2958
+#: src/bookings/class-booking-admin.php:2962
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:499
 msgid "Check-in %1$s - Check-out %2$s (%3$s)"
 msgstr ""
 
 #. translators: %s: 到着予定時刻（HH:MM）。予約一覧の狭い列用の短い表記。
-#: src/bookings/class-booking-admin.php:2969
+#: src/bookings/class-booking-admin.php:2973
 msgid "Arrival: %s"
 msgstr ""
 
 #. translators: %s: 宿泊者の到着予定時刻（HH:MM）。
-#: src/bookings/class-booking-admin.php:2971
-#: src/notifications/class-booking-notification-service.php:1529
+#: src/bookings/class-booking-admin.php:2975
+#: src/notifications/class-booking-notification-service.php:1535
 msgid "Estimated check-in time: %s"
 msgstr ""
 
 #. translators: %s: Date and time when the personal data was anonymized.
-#: src/bookings/class-booking-admin.php:3189
+#: src/bookings/class-booking-admin.php:3193
 msgid "The personal data of this reservation was anonymized on %s by the bulk action on the reservation list."
 msgstr ""
 
 #. translators: %s: Date and time when the personal data was anonymized.
-#: src/bookings/class-booking-admin.php:3192
+#: src/bookings/class-booking-admin.php:3196
 msgid "The personal data of this reservation was anonymized on %s by a personal data erasure request."
 msgstr ""
 
 #. translators: %s: Date and time when the personal data was anonymized.
-#: src/bookings/class-booking-admin.php:3195
+#: src/bookings/class-booking-admin.php:3199
 msgid "The personal data of this reservation was anonymized on %s because the reserver's user account was deleted."
 msgstr ""
 
 #. translators: %s: Date and time when the personal data was anonymized.
-#: src/bookings/class-booking-admin.php:3198
+#: src/bookings/class-booking-admin.php:3202
 msgid "The personal data of this reservation was anonymized on %s by the automatic anonymization setting."
 msgstr ""
 
 #. translators: %s: Date and time when the personal data was anonymized.
-#: src/bookings/class-booking-admin.php:3201
+#: src/bookings/class-booking-admin.php:3205
 msgid "The personal data of this reservation was anonymized on %s."
 msgstr ""
 
 #. translators: %s: Names of the fields that were cleared, e.g. "customer name, telephone number".
-#: src/bookings/class-booking-admin.php:3212
+#: src/bookings/class-booking-admin.php:3216
 msgid "%s have been cleared and cannot be restored."
 msgstr ""
 
 #. translators: %d: user ID
-#: src/bookings/class-booking-admin.php:3328
+#: src/bookings/class-booking-admin.php:3332
 msgid "Unknown user (ID: %d)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3336
+#: src/bookings/class-booking-admin.php:3340
 msgid "Deleted user"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3338
+#: src/bookings/class-booking-admin.php:3342
 msgid "Guest booking (not linked to a member)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3341
-#: src/bookings/class-booking-admin.php:3376
+#: src/bookings/class-booking-admin.php:3345
+#: src/bookings/class-booking-admin.php:3380
 msgid "Change reserver"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3341
-#: src/bookings/class-booking-admin.php:3376
+#: src/bookings/class-booking-admin.php:3345
+#: src/bookings/class-booking-admin.php:3380
 msgid "Select reserver"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3356
+#: src/bookings/class-booking-admin.php:3360
 msgid "This booking was made as a guest booking."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3363
-#: src/bookings/class-booking-admin.php:3366
+#: src/bookings/class-booking-admin.php:3367
+#: src/bookings/class-booking-admin.php:3370
 msgid "The user linked to this reservation has been deleted."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3364
+#: src/bookings/class-booking-admin.php:3368
 msgid "To clear the personal data, anonymize this reservation from the reservation list."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3367
+#: src/bookings/class-booking-admin.php:3371
 msgid "This reservation no longer appears on any My Page."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3368
+#: src/bookings/class-booking-admin.php:3372
 msgid "Contact the customer directly using the phone number or email address on this reservation."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3369
+#: src/bookings/class-booking-admin.php:3373
 msgid "If they register again, you can select them as the reserver."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3389
+#: src/bookings/class-booking-admin.php:3393
 msgid "List of reservations made by this person"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3393
+#: src/bookings/class-booking-admin.php:3397
 msgid "Reserver information"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3397
+#: src/bookings/class-booking-admin.php:3401
 msgid "Restore original reserver"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3402
+#: src/bookings/class-booking-admin.php:3406
 msgid "Search users"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3403
+#: src/bookings/class-booking-admin.php:3407
 msgid "Enter part of a name, furigana, or email address."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3406
+#: src/bookings/class-booking-admin.php:3410
 #: src/bookings/class-booking-posts-list-table.php:84
 msgid "Search"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3409
+#: src/bookings/class-booking-admin.php:3413
 msgid "Matching users"
 msgstr ""
 
@@ -7654,15 +7684,15 @@ msgstr ""
 msgid "The selected %1$s is no longer available for these dates. Please choose different dates or another %2$s."
 msgstr ""
 
-#: src/bookings/class-booking-customer-cancellation.php:156
+#: src/bookings/class-booking-customer-cancellation.php:159
 msgid "This reservation cannot be canceled online."
 msgstr ""
 
-#: src/bookings/class-booking-customer-cancellation.php:158
+#: src/bookings/class-booking-customer-cancellation.php:161
 msgid "The cancellation deadline has passed."
 msgstr ""
 
-#: src/bookings/class-booking-customer-cancellation.php:160
+#: src/bookings/class-booking-customer-cancellation.php:163
 msgid "The reservation date and time is invalid."
 msgstr ""
 
@@ -7742,8 +7772,8 @@ msgid "Full-width and half-width characters and surrounding spaces are not disti
 msgstr ""
 
 #: src/bookings/class-booking-privacy-eraser.php:59
-#: src/bookings/class-booking-privacy-exporter.php:36
-#: src/bookings/class-booking-privacy-exporter.php:116
+#: src/bookings/class-booking-privacy-exporter.php:37
+#: src/bookings/class-booking-privacy-exporter.php:117
 msgid "VK Booking Manager reservations"
 msgstr ""
 
@@ -7812,34 +7842,99 @@ msgstr ""
 msgid "%s more"
 msgstr ""
 
-#: src/bookings/class-booking-privacy-exporter.php:40
-#: src/bookings/class-booking-privacy-exporter.php:168
+#: src/bookings/class-booking-privacy-exporter.php:41
+#: src/bookings/class-booking-privacy-exporter.php:170
 msgid "VK Booking Manager member profile"
 msgstr ""
 
-#: src/bookings/class-booking-privacy-exporter.php:84
+#: src/bookings/class-booking-privacy-exporter.php:85
 msgid "Reservation start"
 msgstr ""
 
-#: src/bookings/class-booking-privacy-exporter.php:85
+#: src/bookings/class-booking-privacy-exporter.php:86
 msgid "Reservation end"
 msgstr ""
 
-#: src/bookings/class-booking-privacy-exporter.php:92
+#: src/bookings/class-booking-privacy-exporter.php:93
 #: src/blocks/reservation/booking-confirm-app.js:2482
 msgid "Requests/Notes"
 msgstr ""
 
-#: src/bookings/class-booking-privacy-exporter.php:150
+#: src/bookings/class-booking-privacy-exporter.php:151
 msgid "First name"
 msgstr ""
 
-#: src/bookings/class-booking-privacy-exporter.php:153
+#: src/bookings/class-booking-privacy-exporter.php:154
 msgid "Birth date"
 msgstr ""
 
-#: src/bookings/class-booking-privacy-exporter.php:154
+#: src/bookings/class-booking-privacy-exporter.php:155
 msgid "Gender"
+msgstr ""
+
+#: src/bookings/class-booking-refund-summary.php:221
+msgid "--- About your refund ---"
+msgstr ""
+
+#: src/bookings/class-booking-refund-summary.php:225
+msgid "Because the cancellation fee equals the full amount paid, there is no refund."
+msgstr ""
+
+#: src/bookings/class-booking-refund-summary.php:229
+msgid "Because the reservation was canceled before payment was confirmed, your card will not be charged."
+msgstr ""
+
+#: src/bookings/class-booking-refund-summary.php:230
+msgid "The number of days until your available credit is restored depends on the card company."
+msgstr ""
+
+#. translators: %s: Refund amount.
+#: src/bookings/class-booking-refund-summary.php:239
+msgid "Refund amount: %s"
+msgstr ""
+
+#. translators: 1: Amount paid, 2: Cancellation fee.
+#: src/bookings/class-booking-refund-summary.php:242
+msgid "(Amount paid %1$s - Cancellation fee %2$s)"
+msgstr ""
+
+#. translators: %s: Refund amount.
+#: src/bookings/class-booking-refund-summary.php:246
+msgid "Refund amount: %s (full refund)"
+msgstr ""
+
+#: src/bookings/class-booking-refund-summary.php:248
+msgid "We will refund the amount to the card used for payment."
+msgstr ""
+
+#: src/bookings/class-booking-refund-summary.php:249
+msgid "The number of days until the refund appears on your card statement depends on the card company."
+msgstr ""
+
+#: src/bookings/class-booking-refund-summary.php:265
+msgid "--- Refund ---"
+msgstr ""
+
+#: src/bookings/class-booking-refund-summary.php:269
+msgid "No refund (the cancellation fee equals the full amount paid)."
+msgstr ""
+
+#: src/bookings/class-booking-refund-summary.php:273
+msgid "No charge (canceled before payment was confirmed)."
+msgstr ""
+
+#. translators: 1: Scheduled refund amount, 2: Amount paid, 3: Cancellation fee rate (percent).
+#: src/bookings/class-booking-refund-summary.php:280
+msgid "Scheduled refund: %1$s (Amount paid %2$s, Cancellation fee %3$s%%)"
+msgstr ""
+
+#. translators: %s: Scheduled refund amount.
+#: src/bookings/class-booking-refund-summary.php:283
+msgid "Scheduled refund: %s"
+msgstr ""
+
+#: src/bookings/class-booking-refund-summary.php:285
+msgid "Please check the refund result under \"Payment information\" on the \"Manage this reservation\" screen."
 msgstr ""
 
 #: src/bookings/class-booking-user-deletion.php:181
@@ -8084,7 +8179,7 @@ msgstr ""
 #: src/bookings/class-lodging-booking.php:126
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:435
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:507
-#: src/blocks/reservation/components/booking-summary-items.js:140
+#: src/blocks/reservation/components/booking-summary-items.js:201
 #: src/blocks/reservation/lodging/lodging-booking-panel.js:1406
 #: src/blocks/reservation/lodging/lodging-booking-panel.js:1654
 #: src/blocks/reservation/lodging/lodging-confirm-summary.js:112
@@ -8129,11 +8224,11 @@ msgstr ""
 msgid "Please select a %s."
 msgstr ""
 
-#: src/bookings/class-my-bookings-controller.php:337
+#: src/bookings/class-my-bookings-controller.php:339
 msgid "The reservation ID is invalid."
 msgstr ""
 
-#: src/bookings/class-my-bookings-controller.php:346
+#: src/bookings/class-my-bookings-controller.php:348
 msgid "You do not have permission to cancel this reservation."
 msgstr ""
 
@@ -8167,7 +8262,7 @@ msgstr ""
 msgid "Business Owner"
 msgstr ""
 
-#: src/class-plugin.php:729
+#: src/class-plugin.php:730
 #: src/post-types/class-resource-post-type.php:199
 msgid "Default Staff"
 msgstr ""
@@ -8234,7 +8329,7 @@ msgid "%1$s must be %2$d characters or fewer."
 msgstr ""
 
 #: src/common/class-booking-custom-fields.php:653
-#: src/notifications/class-booking-notification-service.php:1383
+#: src/notifications/class-booking-notification-service.php:1389
 msgid "(none)"
 msgstr ""
 
@@ -8374,7 +8469,7 @@ msgid "Set the privacy policy page"
 msgstr ""
 
 #: src/common/class-public-price-display.php:28
-#: src/blocks/shared/pricing.js:45
+#: src/blocks/shared/pricing.js:60
 #: src/blocks/shared/__tests__/pricing.test.js:17
 #: src/blocks/shared/__tests__/pricing.test.js:18
 msgid "Free"
@@ -8410,6 +8505,169 @@ msgstr ""
 
 #: src/common/class-reservation-page-url.php:347
 msgid "Please select the reservation page again from the pages of this site."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:254
+msgid "No valid day-of-week rows were found, so the reservation date was reset to \"Not specified\"."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:257
+msgid "No valid date rows were found, so the reservation date was reset to \"Not specified\"."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:261
+msgid "Some invalid day-of-week rows were not saved."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:265
+msgid "Some invalid dates (past dates, or start after end) were not saved."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:286
+msgid "Enter a valid event date and save again. The previous service period was kept."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:289
+msgid "The start of the service period was later than its end, so the service period was saved with its previous values."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:290
+msgid "Check the dates and save again."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:295
+msgid "The service period is inconsistent (set the start date on or before the end date, and specify a valid event date for a single day)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:322
+msgid "The latest check-in time was not saved because it was earlier than the check-in time."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:324
+msgid "The latest check-in time is earlier than the check-in time (set the latest check-in time at or after the check-in time, or clear it with an empty string)."
+msgstr ""
+
+#. translators: %d: 基本料金に含められる最大人数。
+#: src/common/class-service-menu-validator.php:358
+msgid "The number of guests included in the basic price exceeded the maximum guests per room, so it was reduced to %d."
+msgstr ""
+
+#. translators: %d: 基本料金に含められる最大人数。
+#: src/common/class-service-menu-validator.php:358
+msgid "The number of guests included in the basic price exceeded the maximum guests per tour, so it was reduced to %d."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:366
+msgid "No price category is entered, so the extra guest fee is not added to the price. Enter at least one price category to charge the extra guest fee."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:376
+msgid "The price unit is \"Per tour\", so the price categories were deleted."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:453
+msgid "This item is not available on this site (it requires the Pro version and the booking slot capacity feature, so remove it from the input or check the basic settings)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:455
+msgid "This item is not available on this site (it is only used for the activity price per tour, so remove it from the input)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:457
+msgid "This item is not available on this site (it is only used for time slots where the Pro nomination feature is enabled, so remove it from the input)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:459
+msgid "This item is not available on this site (it is only used when nomination is enabled for both the site and the menu outside of lodging, so remove it from the input or enable nomination)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:461
+msgid "This item is not available on this site (it is only used for time slots, so remove it from the input)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:463
+msgid "This item is not available on this site (it is only used when the industry preset is lodging, so remove it from the input)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:465
+msgid "This item is not available for this service menu (it is only used for per-night plans, so remove it from the input)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:467
+msgid "This item is not available for this service menu (it is only used for per-night plans priced per room, so remove it from the input)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:470
+msgid "This item is not available on this site (a minimum number of guests is not set for per-room per-night pricing, so remove it from the input)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:479
+msgid "The minimum number of guests exceeds the capacity (set the minimum at or below the capacity, or increase the capacity)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:483
+msgid "Specify 1 or more for the number of guests (specify an empty string to restore the default)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:487
+msgid "The number of guests included in the basic price exceeds the capacity (set it at or below the capacity, or increase the capacity)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:490
+msgid "The number of guests included in the basic price exceeds the maximum guests per room (set it at or below the maximum guests per room, or increase the maximum guests per room)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:493
+msgid "Booking multiple guests at once is always enabled for the price per tour (remove this item from the input)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:496
+#: src/common/class-service-menu-validator.php:499
+msgid "The number of guests included in the basic price requires the extra guest fee (enable the extra guest fee, or clear this item)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:502
+msgid "A single-day service period needs the same start and end date (set the end date to the start date, or switch to the period mode)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:507
+msgid "Booking multiple guests at once and a capacity of 2 or more are required (set both, or clear this item)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:511
+msgid "Exclusive booking and exclusive booking chosen by the customer cannot be used together (set one of them to false)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:515
+msgid "This item is used for time slots and per-person prices where exclusive booking chosen by the customer is enabled (enable the setting it depends on, or clear this item)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:520
+msgid "The extra guest fee requires price tiers (enter at least one price tier, or set the extra guest fee to false)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:523
+msgid "This price tier cannot be used with the current price unit (enable the extra guest fee)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:526
+msgid "Price tiers for per-guest per-night plans require booking multiple guests at once (set capacity.allow_multiple_guests to true, or clear the price tiers)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:529
+msgid "A price tier name is empty (enter a name that remains after removing HTML, or remove the row)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:536
+msgid "The pre-holiday and special date prices of price tiers are only used for per-night plans on lodging sites (remove pre_holiday_price and special_price from the price tiers)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:541
+msgid "This date does not exist (specify a real date in YYYY-MM-DD format, or clear it with an empty string)."
+msgstr ""
+
+#: src/common/class-service-menu-validator.php:550
+msgid "There are not enough valid rows for the available dates (check the weekdays and frequencies and the real dates, their order and past dates, or set the type to none)."
 msgstr ""
 
 #: src/common/class-service-period.php:211
@@ -8915,8 +9173,9 @@ msgid "BM settings (VK Booking Manager)"
 msgstr ""
 
 #: src/integrations/ai-connector/class-provider-settings-abilities.php:57
-#: src/integrations/ai-connector/class-provider-settings-abilities.php:254
-#: src/integrations/ai-connector/class-service-menu-abilities.php:102
+#: src/integrations/ai-connector/class-provider-settings-abilities.php:261
+#: src/integrations/ai-connector/class-service-menu-abilities.php:98
+#: src/integrations/ai-connector/class-service-menu-abilities.php:100
 #: src/integrations/ai-connector/class-staff-abilities.php:73
 msgid "Changes appear on the site immediately."
 msgstr ""
@@ -8929,92 +9188,183 @@ msgstr ""
 msgid "Existing shifts remain unchanged; edit them on the shift screen."
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:58
+#: src/integrations/ai-connector/class-provider-settings-abilities.php:234
+msgid "Regular holidays cannot be specified when regular holidays are disabled."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-abilities.php:60
 msgid "Booking service menus."
 msgstr ""
 
 #. translators: %s: service menu label.
 #. translators: %s: スタッフの呼び方。
 #. translators: %s: メニューの呼び方。
-#: src/integrations/ai-connector/class-service-menu-abilities.php:72
+#: src/integrations/ai-connector/class-service-menu-abilities.php:74
 #: src/integrations/ai-connector/class-staff-abilities.php:51
-#: src/post-types/class-service-menu-post-type.php:425
+#: src/post-types/class-service-menu-post-type.php:428
 msgid "View %s"
 msgstr ""
 
 #. translators: %s: service menu label.
 #. translators: %s: スタッフの呼び方。
-#: src/integrations/ai-connector/class-service-menu-abilities.php:74
+#: src/integrations/ai-connector/class-service-menu-abilities.php:76
 #: src/integrations/ai-connector/class-staff-abilities.php:53
 msgid "View classifications for %s"
 msgstr ""
 
 #. translators: %s: service menu label.
-#: src/integrations/ai-connector/class-service-menu-abilities.php:76
+#: src/integrations/ai-connector/class-service-menu-abilities.php:78
 msgid "Create a draft of %s"
 msgstr ""
 
 #. translators: %s: service menu label.
-#: src/integrations/ai-connector/class-service-menu-abilities.php:78
+#: src/integrations/ai-connector/class-service-menu-abilities.php:80
 msgid "Update a draft of %s"
 msgstr ""
 
 #. translators: %s: service menu label.
-#: src/integrations/ai-connector/class-service-menu-abilities.php:80
-msgid "Update published %s"
+#: src/integrations/ai-connector/class-service-menu-abilities.php:82
+msgid "Update the details of published %s"
 msgstr ""
 
 #. translators: %s: service menu label.
-#: src/integrations/ai-connector/class-service-menu-abilities.php:82
+#: src/integrations/ai-connector/class-service-menu-abilities.php:84
 msgid "Publish %s"
 msgstr ""
 
 #. translators: %s: service menu label.
+#: src/integrations/ai-connector/class-service-menu-abilities.php:96
+msgid "Change how bookings are accepted for published %s"
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-abilities.php:98
+msgid "Drafts are saved without appearing on the site."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-abilities.php:100
+msgid "Includes the name, description, prices and other details."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-abilities.php:103
+msgid "Includes capacity, minimum guests, booking periods, available dates and online bookings."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-abilities.php:103
+msgid "Changes apply immediately to future bookings."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-abilities.php:103
+#: src/integrations/ai-connector/class-service-menu-abilities.php:145
+msgid "Confirmed bookings keep their guest counts and dates."
+msgstr ""
+
+#. translators: %s: service menu label.
 #. translators: %s: スタッフの呼び方。
-#: src/integrations/ai-connector/class-service-menu-abilities.php:99
+#: src/integrations/ai-connector/class-service-menu-abilities.php:110
 #: src/integrations/ai-connector/class-staff-abilities.php:71
 msgid "%s (VK Booking Manager)"
 msgstr ""
 
 #. translators: %s: service menu label.
-#: src/integrations/ai-connector/class-service-menu-abilities.php:101
+#: src/integrations/ai-connector/class-service-menu-abilities.php:112
 msgid "Create and update drafts of %s"
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:102
-msgid "Drafts are saved without appearing on the site."
+#: src/integrations/ai-connector/class-service-menu-abilities.php:143
+msgid "This is a change to a draft."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-abilities.php:143
+msgid "It does not affect bookings on the site until it is published."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-abilities.php:145
+msgid "Changes apply to future booking requests and bookings not yet confirmed."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-abilities.php:147
+msgid "Changing the basic price may change the amount shown for older bookings that have no saved amount."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-abilities.php:150
+msgid "Turning nomination on or off may change the nomination fee shown for existing bookings."
 msgstr ""
 
 #. translators: %s: service menu label used on this site.
-#: src/integrations/ai-connector/class-service-menu-abilities.php:195
+#: src/integrations/ai-connector/class-service-menu-abilities.php:251
 msgid "This site calls service menus %s."
 msgstr ""
 
 #. translators: 1: reason, 2: actual value.
-#: src/integrations/ai-connector/class-service-menu-abilities.php:231
+#: src/integrations/ai-connector/class-service-menu-abilities.php:287
 msgid "%1$s (value: %2$s)."
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:234
+#: src/integrations/ai-connector/class-service-menu-abilities.php:290
 msgid "Check the service menu ID, status, input and your permissions, then try again."
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:248
-#: src/integrations/ai-connector/class-service-menu-abilities.php:256
-#: src/integrations/ai-connector/class-service-menu-abilities.php:271
+#: src/integrations/ai-connector/class-service-menu-abilities.php:304
+#: src/integrations/ai-connector/class-service-menu-abilities.php:312
+#: src/integrations/ai-connector/class-service-menu-abilities.php:327
 msgid "Service menu permission denied"
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:263
+#: src/integrations/ai-connector/class-service-menu-abilities.php:319
 msgid "Service menu cannot be edited in its current state"
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:351
+#: src/integrations/ai-connector/class-service-menu-abilities.php:440
 msgid "Service menu not found"
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:383
+#: src/integrations/ai-connector/class-service-menu-abilities.php:472
 msgid "Classification or staff not found"
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-abilities.php:500
+msgid "This change also affects settings outside this operation (check related settings such as lodging and display in the admin screen before changing)."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:71
+#: src/multilingual/class-service-menu-multilingual-meta-box.php:237
+msgid "Excerpt"
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:259
+msgid "Prices cannot be hidden for per-night plans (set this item to false)."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:264
+msgid "This item requires a service period end date (set booking_rules.service_period_end, or set this item to false)."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:276
+msgid "This item is not available on this site (it requires the Pro edition with the slot capacity feature enabled, and does not apply to per-night plans)."
+msgstr ""
+
+#. translators: 1: locale, 2: added locales.
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:313
+msgid "The language %1$s is not added in the multilingual settings (add it in the admin screen first, or remove it from this request). Added languages: %2$s."
+msgstr ""
+
+#. translators: %s: locale.
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:321
+msgid "The language %s is specified more than once (specify each language once)."
+msgstr ""
+
+#. translators: %d: attachment ID.
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:346
+msgid "Attachment ID %d does not exist (specify the ID of an image in the media library; uploading images is not supported)."
+msgstr ""
+
+#. translators: %d: attachment ID.
+#: src/integrations/ai-connector/class-service-menu-display-fields.php:350
+msgid "Attachment ID %d is not an image (specify the ID of an image in the media library)."
+msgstr ""
+
+#: src/integrations/ai-connector/class-service-menu-fields.php:285
+msgid "Related settings"
 msgstr ""
 
 #. translators: %s: スタッフの呼び方。
@@ -9217,7 +9567,7 @@ msgstr ""
 #. translators: %s: お客様の電話番号。
 #. translators: %s: Customer phone number.
 #: src/integrations/google-calendar/class-google-calendar-event-builder.php:161
-#: src/notifications/class-booking-notification-service.php:1759
+#: src/notifications/class-booking-notification-service.php:1773
 msgid "Phone number: %s"
 msgstr ""
 
@@ -9371,7 +9721,7 @@ msgstr ""
 #: src/blocks/reservation/app.js:699
 #: src/blocks/reservation/app.js:1315
 #: src/blocks/reservation/booking-confirm-app.js:333
-#: src/blocks/reservation/components/booking-summary-items.js:157
+#: src/blocks/reservation/components/booking-summary-items.js:218
 #: src/blocks/reservation/components/guest-result-frame.js:144
 msgid "Number of guests"
 msgstr ""
@@ -9778,57 +10128,53 @@ msgstr ""
 msgid "If needed, write the text for each language in the content."
 msgstr ""
 
-#: src/multilingual/class-service-menu-multilingual-meta-box.php:237
-msgid "Excerpt"
-msgstr ""
-
 #. translators: %s: Provider name.
-#: src/notifications/class-booking-notification-service.php:176
+#: src/notifications/class-booking-notification-service.php:177
 msgid "[ %s ] Please complete your reservation request (confirmation email)"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:182
-#: src/notifications/class-booking-notification-service.php:1627
+#: src/notifications/class-booking-notification-service.php:183
+#: src/notifications/class-booking-notification-service.php:1633
 msgid "Dear customer,"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:184
+#: src/notifications/class-booking-notification-service.php:185
 msgid "Your reservation request is not complete yet. Please open the following link to complete your request."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:189
+#: src/notifications/class-booking-notification-service.php:190
 msgid "When you open the link, your request will be complete and received as a tentative reservation. We will review the details and email you once your reservation is confirmed."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:190
+#: src/notifications/class-booking-notification-service.php:191
 msgid "When you open the link, your request will be complete and your reservation will be confirmed."
 msgstr ""
 
 #. translators: %s: Expiration date and time of the confirmation link.
-#: src/notifications/class-booking-notification-service.php:195
+#: src/notifications/class-booking-notification-service.php:196
 msgid "This link is valid until %s."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:198
+#: src/notifications/class-booking-notification-service.php:199
 msgid "If the link has expired, please make the reservation again from the reservation page."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:200
+#: src/notifications/class-booking-notification-service.php:201
 msgid "We check availability again when you open the link. If the date and time have been taken by another reservation in the meantime, the reservation cannot be made."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:208
+#: src/notifications/class-booking-notification-service.php:209
 msgid "The price shown is a guide. The amount in the email sent after confirmation is the final amount."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:211
+#: src/notifications/class-booking-notification-service.php:212
 msgid "If you do not recognize this email, please discard it without opening the link. No reservation will be created."
 msgstr ""
 
 #. translators: %s: Provider phone number.
-#: src/notifications/class-booking-notification-service.php:217
-#: src/notifications/class-booking-notification-service.php:1693
-#: src/notifications/class-booking-notification-service.php:1705
+#: src/notifications/class-booking-notification-service.php:218
+#: src/notifications/class-booking-notification-service.php:1703
+#: src/notifications/class-booking-notification-service.php:1715
 #: src/blocks/reservation/components/guest-cancel.js:269
 #: src/blocks/reservation/components/guest-verify-result.js:209
 #: src/blocks/shared/rest-error-message.js:140
@@ -9836,277 +10182,277 @@ msgid "TEL: %s"
 msgstr ""
 
 #. translators: 1: Check-in date and time, 2: Check-out date and time.
-#: src/notifications/class-booking-notification-service.php:303
-#: src/notifications/class-booking-notification-service.php:1888
+#: src/notifications/class-booking-notification-service.php:304
+#: src/notifications/class-booking-notification-service.php:1902
 msgid "Check-in %1$s / Check-out %2$s"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:321
-#: src/notifications/class-booking-notification-service.php:1331
+#: src/notifications/class-booking-notification-service.php:322
+#: src/notifications/class-booking-notification-service.php:1337
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:406
-#: src/blocks/reservation/components/booking-summary-items.js:135
+#: src/blocks/reservation/components/booking-summary-items.js:196
 #: src/blocks/reservation/lodging/lodging-booking-panel.js:1648
 #: src/blocks/reservation/lodging/lodging-confirm-summary.js:109
 msgid "Number of nights"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:360
-#: src/notifications/class-booking-notification-service.php:1363
+#: src/notifications/class-booking-notification-service.php:361
+#: src/notifications/class-booking-notification-service.php:1369
 msgid "TBD"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:558
+#: src/notifications/class-booking-notification-service.php:559
 msgid "Every 15 Minutes"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:804
+#: src/notifications/class-booking-notification-service.php:810
 msgid "This booking has no customer email address, so the email was not sent."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:823
+#: src/notifications/class-booking-notification-service.php:829
 msgid "Not sent because neither the representative email address nor the WordPress administration email address is a valid email address."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:825
+#: src/notifications/class-booking-notification-service.php:831
 msgid "Set the representative email address"
 msgstr ""
 
 #. translators: %1$s: Provider name, %2$d: Hours before reservation.
-#: src/notifications/class-booking-notification-service.php:994
+#: src/notifications/class-booking-notification-service.php:1000
 msgid "[%1$s] Reservation reminder (%2$d hours before)"
 msgstr ""
 
 #. translators: %d: Hours before reservation.
-#: src/notifications/class-booking-notification-service.php:1000
+#: src/notifications/class-booking-notification-service.php:1006
 msgid "This is a reminder for your reservation in %d hours."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1126
+#: src/notifications/class-booking-notification-service.php:1132
 msgid "It will be retried automatically."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1127
+#: src/notifications/class-booking-notification-service.php:1133
 msgid "It will not be retried further."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1379
+#: src/notifications/class-booking-notification-service.php:1385
 msgid "Customer"
 msgstr ""
 
 #. translators: %1$s: Provider name, %2$s: Booking status label.
-#: src/notifications/class-booking-notification-service.php:1440
+#: src/notifications/class-booking-notification-service.php:1446
 msgid "[ %1$s ][ %2$s ] A new reservation has been made."
 msgstr ""
 
 #. translators: %s: Provider name.
-#: src/notifications/class-booking-notification-service.php:1447
+#: src/notifications/class-booking-notification-service.php:1453
 msgid "[ %s ] Reservation confirmed"
 msgstr ""
 
 #. translators: %s: Provider name.
-#: src/notifications/class-booking-notification-service.php:1454
+#: src/notifications/class-booking-notification-service.php:1460
 msgid "[ %s ] Your reservation has been confirmed"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1455
+#: src/notifications/class-booking-notification-service.php:1461
 msgid "Your reservation has been confirmed."
 msgstr ""
 
 #. translators: %s: Provider name.
-#: src/notifications/class-booking-notification-service.php:1461
+#: src/notifications/class-booking-notification-service.php:1467
 msgid "[ %s ] Your reservation has been canceled"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1462
-#: src/notifications/class-booking-notification-service.php:1734
+#: src/notifications/class-booking-notification-service.php:1468
+#: src/notifications/class-booking-notification-service.php:1744
 msgid "Your reservation has been cancelled."
 msgstr ""
 
 #. translators: %s: Provider name.
-#: src/notifications/class-booking-notification-service.php:1468
+#: src/notifications/class-booking-notification-service.php:1474
 msgid "[ %s ] Reservation canceled"
 msgstr ""
 
 #. translators: %1$s: Provider name, %2$s: Booking status label.
-#: src/notifications/class-booking-notification-service.php:1476
+#: src/notifications/class-booking-notification-service.php:1482
 msgid "[ %1$s ][ %2$s ] Your reservation has been accepted."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1477
+#: src/notifications/class-booking-notification-service.php:1483
 msgid "We have tentatively accepted your reservation."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1493
+#: src/notifications/class-booking-notification-service.php:1499
 msgid "--- Reservation information ---"
 msgstr ""
 
 #. translators: %d: Booking ID.
-#: src/notifications/class-booking-notification-service.php:1497
+#: src/notifications/class-booking-notification-service.php:1503
 msgid "Reservation number: #%d"
 msgstr ""
 
 #. translators: %s: Booking status label.
-#: src/notifications/class-booking-notification-service.php:1501
+#: src/notifications/class-booking-notification-service.php:1507
 msgid "Status: %s"
 msgstr ""
 
 #. translators: %s: Menu title.
-#: src/notifications/class-booking-notification-service.php:1506
+#: src/notifications/class-booking-notification-service.php:1512
 msgid "Menu: %s"
 msgstr ""
 
 #. translators: %s: Reservation datetime range.
-#: src/notifications/class-booking-notification-service.php:1525
+#: src/notifications/class-booking-notification-service.php:1531
 msgid "Reservation date and time: %s"
 msgstr ""
 
 #. translators: %s: Price label.
-#: src/notifications/class-booking-notification-service.php:1590
+#: src/notifications/class-booking-notification-service.php:1596
 msgid "Price: %s"
 msgstr ""
 
 #. translators: %s: Customer name.
-#: src/notifications/class-booking-notification-service.php:1630
+#: src/notifications/class-booking-notification-service.php:1636
 msgid "Dear %s"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1635
+#: src/notifications/class-booking-notification-service.php:1641
 msgid "This reservation is tentative. It will be confirmed after we review it."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1638
+#: src/notifications/class-booking-notification-service.php:1644
 msgid "Your reservation is not yet confirmed. We will email you again once it is confirmed."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1640
+#: src/notifications/class-booking-notification-service.php:1646
 msgid "The name, requests and other details you entered when applying are not included in this email. They will appear in the email we send once your reservation is confirmed."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1642
+#: src/notifications/class-booking-notification-service.php:1648
 msgid "If you do not recognize this email, please cancel from the link under About cancellation below."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1644
+#: src/notifications/class-booking-notification-service.php:1650
 msgid "If you do not recognize this email, please contact us using the details at the end of this email."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1645
+#: src/notifications/class-booking-notification-service.php:1651
 msgid "If you do not recognize this email, please contact us."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1647
+#: src/notifications/class-booking-notification-service.php:1653
 msgid "Please check the following information."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1650
-#: src/notifications/class-booking-notification-service.php:1754
-#: src/notifications/class-booking-notification-service.php:1755
+#: src/notifications/class-booking-notification-service.php:1656
+#: src/notifications/class-booking-notification-service.php:1768
+#: src/notifications/class-booking-notification-service.php:1769
 msgid "Not provided"
 msgstr ""
 
 #. translators: %s: Customer contact value.
-#: src/notifications/class-booking-notification-service.php:1652
+#: src/notifications/class-booking-notification-service.php:1658
 msgid "Contact: %s"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1655
+#: src/notifications/class-booking-notification-service.php:1661
 msgid "Request contents/memo:"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1661
+#: src/notifications/class-booking-notification-service.php:1671
 msgid "--- Guidance ---"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1667
-#: src/notifications/class-booking-notification-service.php:1768
+#: src/notifications/class-booking-notification-service.php:1677
+#: src/notifications/class-booking-notification-service.php:1782
 msgid "--- Cancellation Policy ---"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1674
-#: src/notifications/class-booking-notification-service.php:1686
+#: src/notifications/class-booking-notification-service.php:1684
+#: src/notifications/class-booking-notification-service.php:1696
 msgid "--- About cancellation ---"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1675
+#: src/notifications/class-booking-notification-service.php:1685
 msgid "You can cancel this reservation from the link below."
 msgstr ""
 
 #. translators: %d: Hours before the reservation starts.
-#: src/notifications/class-booking-notification-service.php:1678
+#: src/notifications/class-booking-notification-service.php:1688
 msgid "You can cancel up to %d hours before your reservation starts."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1680
+#: src/notifications/class-booking-notification-service.php:1690
 msgid "Opening the link does not cancel your reservation. Please press the cancel button on the page."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1682
+#: src/notifications/class-booking-notification-service.php:1692
 msgid "This link is for you only. Please do not share it with others."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1690
+#: src/notifications/class-booking-notification-service.php:1700
 msgid "The deadline for cancellation requests has passed, so you cannot cancel this reservation on the web. Please call us."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1691
+#: src/notifications/class-booking-notification-service.php:1701
 msgid "You cannot cancel this reservation on the web. Please call us."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1696
+#: src/notifications/class-booking-notification-service.php:1706
 msgid "The deadline for cancellation requests has passed, so you cannot cancel this reservation on the web. Please contact us directly."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1697
+#: src/notifications/class-booking-notification-service.php:1707
 msgid "You cannot cancel this reservation on the web. Please contact us directly."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1714
+#: src/notifications/class-booking-notification-service.php:1724
 msgid "If you do not recognize this email, please discard it."
 msgstr ""
 
 #. translators: %s: Booking status label.
-#: src/notifications/class-booking-notification-service.php:1737
+#: src/notifications/class-booking-notification-service.php:1747
 msgid "A new %s has been registered."
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1743
+#: src/notifications/class-booking-notification-service.php:1753
 msgid "Manage this reservation"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1751
+#: src/notifications/class-booking-notification-service.php:1765
 msgid "--- Customer information ---"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1761
+#: src/notifications/class-booking-notification-service.php:1775
 msgid "Note:"
 msgstr ""
 
-#: src/notifications/class-booking-notification-service.php:1764
+#: src/notifications/class-booking-notification-service.php:1778
 msgid "Needs review: This request requires your attention. Check the details in the admin screen before confirming."
 msgstr ""
 
 #. translators: 1: Date text, 2: Day of week, 3: Time text.
-#: src/notifications/class-booking-notification-service.php:1839
+#: src/notifications/class-booking-notification-service.php:1853
 msgid "%1$s (%2$s) %3$s"
 msgstr ""
 
 #. translators: 1: number of guests included in the tour fee with unit (e.g. 3 guests), 2: tour fee (the basic price of one tour).
-#: src/notifications/class-booking-notification-service.php:2009
+#: src/notifications/class-booking-notification-service.php:2023
 msgid "Tour fee (up to %1$s): %2$s"
 msgstr ""
 
 #. translators: %s: tour fee (the basic price of one tour).
-#: src/notifications/class-booking-notification-service.php:2015
+#: src/notifications/class-booking-notification-service.php:2029
 msgid "Tour fee: %s"
 msgstr ""
 
 #. translators: 1: total extra guest fee, 2: breakdown by price category (e.g. Child ¥1,500 × 1 guest).
-#: src/notifications/class-booking-notification-service.php:2022
+#: src/notifications/class-booking-notification-service.php:2036
 msgid "Extra guest fee: %1$s (%2$s)"
 msgstr ""
 
 #. translators: 1: nomination fee label, 2: nomination fee amount.
-#: src/notifications/class-booking-notification-service.php:2069
+#: src/notifications/class-booking-notification-service.php:2083
 msgid "+ %1$s %2$s"
 msgstr ""
 
@@ -10163,7 +10509,7 @@ msgstr ""
 
 #: src/post-types/class-booking-post-type.php:47
 #: src/post-types/class-resource-post-type.php:50
-#: src/post-types/class-service-menu-post-type.php:391
+#: src/post-types/class-service-menu-post-type.php:394
 msgid "New addition"
 msgstr ""
 
@@ -10210,14 +10556,14 @@ msgstr ""
 #. translators: %s: Resource label (singular).
 #. translators: %s: メニューの呼び方。
 #: src/post-types/class-resource-post-type.php:54
-#: src/post-types/class-service-menu-post-type.php:409
+#: src/post-types/class-service-menu-post-type.php:412
 msgid "Edit %s"
 msgstr ""
 
 #. translators: %s: Resource label (singular).
 #. translators: %s: メニューの呼び方。
 #: src/post-types/class-resource-post-type.php:56
-#: src/post-types/class-service-menu-post-type.php:417
+#: src/post-types/class-service-menu-post-type.php:420
 msgid "New %s"
 msgstr ""
 
@@ -10245,8 +10591,8 @@ msgstr ""
 #. translators: %s: メニューの呼び方。
 #. translators: %s: resource label (plural), e.g. "Staff".
 #: src/post-types/class-resource-post-type.php:66
-#: src/post-types/class-service-menu-post-type.php:457
-#: src/post-types/class-service-menu-post-type.php:1746
+#: src/post-types/class-service-menu-post-type.php:460
+#: src/post-types/class-service-menu-post-type.php:1728
 msgid "All %s"
 msgstr ""
 
@@ -10263,7 +10609,7 @@ msgstr ""
 #. translators: %s: Resource label (singular).
 #. translators: %s: メニューの呼び方。
 #: src/post-types/class-resource-post-type.php:72
-#: src/post-types/class-service-menu-post-type.php:481
+#: src/post-types/class-service-menu-post-type.php:484
 msgid "Insert into %s"
 msgstr ""
 
@@ -10272,389 +10618,389 @@ msgstr ""
 msgid "Upload to this %s"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:362
-#: src/post-types/class-service-menu-post-type.php:369
-#: src/post-types/class-service-menu-post-type.php:384
+#: src/post-types/class-service-menu-post-type.php:365
+#: src/post-types/class-service-menu-post-type.php:372
+#: src/post-types/class-service-menu-post-type.php:387
 msgid "Service Menu"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:376
+#: src/post-types/class-service-menu-post-type.php:379
 msgid "BM Service"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:378
+#: src/post-types/class-service-menu-post-type.php:381
 msgid "BM %s"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:407
+#: src/post-types/class-service-menu-post-type.php:410
 msgid "Edit service menu"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:415
+#: src/post-types/class-service-menu-post-type.php:418
 msgid "New service menu"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:423
+#: src/post-types/class-service-menu-post-type.php:426
 msgid "Display service menu"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:431
+#: src/post-types/class-service-menu-post-type.php:434
 msgid "Search service menu"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:433
+#: src/post-types/class-service-menu-post-type.php:436
 msgid "Search %s"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:439
+#: src/post-types/class-service-menu-post-type.php:442
 msgid "Service menu not found."
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:441
+#: src/post-types/class-service-menu-post-type.php:444
 msgid "No %s found."
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:447
+#: src/post-types/class-service-menu-post-type.php:450
 msgid "There is no service menu in the trash can."
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:449
+#: src/post-types/class-service-menu-post-type.php:452
 msgid "No %s found in Trash."
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:455
+#: src/post-types/class-service-menu-post-type.php:458
 msgid "All services"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:463
+#: src/post-types/class-service-menu-post-type.php:466
 msgid "Service menu archive"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:465
+#: src/post-types/class-service-menu-post-type.php:468
 msgid "%s archives"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:471
+#: src/post-types/class-service-menu-post-type.php:474
 msgid "Service menu attributes"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:473
+#: src/post-types/class-service-menu-post-type.php:476
 msgid "%s attributes"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:479
+#: src/post-types/class-service-menu-post-type.php:482
 msgid "Insert into service menu"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:487
+#: src/post-types/class-service-menu-post-type.php:490
 msgid "Upload to this service menu"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:489
+#: src/post-types/class-service-menu-post-type.php:492
 msgid "Uploaded to this %s"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:572
+#: src/post-types/class-service-menu-post-type.php:575
 msgid "Fee"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:657
+#: src/post-types/class-service-menu-post-type.php:660
 msgid "Hidden"
 msgstr ""
 
 #. translators: %s: minutes.
 #. translators: %s: buffer minutes.
-#: src/post-types/class-service-menu-post-type.php:701
-#: src/post-types/class-service-menu-post-type.php:728
+#: src/post-types/class-service-menu-post-type.php:704
+#: src/post-types/class-service-menu-post-type.php:731
 msgid "%s minutes"
 msgstr ""
 
 #. translators: %s: hours.
-#: src/post-types/class-service-menu-post-type.php:716
+#: src/post-types/class-service-menu-post-type.php:719
 msgid "%s hours ago"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:830
+#: src/post-types/class-service-menu-post-type.php:833
 msgid "Ended"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1015
+#: src/post-types/class-service-menu-post-type.php:1018
 msgid "This menu uses price categories, so the basic price is not used for bookings."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1017
+#: src/post-types/class-service-menu-post-type.php:1020
 msgid "This %1$s uses price categories, so the basic price is not used for bookings."
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1022
+#: src/post-types/class-service-menu-post-type.php:1025
 msgid "Edit price categories"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1056
+#: src/post-types/class-service-menu-post-type.php:1059
 msgid "Ignored if this service menu does not use staff nomination."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1058
+#: src/post-types/class-service-menu-post-type.php:1061
 msgid "Ignored if this %1$s does not use staff nomination."
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1167
+#: src/post-types/class-service-menu-post-type.php:1170
 msgid "This option requires detailed settings. Edit it in the full service menu editor."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1169
+#: src/post-types/class-service-menu-post-type.php:1172
 msgid "This option requires detailed settings."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1169
+#: src/post-types/class-service-menu-post-type.php:1172
 msgid "Edit it in the full %1$s editor."
 msgstr ""
 
 #. translators: %s: resource label (plural), e.g. "Staff".
-#: src/post-types/class-service-menu-post-type.php:1376
+#: src/post-types/class-service-menu-post-type.php:1388
 msgid "No %s have been selected to be in charge."
 msgstr ""
 
 #. translators: 1: resource label (plural), e.g. "Staff". 2: label of the "All ... can be in charge" option.
-#: src/post-types/class-service-menu-post-type.php:1380
+#: src/post-types/class-service-menu-post-type.php:1392
 msgid "Check the %1$s, or select \"%2$s\"."
 msgstr ""
 
 #. translators: %s: resource label (plural), e.g. "Staff".
-#: src/post-types/class-service-menu-post-type.php:1761
+#: src/post-types/class-service-menu-post-type.php:1743
 msgid "Available %s"
 msgstr ""
 
 #. translators: %s: resource label (plural), e.g. "Staff".
-#: src/post-types/class-service-menu-post-type.php:1776
+#: src/post-types/class-service-menu-post-type.php:1758
 msgid "All %s can be in charge"
 msgstr ""
 
 #. translators: %s: resource label (plural), e.g. "Staff".
-#: src/post-types/class-service-menu-post-type.php:1791
+#: src/post-types/class-service-menu-post-type.php:1773
 msgid "Choose which %s can be in charge"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1836
-#: src/post-types/class-service-menu-post-type.php:1844
-#: src/post-types/class-service-menu-post-type.php:1916
+#: src/post-types/class-service-menu-post-type.php:1818
+#: src/post-types/class-service-menu-post-type.php:1826
+#: src/post-types/class-service-menu-post-type.php:1898
 msgid "Service Tag"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1838
-#: src/post-types/class-service-menu-post-type.php:1846
-#: src/post-types/class-service-menu-post-type.php:1918
+#: src/post-types/class-service-menu-post-type.php:1820
+#: src/post-types/class-service-menu-post-type.php:1828
+#: src/post-types/class-service-menu-post-type.php:1900
 msgid "%s tag"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1852
+#: src/post-types/class-service-menu-post-type.php:1834
 msgid "Find your service tag"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1854
+#: src/post-types/class-service-menu-post-type.php:1836
 msgid "Search %s tags"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1860
+#: src/post-types/class-service-menu-post-type.php:1842
 msgid "All service tags"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1862
+#: src/post-types/class-service-menu-post-type.php:1844
 msgid "All %s tags"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1868
+#: src/post-types/class-service-menu-post-type.php:1850
 msgid "Parent service tag"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1870
+#: src/post-types/class-service-menu-post-type.php:1852
 msgid "Parent %s tag"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1876
+#: src/post-types/class-service-menu-post-type.php:1858
 msgid "Parent service tag:"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1878
+#: src/post-types/class-service-menu-post-type.php:1860
 msgid "Parent %s tag:"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1884
+#: src/post-types/class-service-menu-post-type.php:1866
 msgid "Edit service tag"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1886
+#: src/post-types/class-service-menu-post-type.php:1868
 msgid "Edit %s tag"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1892
+#: src/post-types/class-service-menu-post-type.php:1874
 msgid "Update service tag"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1894
+#: src/post-types/class-service-menu-post-type.php:1876
 msgid "Update %s tag"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1900
+#: src/post-types/class-service-menu-post-type.php:1882
 msgid "Add service tag"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1902
+#: src/post-types/class-service-menu-post-type.php:1884
 msgid "Add %s tag"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1908
+#: src/post-types/class-service-menu-post-type.php:1890
 msgid "New Service Tag Name"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1910
+#: src/post-types/class-service-menu-post-type.php:1892
 msgid "New %s tag name"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1952
-#: src/post-types/class-service-menu-post-type.php:1960
+#: src/post-types/class-service-menu-post-type.php:1934
+#: src/post-types/class-service-menu-post-type.php:1942
 msgid "Service Menu Group"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1954
-#: src/post-types/class-service-menu-post-type.php:1962
-#: src/post-types/class-service-menu-post-type.php:2034
+#: src/post-types/class-service-menu-post-type.php:1936
+#: src/post-types/class-service-menu-post-type.php:1944
+#: src/post-types/class-service-menu-post-type.php:2016
 msgid "%s group"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1968
+#: src/post-types/class-service-menu-post-type.php:1950
 msgid "Search service menu group"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1970
+#: src/post-types/class-service-menu-post-type.php:1952
 msgid "Search %s groups"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1976
+#: src/post-types/class-service-menu-post-type.php:1958
 msgid "All service menu groups"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1978
+#: src/post-types/class-service-menu-post-type.php:1960
 msgid "All %s groups"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1984
+#: src/post-types/class-service-menu-post-type.php:1966
 msgid "Parent service menu group"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1986
+#: src/post-types/class-service-menu-post-type.php:1968
 msgid "Parent %s group"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:1992
+#: src/post-types/class-service-menu-post-type.php:1974
 msgid "Parent service menu group:"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:1994
+#: src/post-types/class-service-menu-post-type.php:1976
 msgid "Parent %s group:"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:2000
+#: src/post-types/class-service-menu-post-type.php:1982
 msgid "Edit service menu group"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:2002
+#: src/post-types/class-service-menu-post-type.php:1984
 msgid "Edit %s group"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:2008
+#: src/post-types/class-service-menu-post-type.php:1990
 msgid "Update service menu group"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:2010
+#: src/post-types/class-service-menu-post-type.php:1992
 msgid "Update %s group"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:2016
+#: src/post-types/class-service-menu-post-type.php:1998
 msgid "Add service menu group"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:2018
+#: src/post-types/class-service-menu-post-type.php:2000
 msgid "Add %s group"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:2024
+#: src/post-types/class-service-menu-post-type.php:2006
 msgid "New Service Menu Group Name"
 msgstr ""
 
 #. translators: %s: メニューの呼び方。
-#: src/post-types/class-service-menu-post-type.php:2026
+#: src/post-types/class-service-menu-post-type.php:2008
 msgid "New %s group name"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:2032
+#: src/post-types/class-service-menu-post-type.php:2014
 msgid "Service Group"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:2071
-#: src/post-types/class-service-menu-post-type.php:2098
+#: src/post-types/class-service-menu-post-type.php:2053
+#: src/post-types/class-service-menu-post-type.php:2080
 msgid "Display mode when displaying all items"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:2073
-#: src/post-types/class-service-menu-post-type.php:2101
+#: src/post-types/class-service-menu-post-type.php:2055
+#: src/post-types/class-service-menu-post-type.php:2083
 msgid "Use common settings"
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:2077
-#: src/post-types/class-service-menu-post-type.php:2105
+#: src/post-types/class-service-menu-post-type.php:2059
+#: src/post-types/class-service-menu-post-type.php:2087
 msgid "Applies only when the menu loop displays all groups."
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:3471
+#: src/post-types/class-service-menu-post-type.php:3430
 msgid "Primary service menu group information."
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:3495
+#: src/post-types/class-service-menu-post-type.php:3454
 msgid "Minimum number of guests required to book this menu when staff nomination is used (0 = no restriction)."
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:3513
+#: src/post-types/class-service-menu-post-type.php:3472
 msgid "Price unit of the menu that is in effect on this site (per_guest or per_booking)."
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:3531
+#: src/post-types/class-service-menu-post-type.php:3490
 msgid "Extra guest fee of the per-tour menu that is in effect on this site (enabled and the number of guests included in the basic price)."
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:3550
+#: src/post-types/class-service-menu-post-type.php:3509
 msgid "Reservation screen settings for a plan billed per night (null when the menu is not billed per night)."
 msgstr ""
 
-#: src/post-types/class-service-menu-post-type.php:3569
+#: src/post-types/class-service-menu-post-type.php:3528
 msgid "IDs of the resources (staff) that can be in charge of this menu, with \"all resources\" expanded to the published resources."
 msgstr ""
 
@@ -12090,6 +12436,10 @@ msgstr ""
 msgid "Only one scheduled search block can be used per page. Delete extra blocks."
 msgstr ""
 
+#: src/blocks/policy-links/index.js:29
+msgid "Display policies"
+msgstr ""
+
 #: src/blocks/reservation-button/edit.js:62
 msgid "Auto (current plan)"
 msgstr ""
@@ -12849,11 +13199,53 @@ msgstr ""
 msgid "Please select"
 msgstr ""
 
-#: src/blocks/reservation/components/booking-summary-items.js:121
+#: src/blocks/reservation/components/booking-summary-items.js:24
+msgid "Refund amount"
+msgstr ""
+
+#: src/blocks/reservation/components/booking-summary-items.js:29
+msgid "No refund"
+msgstr ""
+
+#: src/blocks/reservation/components/booking-summary-items.js:36
+msgctxt "Heading of the row on a canceled reservation card"
+msgid "Payment"
+msgstr ""
+
+#: src/blocks/reservation/components/booking-summary-items.js:41
+msgid "No charge"
+msgstr ""
+
+#: src/blocks/reservation/components/booking-summary-items.js:49
+msgid "Full refund"
+msgstr ""
+
+#: src/blocks/reservation/components/booking-summary-items.js:50
+msgid "Partial refund"
+msgstr ""
+
+#: src/blocks/reservation/components/booking-summary-items.js:51
+msgid "Refund in progress"
+msgstr ""
+
+#: src/blocks/reservation/components/booking-summary-items.js:52
+msgid "Refund not completed"
+msgstr ""
+
+#: src/blocks/reservation/components/booking-summary-items.js:65
+msgid "Please contact the store."
+msgstr ""
+
+#: src/blocks/reservation/components/booking-summary-items.js:182
 #: src/blocks/reservation/components/guest-verify-result.js:307
 #: src/blocks/reservation/lodging/lodging-booking-panel.js:1728
 #: src/blocks/reservation/lodging/lodging-confirm-summary.js:97
 msgid "Estimated check-in time"
+msgstr ""
+
+#. translators: %s: refund status label, e.g. Full refund
+#: src/blocks/reservation/components/booking-summary-items.js:309
+msgid "(%s)"
 msgstr ""
 
 #: src/blocks/reservation/components/customer-address-field.js:57
@@ -13086,11 +13478,6 @@ msgstr ""
 #: src/blocks/reservation/components/required-label-text.js:25
 msgctxt "form field label with a required mark"
 msgid "%s (required)"
-msgstr ""
-
-#. translators: %s: link text (e.g. Privacy policy)
-#: src/blocks/reservation/components/reservation-footer.js:88
-msgid "%s (opens in a new tab)"
 msgstr ""
 
 #: src/blocks/reservation/components/reservation-header-nav.js:66
@@ -13476,7 +13863,7 @@ msgid "Guests beyond %1$s are charged an extra fee per guest per night (%2$s)."
 msgstr ""
 
 #. translators: %s: price amount
-#: src/blocks/shared/pricing.js:67
+#: src/blocks/shared/pricing.js:82
 msgid "$%s"
 msgstr ""
 
@@ -13571,6 +13958,36 @@ msgctxt "block keyword"
 msgid "search"
 msgstr ""
 
+#: src/blocks/policy-links/block.json
+msgctxt "block title"
+msgid "Terms and Policy Links"
+msgstr ""
+
+#: src/blocks/policy-links/block.json
+msgctxt "block keyword"
+msgid "policy"
+msgstr ""
+
+#: src/blocks/policy-links/block.json
+msgctxt "block keyword"
+msgid "cancellation"
+msgstr ""
+
+#: src/blocks/policy-links/block.json
+msgctxt "block keyword"
+msgid "privacy"
+msgstr ""
+
+#: src/blocks/policy-links/block.json
+msgctxt "block keyword"
+msgid "terms"
+msgstr ""
+
+#: src/blocks/policy-links/block.json
+msgctxt "block description"
+msgid "Display BM Settings policies as popups for text or links for URLs."
+msgstr ""
+
 #: src/blocks/reservation-button/block.json
 msgctxt "block title"
 msgid "Proceed to Reservation Button"
@@ -13599,7 +14016,4 @@ msgstr ""
 #: src/blocks/reservation/block.json
 msgctxt "block description"
 msgid "This is a reservation UI that allows you to select menus and search for available slots."
-msgstr ""
-
-msgid "Regular holidays cannot be specified when regular holidays are disabled."
 msgstr ""

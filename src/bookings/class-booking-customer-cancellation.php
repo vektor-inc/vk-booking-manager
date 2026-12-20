@@ -24,8 +24,11 @@ use VKBookingManager\ProviderSettings\Settings_Repository;
 use WP_Error;
 use function __;
 use function current_time;
+use function error_log; // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- 拡張プラグインの不具合を管理者が追跡できるよう記録する（個人情報は含めない）。
+use function get_class;
 use function get_post_meta;
 use function sanitize_text_field;
+use function sprintf;
 use function update_post_meta;
 
 /**
@@ -167,7 +170,8 @@ class Booking_Customer_Cancellation {
 	 * 予約をキャンセルする。
 	 *
 	 * すでにキャンセル済みなら、何もせず成功を返す（二重送信でエラーにしない）。
-	 * キャンセルしたら、お客様・店舗へのキャンセル通知メールと外部連携への通知まで行う。
+	 * キャンセルしたら、外部連携への通知（決済プラグインの返金など）のあとに、お客様・店舗へのキャンセル通知メールを送る。
+	 * メールに返金額を載せるため、通知はメールより先に行う。通知先が例外を出しても、メールは必ず送る。
 	 *
 	 * @param int $booking_id 予約の投稿 ID。本人確認は呼び出し側で済ませておく。
 	 * @return true|WP_Error 成功なら true。
@@ -193,11 +197,28 @@ class Booking_Customer_Cancellation {
 		$event_before = $this->event_dispatcher->capture_snapshot( $booking_id );
 
 		update_post_meta( $booking_id, self::META_STATUS, self::STATUS_CANCELLED );
+
+		// 外部連携への通知を先に行う（決済プラグインがここで返金し、メールに載せる返金額が決まる）。
+		try {
+			$this->event_dispatcher->dispatch_change( $booking_id, $event_before );
+		} catch ( \Throwable $e ) {
+			// キャンセルは成立済みのため、通知先の例外でメールを止めず、管理者が追跡できるようログだけ残す。
+			// 例外のメッセージ（外部プラグインが作る文字列。支払い ID や改行を含みうる）・予約の内容（個人情報）・スタックトレースは記録しない。
+			// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log -- 拡張プラグインの不具合を管理者が追跡できるよう記録する（個人情報は含めない）。
+			error_log(
+				sprintf(
+					'[vkbm] vkbm_booking_state_changed callback failed on customer cancellation. booking_id=%d exception=%s at=%s:%d',
+					$booking_id,
+					get_class( $e ),
+					$e->getFile(),
+					$e->getLine()
+				)
+			);
+		}
+
 		if ( $this->notification_service ) {
 			$this->notification_service->handle_customer_cancellation( $booking_id );
 		}
-
-		$this->event_dispatcher->dispatch_change( $booking_id, $event_before );
 
 		return true;
 	}

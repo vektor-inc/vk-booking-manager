@@ -1434,7 +1434,14 @@ $vkbm-plan-summary-control-height: 44px;
 }
 
 .vkbm-confirm__summary--cancelled {
-	opacity: 0.6;
+	// カード全体を半透明にすると文字と背景のコントラストが足りなくなるため、文字色だけを薄くする。
+	color: var(--vkbm--color--text-secondary, #666);
+}
+
+// 金額だけ赤が残ると、キャンセル済みなのに請求額が主役に見えるため、カードの文字色にそろえる。
+// 金額の色（0,1,0）より詳細度が高いので、ソース順に依存しない。
+.vkbm-confirm__summary--cancelled .vkbm-confirm__summary-item-value--price {
+	color: inherit;
 }
 
 .vkbm-confirm__summary-title {
@@ -1654,10 +1661,27 @@ $vkbm-plan-summary-control-height: 44px;
 
 }
 
+// 返金額の行: 値の下に問い合わせの案内を続けるため、折り返した行も右に揃える。
+// 翻訳される文言で <br> や語単位の nowrap を入れられないため、文節の境目で折り返す（非対応のブラウザでは従来の折り返し）。
+.vkbm-confirm__summary-item--refund .vkbm-confirm__summary-item-value {
+	text-align: right;
+	line-break: strict;
+	word-break: auto-phrase;
+}
+
+.vkbm-confirm__summary-item-note {
+	display: block;
+}
+
 @container (max-width: 499px) {
 
 	.vkbm-confirm__summary-item {
 		display: block;
+
+		// 縦積みでは値を左に揃える（見出しと同じ側）。
+		&--refund &-value {
+			text-align: left;
+		}
 
 		&-title,
 		&-value {

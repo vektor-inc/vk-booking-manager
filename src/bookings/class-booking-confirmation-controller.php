@@ -439,12 +439,9 @@ class Booking_Confirmation_Controller {
 		// resolve_staff_ids() の無料版分岐と同じ「無料版では resource_id を信用しない」
 		// 方針をここでも揃えることで、下書き生成経路が将来変わっても後段（定員判定・
 		// META_RESOURCE_ID 保存）が無料版で古い／改竄された resource_id を受け取らない。
-		$staff_id = Staff_Editor::is_enabled() ? (int) ( $draft['resource_id'] ?? 0 ) : 0;
-		// 泊の下書き（チェックイン日・チェックアウト日・客室）かどうか。客室は常に下書きの resource_id を使う。
+		// 泊の下書き（チェックイン日・チェックアウト日・客室）は、客室として常に下書きの resource_id を使う。
+		$staff_id         = $this->resolve_draft_staff_id( $draft );
 		$is_lodging_draft = isset( $draft['lodging'] ) && is_array( $draft['lodging'] );
-		if ( $is_lodging_draft ) {
-			$staff_id = (int) ( $draft['resource_id'] ?? 0 );
-		}
 		// #431: 予約時に指定されたリソースタグ（ターム ID配列・AND条件）。下書きに保存済みの値をそのまま使う
 		// （利用者からの改竄を受け付けない。空配列はタグ絞り込みなしを意味する）。
 		// 正規化ルールは Resource_Tag_Id_List::normalize() に一元化している（同じ処理を複数箇所へ重複させないため）。
@@ -777,48 +774,14 @@ class Booking_Confirmation_Controller {
 				}
 
 				// 決済プラグインの payment_check フィルター用に wp_insert_post() より前に料金を確定する。
-				$service_base_price = $price_hidden ? 0 : max( 0, (int) get_post_meta( $menu_id, '_vkbm_base_price', true ) );
-				$nomination_fee     = isset( $draft['nomination_fee'] ) ? (int) $draft['nomination_fee'] : 0;
-				// #391: サイト全体の判定からメニュー単位の判定へ置き換え。既存メニュー（新メタ未設定＝指名を使う）は
-				// サイト全体の設定と等価な結果になるため、この置き換えで既存メニューの挙動は変わらない。
-				if ( ! Staff_Editor::is_nomination_enabled_for_menu( $menu_id ) ) {
-					$nomination_fee = 0;
-				}
-				$disable_nomination_fee = (string) get_post_meta( $menu_id, '_vkbm_disable_nomination_fee', true );
-				// 宿泊のサイトは時間枠のプランでも指名料を 0 円にする（下書きに残った金額も使わない）。
-				if ( $price_hidden || '1' === $disable_nomination_fee || Lodging_Price::is_nomination_fee_disabled_for_site() ) {
-					$nomination_fee = 0;
-				} elseif ( $nomination_fee <= 0 && $is_staff_preferred && $staff_id > 0 ) {
-					$nomination_fee = $this->get_staff_nomination_fee( $menu_id, $staff_id );
-				}
-				// 料金区分が定義されている場合は Σ(区分料金 × 区分人数) + 指名料 + 貸し切り料金。
-				// 区分未定義は従来どおり サービス基本料金 × 人数 + 指名料 + 貸し切り料金（完全後方互換）。
-				// 料金はクライアントから送られた金額を信用せず、サーバ保存メタを正として再計算する。
-				// 1ツアーあたりのメニューは人数を掛けず基本料金そのまま（#1002）。計算は Booking_Price に集約している。
-				$price_unit = $price_hidden ? Booking_Price::UNIT_PER_GUEST : Service_Menu_Post_Type::get_price_unit( $menu_id );
-				// 1ツアーあたりで規定人数を超えた分の追加料金を使う予約は、基本料金に含まれる人数を超えた人数の内訳を求める（#1003）。
-				$extra_guest_tiers = array();
-				$included_guests   = Service_Menu_Post_Type::get_included_guests( $menu_id );
-				if ( ! $price_hidden && Booking_Price::is_per_booking( $price_unit ) && array() !== $guest_tiers ) {
-					$extra_guest_tiers = Booking_Price::resolve_extra_guest_tiers( $guest_tiers, $included_guests );
-				}
-				$base_total_price = Booking_Price::calculate_total(
-					array(
-						'price_unit'        => $price_unit,
-						'base_price'        => $service_base_price,
-						'guests'            => $guests,
-						'guest_tiers'       => $price_hidden ? array() : $guest_tiers,
-						'extra_guest_tiers' => $extra_guest_tiers,
-						'nomination_fee'    => $nomination_fee,
-						'exclusive_fee'     => $exclusive_fee,
-					)
-				);
-				if ( null !== $lodging_stay ) {
-					// 泊の予約は、サーバーの設定から計算した合計（（プランの料金＋客室の追加料金）× 泊数）を使う。
-					// 客室の追加料金は合計に含めるため、指名料としては保存しない。
-					$nomination_fee   = 0;
-					$base_total_price = (int) $lodging_stay['price']['total'];
-				}
+				// 下書き時点で合計を返す calculate_draft_total_price() と同じ計算（calculate_base_total_price()）を通す。
+				$price_result       = $this->calculate_base_total_price( $draft, $menu_id, $guests, $guest_tiers, $exclusive_fee, $lodging_stay, $is_staff_preferred, $staff_id );
+				$base_total_price   = $price_result['total_price'];
+				$nomination_fee     = $price_result['nomination_fee'];
+				$service_base_price = $price_result['service_base_price'];
+				$price_unit         = $price_result['price_unit'];
+				$extra_guest_tiers  = $price_result['extra_guest_tiers'];
+				$included_guests    = $price_result['included_guests'];
 
 				/**
 				 * 決済プラグインが payment_intent_id を検証する拡張ポイント。
@@ -1324,6 +1287,186 @@ class Booking_Confirmation_Controller {
 	}
 
 	/**
+	 * 下書きから、予約の合計金額（円）を返す。決済プラグインが予約確定より前に仮押さえ金額を決めるための公開メソッド。
+	 *
+	 * 予約確定が vkbm_booking_payment_check に渡す $base_total_price と同じ計算（calculate_base_total_price()）で求める。
+	 * 人数・料金区分・貸し切り料金・泊の滞在は、確定と同じ resolve_draft_guests() / resolve_user_exclusive() / prepare_draft_availability() で決める。
+	 * 確かめるのは、メニューの投稿があること（サービスメニューで、公開中。非公開は管理権限のあるユーザーのみ）、人数・料金区分・貸し切りの条件と、泊の日程・客室、指名に担当があること。
+	 * 時間枠の空き・予約できる日・提供期間・ロックは確かめない（金額は枠に依存しない）ため、金額が返っても確定で断られることがある。
+	 * 担当スタッフは下書きの resource_id だけで決める。指名料は指名した予約（担当が確定している）だけにかかり、自動割当（resource_id なし）では 0 円のため、割り当て結果で金額は変わらない。
+	 *
+	 * @since 3.25.0
+	 *
+	 * @param array<string,mixed> $draft 予約の下書き（トランジェントに保存した配列）。
+	 * @return int|WP_Error 合計金額（円）。下書きが不正、人数・貸し切り・泊の日程が受け付けられない、担当のない指名の場合は WP_Error。
+	 */
+	public function calculate_draft_total_price( array $draft ) {
+		$menu_id   = (int) ( $draft['menu_id'] ?? 0 );
+		$menu_post = $menu_id > 0 ? get_post( $menu_id ) : null;
+		// メニューの投稿がない・サービスメニュー以外・非公開（確定と同じく、管理権限のないユーザーには予約できない）なら、0 円を返さず不正な下書きとする。
+		$is_menu_usable = $menu_post instanceof \WP_Post
+			&& Service_Menu_Post_Type::POST_TYPE === $menu_post->post_type
+			&& ( 'publish' === $menu_post->post_status || $this->availability_service->can_book_private_menu() );
+		if ( ! $is_menu_usable ) {
+			return new WP_Error(
+				'invalid_draft',
+				__( 'Temporary reservation data contents are incomplete.', 'vk-booking-manager' ),
+				array( 'status' => 400 )
+			);
+		}
+
+		// 人数・料金区分、貸し切り料金を確定と同じ手順で決める。
+		$guest_counts = $this->resolve_draft_guests( $draft );
+		if ( is_wp_error( $guest_counts ) ) {
+			return $guest_counts;
+		}
+		$guests      = $guest_counts['guests'];
+		$guest_tiers = $guest_counts['guest_tiers'];
+		$exclusive   = $this->resolve_user_exclusive( $draft, $menu_id, $guests );
+		if ( is_wp_error( $exclusive ) ) {
+			return $exclusive;
+		}
+
+		// 泊の下書きは、確定と同じ検証済みの滞在（泊数・合計）を使う。
+		$lodging_stay = null;
+		if ( isset( $draft['lodging'] ) && is_array( $draft['lodging'] ) ) {
+			$availability = $this->prepare_draft_availability( $draft, $guests, $guest_tiers );
+			if ( is_wp_error( $availability ) ) {
+				return $availability;
+			}
+			$lodging_stay = $availability['lodging'];
+		}
+
+		// 指名料がかかるのは、担当が確定している指名予約だけ。担当のない指名は確定でも断られるため、金額を返さない。
+		$staff_id           = $this->resolve_draft_staff_id( $draft );
+		$is_staff_preferred = $this->is_draft_staff_preferred( $draft, $staff_id );
+		if ( $is_staff_preferred && $staff_id <= 0 ) {
+			return new WP_Error(
+				'staff_assignment_failed',
+				sprintf(
+					/* translators: %s: Resource label (singular). */
+					__( 'Could not assign person %s. Please try a different frame.', 'vk-booking-manager' ),
+					vkbm_get_resource_label_singular()
+				),
+				array( 'status' => 409 )
+			);
+		}
+
+		$price_result = $this->calculate_base_total_price( $draft, $menu_id, $guests, $guest_tiers, $exclusive['exclusive_fee'], $lodging_stay, $is_staff_preferred, $staff_id );
+
+		return $price_result['total_price'];
+	}
+
+	/**
+	 * 下書きの resource_id から、担当（指名）の ID を決める。
+	 *
+	 * 無料版はスタッフ指名機能が無いため 0。泊の下書きは客室の ID。
+	 *
+	 * @param array<string,mixed> $draft 下書き。
+	 * @return int 担当の ID。指名なしは 0。
+	 */
+	private function resolve_draft_staff_id( array $draft ): int {
+		if ( isset( $draft['lodging'] ) && is_array( $draft['lodging'] ) ) {
+			return (int) ( $draft['resource_id'] ?? 0 );
+		}
+
+		return Staff_Editor::is_enabled() ? (int) ( $draft['resource_id'] ?? 0 ) : 0;
+	}
+
+	/**
+	 * 下書きの指名フラグ・担当から、指名予約として扱うかを判定する（担当割当の結果は見ない）。
+	 *
+	 * 無料版は常に false。改竄対策として、フラグがなくても、指名を使うメニューで特定の担当が指定された時間枠の下書きは指名として扱う。
+	 *
+	 * @param array<string,mixed> $draft    下書き。
+	 * @param int                 $staff_id 下書きの担当 ID。
+	 * @return bool 指名予約として扱うなら true。
+	 */
+	private function is_draft_staff_preferred( array $draft, int $staff_id ): bool {
+		if ( ! Staff_Editor::is_enabled() ) {
+			return false;
+		}
+		if ( ! empty( $draft['is_staff_preferred'] ) ) {
+			return true;
+		}
+
+		$is_lodging_draft = isset( $draft['lodging'] ) && is_array( $draft['lodging'] );
+
+		return ! $is_lodging_draft && $staff_id > 0 && Staff_Editor::is_nomination_enabled_for_menu( (int) ( $draft['menu_id'] ?? 0 ) );
+	}
+
+	/**
+	 * 予約の合計金額（円）を計算する。確定処理（payment_check に渡す金額）と calculate_draft_total_price() の共通処理。
+	 *
+	 * 料金区分あり: Σ(区分料金 × 区分人数)、なし: 基本料金 × 人数。1ツアーあたりは人数を掛けない（#1002）。
+	 * 加えて、指名料・貸し切り料金。泊の予約は、検証済みの滞在の合計（（プランの料金＋客室の追加料金）× 泊数）を使う。
+	 * 料金はクライアントから送られた金額を信用せず、サーバ保存メタを正として計算する。
+	 *
+	 * @param array<string,mixed>      $draft              下書き。
+	 * @param int                      $menu_id            メニュー ID。
+	 * @param int                      $guests             人数。
+	 * @param array                    $guest_tiers        正規の料金区分の内訳。
+	 * @param int                      $exclusive_fee      貸し切り料金（resolve_user_exclusive() の結果）。
+	 * @param array<string,mixed>|null $lodging_stay       泊の予約のときの検証済みの滞在。時間枠は null。
+	 * @param bool                     $is_staff_preferred 指名予約か。
+	 * @param int                      $staff_id           担当の ID。
+	 * @return array{total_price:int,nomination_fee:int,service_base_price:int,price_unit:string,extra_guest_tiers:array,included_guests:int} 合計と、保存に使う内訳。
+	 */
+	private function calculate_base_total_price( array $draft, int $menu_id, int $guests, array $guest_tiers, int $exclusive_fee, ?array $lodging_stay, bool $is_staff_preferred, int $staff_id ): array {
+		$price_hidden = Service_Menu_Post_Type::is_price_hidden( $menu_id );
+		if ( $price_hidden ) {
+			$exclusive_fee = 0;
+		}
+		$service_base_price = $price_hidden ? 0 : max( 0, (int) get_post_meta( $menu_id, '_vkbm_base_price', true ) );
+		$nomination_fee     = isset( $draft['nomination_fee'] ) ? (int) $draft['nomination_fee'] : 0;
+		// #391: サイト全体の判定からメニュー単位の判定へ置き換え。既存メニュー（新メタ未設定＝指名を使う）は
+		// サイト全体の設定と等価な結果になるため、この置き換えで既存メニューの挙動は変わらない。
+		if ( ! Staff_Editor::is_nomination_enabled_for_menu( $menu_id ) ) {
+			$nomination_fee = 0;
+		}
+		$disable_nomination_fee = (string) get_post_meta( $menu_id, '_vkbm_disable_nomination_fee', true );
+		// 宿泊のサイトは時間枠のプランでも指名料を 0 円にする（下書きに残った金額も使わない）。
+		if ( $price_hidden || '1' === $disable_nomination_fee || Lodging_Price::is_nomination_fee_disabled_for_site() ) {
+			$nomination_fee = 0;
+		} elseif ( $nomination_fee <= 0 && $is_staff_preferred && $staff_id > 0 ) {
+			$nomination_fee = $this->get_staff_nomination_fee( $menu_id, $staff_id );
+		}
+		// 1ツアーあたりのメニューは人数を掛けず基本料金そのまま（#1002）。計算は Booking_Price に集約している。
+		$price_unit = $price_hidden ? Booking_Price::UNIT_PER_GUEST : Service_Menu_Post_Type::get_price_unit( $menu_id );
+		// 1ツアーあたりで規定人数を超えた分の追加料金を使う予約は、基本料金に含まれる人数を超えた人数の内訳を求める（#1003）。
+		$extra_guest_tiers = array();
+		$included_guests   = Service_Menu_Post_Type::get_included_guests( $menu_id );
+		if ( ! $price_hidden && Booking_Price::is_per_booking( $price_unit ) && array() !== $guest_tiers ) {
+			$extra_guest_tiers = Booking_Price::resolve_extra_guest_tiers( $guest_tiers, $included_guests );
+		}
+		$total_price = Booking_Price::calculate_total(
+			array(
+				'price_unit'        => $price_unit,
+				'base_price'        => $service_base_price,
+				'guests'            => $guests,
+				'guest_tiers'       => $price_hidden ? array() : $guest_tiers,
+				'extra_guest_tiers' => $extra_guest_tiers,
+				'nomination_fee'    => $nomination_fee,
+				'exclusive_fee'     => $exclusive_fee,
+			)
+		);
+		if ( null !== $lodging_stay ) {
+			// 泊の予約は、サーバーの設定から計算した合計を使う。客室の追加料金は合計に含めるため、指名料としては保存しない。
+			$nomination_fee = 0;
+			$total_price    = (int) $lodging_stay['price']['total'];
+		}
+
+		return array(
+			'total_price'        => $total_price,
+			'nomination_fee'     => $nomination_fee,
+			'service_base_price' => $service_base_price,
+			'price_unit'         => $price_unit,
+			'extra_guest_tiers'  => $extra_guest_tiers,
+			'included_guests'    => $included_guests,
+		);
+	}
+
+	/**
 	 * 下書きの貸し切り指定を、連絡先に依存しないメニュー設定から判定する。
 	 *
 	 * @param array<string,mixed> $draft 下書き。
@@ -1384,13 +1527,9 @@ class Booking_Confirmation_Controller {
 		// #466 差し戻し（安藤さんレビュー指摘）: 無料版はスタッフ指名機能自体が常に無効なため、
 		// 下書きの is_staff_preferred フラグも $staff_id 同様に信用しない。改竄された指名フラグで
 		// 自動割当（ベストフィット判定）をバイパスされることを防ぐ。
-		$is_staff_preferred = Staff_Editor::is_enabled() && ! empty( $draft['is_staff_preferred'] );
 		// 多層防御: 指名を使うメニューで特定スタッフ（$staff_id > 0）が指定された下書きは、フラグの値によらず
-		// 指名として扱う（指名料を再計算する）。泊の下書きは客室を指すため対象外。
-		$is_lodging_draft = isset( $draft['lodging'] ) && is_array( $draft['lodging'] );
-		if ( ! $is_staff_preferred && ! $is_lodging_draft && $staff_id > 0 && Staff_Editor::is_enabled() && Staff_Editor::is_nomination_enabled_for_menu( (int) ( $draft['menu_id'] ?? 0 ) ) ) {
-			$is_staff_preferred = true;
-		}
+		// 指名として扱う（指名料を再計算する）。泊の下書きは客室を指すため対象外。判定は下書き時点の合計と共通。
+		$is_staff_preferred = $this->is_draft_staff_preferred( $draft, $staff_id );
 
 		// 自動割当スロットでは、確定直前のロック保持下で単一スタッフへベストフィット割り当てする（分割しない）。
 		$is_auto_assign = ! empty( $available_slot['auto_assign'] );
@@ -1537,7 +1676,7 @@ class Booking_Confirmation_Controller {
 	private function prepare_draft_availability( array $draft, int $guests, array $guest_tiers ) {
 		$menu_id          = (int) ( $draft['menu_id'] ?? 0 );
 		$is_lodging_draft = isset( $draft['lodging'] ) && is_array( $draft['lodging'] );
-		$staff_id         = $is_lodging_draft || Staff_Editor::is_enabled() ? (int) ( $draft['resource_id'] ?? 0 ) : 0;
+		$staff_id         = $this->resolve_draft_staff_id( $draft );
 		$slot             = isset( $draft['slot'] ) && is_array( $draft['slot'] ) ? $draft['slot'] : array();
 		$start_at         = (string) ( $slot['start_at'] ?? '' );
 		$tag_ids          = $is_lodging_draft ? array() : Resource_Tag_Id_List::normalize( $draft['resource_tag_ids'] ?? array() );

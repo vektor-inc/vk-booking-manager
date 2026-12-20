@@ -35,13 +35,28 @@ const resolveDefaultCurrencySymbol = () => {
 	return window?.vkbmReservationConfig?.defaultCurrencySymbol || '$';
 };
 
-export const formatCurrency = ( value, currencySymbol = null ) => {
+/**
+ * 金額を通貨記号つきの文字列に整える。
+ *
+ * 既定では 0 を「Free」と表示する。返金額のように 0 円を通貨表記（例: ¥0）で出したいときは
+ * `showZeroAmount` を true にする（他の呼び出し元の表示は変わらない）。
+ *
+ * @param {number|string|null} value          金額。
+ * @param {string|null}        currencySymbol 通貨記号。
+ * @param {boolean}            showZeroAmount 0 を「Free」にせず通貨表記で出すか。
+ * @return {string} 整えた文字列。金額が不正なら空文字。
+ */
+export const formatCurrency = (
+	value,
+	currencySymbol = null,
+	showZeroAmount = false
+) => {
 	const normalized = normalizePriceValue( value );
 
 	if ( normalized === null ) {
 		return '';
 	}
-	if ( normalized === 0 ) {
+	if ( normalized === 0 && ! showZeroAmount ) {
 		return __( 'Free', 'vk-booking-manager' );
 	}
 

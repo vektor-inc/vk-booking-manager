@@ -301,6 +301,8 @@ class My_Bookings_Controller {
 				'nomination_fee'          => $price_hidden ? 0 : $nomination_fee,
 				'total_price'             => $price_hidden ? 0 : max( 0, $base_total ),
 				'status'                  => $status,
+				// キャンセル済みの予約だけ、決済プラグインが返す返金の内容（status と amount。無ければ null）を載せる。
+				'refund'                  => 'cancelled' === $status ? Booking_Refund_Summary::get_for_my_bookings( $booking_id ) : null,
 				'start_ts'                => $start_timestamp,
 			);
 		}

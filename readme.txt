@@ -4,7 +4,7 @@ Tags: booking, reservations, appointment, salon, beauty
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.24.0
+Stable tag: 3.25.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,13 @@ Do not add `wp/v2` to the exclusion list: it also opens the list of user names t
 5. Provider settings - Configure business hours, notifications, and policies
 
 == Changelog ==
+
+= 3.25.0 =
+* [ 機能追加 ][ 規約・ポリシーリンク ] BM設定の規約・ポリシーを任意のページやサイト共通のフッターに表示できるブロックを追加
+* [ 機能追加 ][ 通知メール・予約ブロック ] 決済プラグインが返金額を渡したとき、キャンセルメール（お客様宛て・店舗宛て）とマイページの予約カードに返金額を表示
+* [ 機能追加 ][ 予約ブロック ] 予約の下書きから合計金額（貸し切り・指名料・宿泊料金を含む）を返す関数 vkbm_calculate_booking_total() を追加し、決済プラグインが予約確定前に本体と同じ金額を使えるよう対応
+* [ 仕様変更 ][ AI 連携 (Pro) ] AI 連携の共通ライブラリ vk-ai-connector-core を 0.6.0 から 0.8.0 にアップデートし、接続画面の手順・並び順の見直しと、未接続の人へ接続を促すお知らせを追加
+* [ デザイン不具合修正 ][ 予約ブロック ] マイページのキャンセル済みの予約カードが薄すぎて読みにくかったため、全体を半透明にせず、金額の赤色も含めて文字色を濃いグレーに変更
 
 = 3.24.0 =
 * [ 機能追加 ][ AI 連携 (Pro) ] サービスメニューの読み取り・下書き作成・編集・公開と操作ごとの許可を追加

@@ -520,8 +520,38 @@
 			"Check-out": [
 				"チェックアウト"
 			],
+			"Refund amount": [
+				"返金額"
+			],
+			"No refund": [
+				"返金はありません"
+			],
+			"Heading of the row on a canceled reservation card\u0004Payment": [
+				"お支払い"
+			],
+			"No charge": [
+				"ご請求はありません"
+			],
+			"Full refund": [
+				"全額返金"
+			],
+			"Partial refund": [
+				"一部返金"
+			],
+			"Refund in progress": [
+				"返金手続き中"
+			],
+			"Refund not completed": [
+				"手続きが完了していません"
+			],
+			"Please contact the store.": [
+				"お手数ですが、お店にお問い合わせください。"
+			],
 			"Estimated check-in time": [
 				"チェックイン予定時刻"
+			],
+			"(%s)": [
+				"（%s）"
 			],
 			"Address (optional)": [
 				"住所（任意）"
