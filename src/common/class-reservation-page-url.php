@@ -73,6 +73,15 @@ class Reservation_Page_Url {
 	 */
 	public const PROBLEM_MISMATCH = 'mismatch';
 
+	/** 予約ページを投稿として特定できない。 */
+	public const BLOCK_STATUS_UNKNOWN = 'unknown';
+
+	/** 予約ページの本文に予約ブロックがある。 */
+	public const BLOCK_STATUS_PRESENT = 'present';
+
+	/** 予約ページの本文に予約ブロックがない。 */
+	public const BLOCK_STATUS_MISSING = 'missing';
+
 	/**
 	 * 設定から、リンク先・移動先に使える予約ページの URL を返す。
 	 *
@@ -95,6 +104,42 @@ class Reservation_Page_Url {
 		}
 
 		return self::resolve_usable( self::read_url( $settings ) );
+	}
+
+	/**
+	 * 使える予約ページの URL から投稿 ID を取得する。
+	 *
+	 * @param array<string,mixed> $settings BM 設定。
+	 * @return int 投稿を特定できないときは 0。
+	 */
+	public static function get_reservation_page_post_id( array $settings ): int {
+		// 予約ページとして使えない URL は投稿へ解決しない。
+		$url = self::get_url( $settings );
+
+		return '' === $url ? 0 : url_to_postid( $url );
+	}
+
+	/**
+	 * 予約ページの本文に予約ブロックがあるかを三つの状態で返す。
+	 *
+	 * URL が使えない、または投稿を特定できない場合は、本文を判定せず unknown を返す。
+	 * テンプレートやパターン内のブロックは本文に含まれないため、この結果は設定画面の注意文にだけ使う。
+	 *
+	 * @param array<string,mixed> $settings BM 設定。
+	 * @return string BLOCK_STATUS_UNKNOWN、BLOCK_STATUS_PRESENT、BLOCK_STATUS_MISSING のいずれか。
+	 */
+	public static function get_reservation_block_status( array $settings ): string {
+		$post_id = self::get_reservation_page_post_id( $settings );
+		if ( 0 === $post_id ) {
+			return self::BLOCK_STATUS_UNKNOWN;
+		}
+
+		$post = get_post( $post_id );
+		if ( null === $post ) {
+			return self::BLOCK_STATUS_UNKNOWN;
+		}
+
+		return has_block( 'vk-booking-manager/reservation', $post ) ? self::BLOCK_STATUS_PRESENT : self::BLOCK_STATUS_MISSING;
 	}
 
 	/**

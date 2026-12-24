@@ -23,6 +23,82 @@ use WP_UnitTestCase;
 class Provider_Settings_Page_Detail_Display_Mode_Notice_Test extends WP_UnitTestCase {
 
 	/**
+	 * 予約ブロックが本文にない場合の注意文と、表示方法に応じた hidden 状態を検証する。
+	 */
+	public function test_render_page_block_missing_notice(): void {
+		$without_block_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+			)
+		);
+		$with_block_id    = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_content' => '<!-- wp:vk-booking-manager/reservation /-->',
+			)
+		);
+		$test_cases       = array(
+			array(
+				'test_condition_name' => 'ブロック表示・本文にブロックなし => 注意文を表示',
+				'settings'            => array(
+					'service_menu_detail_display_mode' => 'block',
+					'reservation_page_id'              => $without_block_id,
+				),
+				'expected_exists'     => true,
+				'expected_hidden'     => false,
+			),
+			array(
+				'test_condition_name' => 'ブロック表示・本文にブロックあり => 注意文なし',
+				'settings'            => array(
+					'service_menu_detail_display_mode' => 'block',
+					'reservation_page_id'              => $with_block_id,
+				),
+				'expected_exists'     => false,
+				'expected_hidden'     => false,
+			),
+			array(
+				'test_condition_name' => '個別ページ表示・本文にブロックなし => 注意文を隠す',
+				'settings'            => array(
+					'service_menu_detail_display_mode' => 'template',
+					'reservation_page_id'              => $without_block_id,
+				),
+				'expected_exists'     => true,
+				'expected_hidden'     => true,
+			),
+			array(
+				'test_condition_name' => '投稿を特定できない => 注意文なし',
+				'settings'            => array(
+					'service_menu_detail_display_mode' => 'block',
+					'reservation_page_url'             => home_url( '/nonexistent-booking-page/' ),
+				),
+				'expected_exists'     => false,
+				'expected_hidden'     => false,
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			update_option( Settings_Repository::OPTION_KEY, $case['settings'] );
+			$_GET = array( 'tab' => 'system' );
+			ob_start();
+			$page = new Provider_Settings_Page( new Settings_Service( new Settings_Repository(), new Settings_Sanitizer() ) );
+			$page->render_page();
+			$html = (string) ob_get_clean();
+			$_GET = array();
+
+			$exists = 1 === preg_match( '/<p class="description vkbm-detail-display-mode-notice" id="vkbm-service-menu-detail-display-mode-block-missing-notice"([^>]*)>/', $html, $matches );
+			$this->assertSame( $case['expected_exists'], $exists, $case['test_condition_name'] );
+			if ( true === $exists ) {
+				$this->assertSame( $case['expected_hidden'], (bool) preg_match( '/\bhidden\b/', $matches[1] ), $case['test_condition_name'] );
+			}
+			$expected_description = 'vkbm-service-menu-detail-display-mode-help' . ( $exists && ! $case['expected_hidden'] ? ' vkbm-service-menu-detail-display-mode-block-missing-notice' : '' );
+			$this->assertStringContainsString( 'aria-describedby="' . $expected_description . '"', $html, $case['test_condition_name'] );
+			$this->assertStringContainsString( 'id="vkbm-service-menu-detail-display-mode-live"', $html, $case['test_condition_name'] );
+		}
+	}
+
+	/**
 	 * 管理者でログインする。
 	 */
 	protected function setUp(): void {
@@ -59,13 +135,14 @@ class Provider_Settings_Page_Detail_Display_Mode_Notice_Test extends WP_UnitTest
 
 		$test_cases = array(
 			array(
-				'test_condition_name' => 'block 選択・公開中の固定ページを選択 => 注意文なし（#1050）',
-				'settings'            => array(
+				'test_condition_name'    => 'block 選択・公開中の固定ページを選択 => 注意文なし（#1050）',
+				'settings'               => array(
 					'service_menu_detail_display_mode' => 'block',
 					'reservation_page_id'              => $published_page_id,
 				),
-				'expected_exists'     => false,
-				'expected_hidden'     => false,
+				'expected_exists'        => false,
+				'expected_hidden'        => false,
+				'expected_block_missing' => true,
 			),
 			array(
 				'test_condition_name' => 'block 選択・ゴミ箱の固定ページを選択 => 注意文を表示（URL が残っていてもフォールバックしない）',
@@ -122,10 +199,17 @@ class Provider_Settings_Page_Detail_Display_Mode_Notice_Test extends WP_UnitTest
 			$exists = 1 === preg_match( '/<p class="description vkbm-detail-display-mode-notice" id="vkbm-service-menu-detail-display-mode-notice"([^>]*)>/', $html, $matches );
 			$this->assertSame( $case['expected_exists'], $exists, $case['test_condition_name'] );
 
-			if ( $exists ) {
-				$this->assertSame( $case['expected_hidden'], false !== strpos( $matches[1], 'hidden' ), $case['test_condition_name'] . '（hidden）' );
+			if ( true === $exists ) {
+				$this->assertSame( $case['expected_hidden'], (bool) preg_match( '/\bhidden\b/', $matches[1] ), $case['test_condition_name'] . '（hidden）' );
 				$this->assertStringContainsString( 'href="#vkbm-reservation-page-url"', $html, $case['test_condition_name'] . '（予約ページURL欄への導線）' );
 			}
+			$expected_description = 'vkbm-service-menu-detail-display-mode-help';
+			if ( $exists && ! $case['expected_hidden'] ) {
+				$expected_description .= ' vkbm-service-menu-detail-display-mode-notice';
+			} elseif ( ! empty( $case['expected_block_missing'] ) ) {
+				$expected_description .= ' vkbm-service-menu-detail-display-mode-block-missing-notice';
+			}
+			$this->assertStringContainsString( 'aria-describedby="' . $expected_description . '"', $html, $case['test_condition_name'] );
 		}
 	}
 }

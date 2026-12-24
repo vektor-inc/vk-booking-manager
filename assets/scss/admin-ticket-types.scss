@@ -1,0 +1,184 @@
+/* ==========================================================================
+   チケットの種類の設定と保存
+   ========================================================================== */
+
+/* ラベル・案内・エラーを含む画面全体で行頭禁則を揃える。 */
+.post-type-vkbm_ticket_type {
+	line-break: strict;
+}
+
+// コアの break-word では、空白のない名前が表の最小幅を押し広げる。
+.post-type-vkbm_ticket_type .column-title,
+.post-type-vkbm_ticket_type .row-title {
+	overflow-wrap: anywhere;
+}
+
+.post-type-vkbm_ticket_type .vkbm-ticket-name {
+	margin-block: 16px 32px;
+}
+
+.vkbm-ticket-name > label {
+	display: block;
+	font-weight: 600;
+	margin-block-end: 8px;
+}
+
+.post-type-vkbm_ticket_type .postbox-container .postbox {
+	margin-block-end: 32px;
+}
+
+.post-type-vkbm_ticket_type .postbox .inside {
+	margin: 0;
+	padding: 32px;
+}
+
+.vkbm-ticket-form .vkbm-ticket-field + .vkbm-ticket-field {
+	margin-block-start: 24px;
+}
+
+.vkbm-ticket-form legend,
+.vkbm-ticket-form .vkbm-ticket-field > label {
+	display: block;
+	font-weight: 600;
+	margin-block-end: 12px;
+}
+
+.vkbm-ticket-form .vkbm-ticket-options {
+	display: grid;
+	gap: 16px;
+}
+
+.vkbm-ticket-form .vkbm-ticket-options label {
+	display: block;
+}
+
+.vkbm-ticket-form .vkbm-ticket-options .description {
+	margin-inline-start: 24px;
+}
+
+.vkbm-ticket-form .description {
+	margin-block: 8px 0;
+	line-height: 1.6;
+}
+
+.vkbm-ticket-form input[type="number"] {
+	width: 6em;
+}
+
+.vkbm-ticket-form input:where([type="number"], [type="search"]),
+.vkbm-ticket-form select,
+.post-type-vkbm_ticket_type .vkbm-ticket-name input {
+	box-sizing: border-box;
+	min-height: 32px;
+	height: 32px;
+	vertical-align: middle;
+}
+
+.vkbm-ticket-input-group {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+}
+
+.vkbm-ticket-options .vkbm-ticket-input-group {
+	margin-block-start: 8px;
+}
+
+/* メニューの候補と欄別エラー
+   ========================================================================== */
+
+/* 選択の説明をまとめ、絞り込み欄との区切りを明確にする。 */
+.vkbm-ticket-menu-settings > p:where(:nth-child(-n+2)) {
+	margin-block: 0;
+}
+
+.vkbm-ticket-menu-settings > label {
+	margin-block-start: 24px;
+}
+
+.vkbm-ticket-menus {
+	max-height: 320px;
+	overflow-y: auto;
+	border: 1px solid #8c8f94;
+	padding: 24px;
+}
+
+.vkbm-ticket-menu-group + .vkbm-ticket-menu-group {
+	margin-block-start: 16px;
+}
+
+.vkbm-ticket-menus label {
+	display: block;
+	font-weight: 400;
+	margin-block-start: 12px;
+}
+
+.post-type-vkbm_ticket_type .vkbm-ticket-error {
+	color: #b32d2e;
+	margin-block: 8px 0;
+	line-height: 1.6;
+}
+
+.post-type-vkbm_ticket_type [hidden] {
+	display: none;
+}
+
+.vkbm-ticket-save-actions {
+	display: flex;
+	justify-content: space-between;
+	align-items: center;
+	gap: 16px;
+	margin-block-start: 16px;
+}
+
+.vkbm-ticket-save-actions .button {
+	margin-inline-start: auto;
+}
+
+.vkbm-ticket-menu-group legend {
+	margin-block-end: 0;
+}
+
+.vkbm-ticket-empty {
+	clear: both;
+	text-align: center;
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	padding: 40px 24px;
+	margin-block: 24px;
+}
+
+.vkbm-ticket-empty .button {
+	margin-block-start: 16px;
+}
+
+/* 説明が語の途中で改行されたり、末尾だけ次の行に残るのを防ぐ。
+   auto-phrase は html の lang="ja" が前提で、非対応ブラウザでは無視される。 */
+.vkbm-ticket-empty p {
+	word-break: auto-phrase;
+	text-wrap: balance;
+}
+
+@media (max-width: 782px) {
+
+	.vkbm-ticket-form .vkbm-ticket-options .description {
+		margin-inline-start: 32px;
+	}
+
+	.vkbm-ticket-form input:where([type="number"], [type="search"]),
+	.vkbm-ticket-form select,
+	.post-type-vkbm_ticket_type .vkbm-ticket-name input {
+		min-height: 40px;
+		height: 40px;
+	}
+}
+
+/* 付与停止のチェックと補足
+   ========================================================================== */
+.vkbm-ticket-stop {
+	margin-block: 0 20px;
+}
+
+.vkbm-ticket-stop .description {
+	margin: 8px 0 0;
+}

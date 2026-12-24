@@ -177,7 +177,7 @@ export async function selectAvailableCalendarDay(
 			: enabledDays.first();
 
 	// 4. 対象の日ボタンが visible かつ enabled（stable）になってからクリックする。
-	await targetDay.waitFor( { state: 'visible', timeout: 10000 } );
-	await expect( targetDay ).toBeEnabled( { timeout: 10000 } );
+	await targetDay.waitFor( { state: 'visible', timeout: 15000 } );
+	await expect( targetDay ).toBeEnabled( { timeout: 15000 } );
 	await targetDay.click();
 }

@@ -164,6 +164,75 @@ class Auth_Shortcodes_Test extends WP_UnitTestCase {
 		update_option( 'users_can_register', $original_registration );
 	}
 
+	/**
+	 * issue #1352・#646: プロフィール送信後の通知を次のリクエストで描画する。
+	 */
+	public function test_process_profile_request_e2e_notifications(): void {
+		$previous_post = $_POST;
+		$previous_server = $_SERVER;
+		$previous_cookie = $_COOKIE;
+		$previous_user = get_current_user_id();
+		$settings = ( new Settings_Repository() )->get_settings();
+		$test_cases = array(
+			'不一致（元E2E 125）' => array( 'current' => 'OldPassword123', 'password' => 'NewPassword123', 'confirm' => 'DifferentPassword456', 'email' => 'profile_e2e@example.com', 'error' => 'New passwords do not match.' ),
+			'短すぎる（元E2E 180）' => array( 'current' => 'OldPassword123', 'password' => 'short', 'confirm' => 'short', 'email' => 'profile_e2e@example.com', 'error' => 'Please enter a password of 8 characters or more.' ),
+			'空欄のまま保存（元E2E 235）' => array( 'current' => '', 'password' => '', 'confirm' => '', 'email' => 'profile_e2e@example.com', 'error' => '' ),
+			'現在のパスワードが誤り（元E2E 372・#646）' => array( 'current' => 'WrongPassword999', 'password' => '', 'confirm' => '', 'email' => 'profile_e2e_changed@example.com', 'error' => 'The current password is incorrect.' ),
+		);
+		try {
+			$this->set_email_verification_required( false );
+			foreach ( $test_cases as $name => $case ) {
+				// 必須項目のある利用者を用意し、元E2Eと同じ入力を送る。
+				$user_id = self::factory()->user->create( array( 'user_email' => 'profile_e2e@example.com', 'user_pass' => 'OldPassword123', 'first_name' => 'テスト', 'last_name' => '利用者' ) );
+				update_user_meta( $user_id, 'vkbm_kana_name', 'テストユーザー' );
+				update_user_meta( $user_id, 'phone_number', '09012345678' );
+				update_user_meta( $user_id, 'vkbm_birth_date', '1990-01-01' );
+				update_user_meta( $user_id, 'gender', 'male' );
+				wp_set_current_user( $user_id );
+				$_COOKIE = array();
+				$_SERVER['REQUEST_METHOD'] = 'POST';
+				$_SERVER['REQUEST_URI'] = '/booking/?vkbm_auth=profile';
+				$_POST = array(
+					'vkbm_profile_form' => '1',
+					'vkbm_profile_nonce' => wp_create_nonce( 'vkbm_profile_form' ),
+					'first_name' => 'テスト', 'last_name' => '利用者', 'kana_name' => 'テストユーザー',
+					'phone_number' => '09012345678', 'gender' => 'male',
+					'birth_year' => '1990', 'birth_month' => '01', 'birth_day' => '01',
+					'user_email' => $case['email'], 'current_password' => $case['current'],
+					'new_password' => $case['password'], 'new_password_confirm' => $case['confirm'],
+				);
+				$service = new Settings_Service( new Settings_Repository(), new Settings_Sanitizer() );
+				$shortcodes = new Testable_Auth_Shortcodes( $service );
+				$shortcodes->handle_form_submission();
+				$this->assertNotNull( $shortcodes->last_redirect_url, $name );
+
+				// リダイレクト後のCookieを使い、新しいインスタンスで通知を描画する。
+				foreach ( $shortcodes->notice_cookies as $key => $value ) {
+					$_COOKIE[ $key ] = rawurlencode( $value );
+				}
+				$_POST = array();
+				$_SERVER['REQUEST_METHOD'] = 'GET';
+				$html = ( new Testable_Auth_Shortcodes( $service ) )->render_profile_form();
+				if ( '' === $case['error'] ) {
+					$this->assertStringContainsString( 'vkbm-alert__success', $html, $name );
+					$this->assertStringContainsString( __( 'User information has been updated.', 'vk-booking-manager' ), $html, $name );
+					$this->assertStringNotContainsString( 'vkbm-alert__danger', $html, $name );
+				} else {
+					$this->assertStringContainsString( 'vkbm-alert__danger', $html, $name );
+					$this->assertStringContainsString( __( $case['error'], 'vk-booking-manager' ), $html, $name );
+				}
+				$this->assertSame( 'profile_e2e@example.com', get_userdata( $user_id )->user_email, $name );
+				wp_delete_user( $user_id );
+			}
+		} finally {
+			$_POST = $previous_post;
+			$_SERVER = $previous_server;
+			$_COOKIE = $previous_cookie;
+			wp_set_current_user( $previous_user );
+			( new Settings_Repository() )->update_settings( $settings );
+		}
+	}
+
 	public function test_profile_password_mismatch_sets_error(): void {
 		// Prepare a logged-in user. / ログイン済みユーザーを用意。
 		$user_id = $this->factory()->user->create(
@@ -2074,11 +2143,28 @@ class Auth_Shortcodes_Test extends WP_UnitTestCase {
 	 * @return void
 	 */
 	public function test_handle_email_verification(): void {
+		$previous_cookie   = $_COOKIE;
+		$previous_user     = get_current_user_id();
 		$previous_get      = $_GET;
 		$previous_server   = $_SERVER;
 		$original_settings = ( new Settings_Repository() )->get_settings();
 
 		$test_cases = array(
+			array(
+				'test_condition_name' => 'issue #1352・#646: 認証不要設定でログイン中の本人が有効なリンクを開いた場合 => 認証済みにし、プロフィール画面で完了を伝える',
+				'conditions'          => array(
+					'logged_in_as'          => 'owner',
+					'link'                  => 'valid',
+					'verification_required' => false,
+				),
+				'expected'            => array(
+					'status'              => Email_Verification::STATUS_VERIFIED,
+					'auth_mode'           => 'profile',
+					'profile_notice'      => 'Email address verification has been completed.',
+					'profile_errors'      => array(),
+					'verification_notice' => false,
+				),
+			),
 			array(
 				'test_condition_name' => 'ログイン中の本人が有効なリンクを開いた場合 => 認証済みにし、プロフィール画面で完了を伝える',
 				'conditions'          => array(
@@ -2224,9 +2310,20 @@ class Auth_Shortcodes_Test extends WP_UnitTestCase {
 				}
 				$this->assertSame( $expected_errors, '' === $error_json ? array() : json_decode( $error_json, true ), $name );
 				$this->assertSame( $expected['verification_notice'], isset( $shortcodes->notice_cookies['vkbm_verification_notice'] ), $name );
+				if ( '' !== $expected['profile_notice'] ) {
+					// #1352: 確認完了の通知をプロフィール画面にも描画する。
+					$_COOKIE = array( 'vkbm_profile_notice' => rawurlencode( $shortcodes->notice_cookies['vkbm_profile_notice'] ) );
+					$html = ( new Testable_Auth_Shortcodes( new Settings_Service( new Settings_Repository(), new Settings_Sanitizer() ) ) )->render_profile_form();
+					$this->assertStringContainsString( 'vkbm-alert__success', $html, $name );
+					$this->assertStringContainsString( $expected_notice, $html, $name );
+					$_COOKIE = $previous_cookie;
+				}
+
 			}
 		} finally {
 			( new Settings_Repository() )->update_settings( $original_settings );
+			$_COOKIE = $previous_cookie;
+			wp_set_current_user( $previous_user );
 			$_GET    = $previous_get;
 			$_SERVER = $previous_server;
 		}

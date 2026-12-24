@@ -23,6 +23,28 @@ class Settings_Repository_Test extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
+	/** PR #141: 指名設定の切り替え後の保存値と取得値を検証する。 */
+	public function test_get_settings_staff_enabled(): void {
+		$original = get_option( Settings_Repository::OPTION_KEY, false );
+		try {
+			$cases = array( '指名無効を保存' => false, '指名有効を保存' => true, '再度無効を保存' => false );
+			foreach ( $cases as $condition => $expected ) {
+				// WP-CLI と同じ WordPress option を更新して読み戻す。
+				update_option( Settings_Repository::OPTION_KEY, array( 'staff_enabled' => $expected ) );
+				$stored   = get_option( Settings_Repository::OPTION_KEY );
+				$settings = ( new Settings_Repository() )->get_settings();
+				$this->assertSame( $expected, $stored['staff_enabled'], $condition );
+				$this->assertSame( $expected, $settings['staff_enabled'], $condition );
+			}
+		} finally {
+			if ( false === $original ) {
+				delete_option( Settings_Repository::OPTION_KEY );
+			} else {
+				update_option( Settings_Repository::OPTION_KEY, $original );
+			}
+		}
+	}
+
 	public function test_get_settings(): void {
 		$repository       = new Settings_Repository();
 		$default_settings = $repository->get_default_settings();

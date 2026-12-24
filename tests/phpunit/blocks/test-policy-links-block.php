@@ -359,7 +359,6 @@ class Test_Policy_Links_Block extends WP_UnitTestCase {
 	 */
 	public function test_render_block_empty_rest(): void {
 		// REST_REQUEST 定数は他テストに残るため定義せず、判定メソッドだけを差し替える。
-		// 別プロセス実行（@runInSeparateProcess）はテスト設定の定数を再定義して警告になるため使わない。
 		$block = new class( new Settings_Repository( 'vkbm_policy_test' ) ) extends Policy_Links_Block {
 			/**
 			 * 常に REST API 経由として扱う。

@@ -1,3 +1,6 @@
+import { MyTickets } from './components/my-tickets';
+import { ticketMenuUrl } from './ticket-navigation';
+import { useTicketStatus, TicketStatus } from './components/ticket-status';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	lazy,
@@ -113,6 +116,7 @@ import {
 import { sortTermsByOrder } from '../shared/term-order';
 import { resolveResourceTagEmptyMessage } from './resource-tag-empty-message';
 import { readGuestAuthSettings, resolveGuestAuthLinks } from './guest-booking';
+import { BODY_VIEW_CLASSES, getBodyViewClass } from './body-view';
 import {
 	menuLabelText,
 	readMenuLabelsFromConfig,
@@ -125,6 +129,8 @@ const LodgingBookingPanel = lazy( () =>
 		/* webpackChunkName: "lodging-booking-panel" */ './lodging/lodging-booking-panel'
 	)
 );
+
+let bodyViewOwner = null;
 
 const parseQueryParams = () => {
 	if ( typeof window === 'undefined' ) {
@@ -717,6 +723,7 @@ export const ReservationApp = ( {
 		currentMenu?.vkbm_guests_unit_label ?? providerSettings.guestsUnitLabel;
 	// 泊単位のプランか（#575）。REST の vkbm_lodging はサーバー側の宿泊判定（Service_Menu_Post_Type::is_night_unit()）
 	// を通った値で、泊単位でなければ null。宿泊用の画面へ切り替える分岐はこの値だけで行う。
+	const ticketRequired = Boolean( currentMenu?.ticket_required );
 	const isLodgingMenu = Boolean( currentMenu?.vkbm_lodging );
 	// 料金の単位が「1ツアーあたり」のメニューか（#1002）。REST の vkbm_price_unit はサーバー側の判定
 	// （Service_Menu_Post_Type::get_price_unit()。アクティビティのサイトでだけ per_booking が返る）を通した値。
@@ -1129,6 +1136,7 @@ export const ReservationApp = ( {
 	const canViewPrivateMenus = Boolean( userBootstrap?.canViewPrivateMenus );
 	const [ bookingsLoading, setBookingsLoading ] = useState( false );
 	const [ bookingsError, setBookingsError ] = useState( '' );
+	const [ bookingsSuccess, setBookingsSuccess ] = useState( '' );
 	const [ bookings, setBookings ] = useState( [] );
 	const [ cancellingBookingId, setCancellingBookingId ] = useState( 0 );
 	// お気に入り（いつもの）。ログインユーザーのよく使うメニュー＋スタッフの組み合わせ。
@@ -1138,6 +1146,56 @@ export const ReservationApp = ( {
 	// 予約確認画面を表示しているか。確認画面から日時を選び直しに戻った画面（vkbm_reselect=1）は日時選択の画面として扱う。
 	const isConfirmScreen =
 		Boolean( queryDefaults.draft ) && ! queryDefaults.reselect;
+	const bodyViewOwnerRef = useRef( {} );
+
+	useEffect( () => {
+		if ( isEditor || bodyViewOwner !== null ) {
+			return;
+		}
+
+		// 複数の予約ブロックがあるページでは、最初のブロックだけが body を管理する。
+		bodyViewOwner = bodyViewOwnerRef.current;
+		return () => {
+			if ( bodyViewOwner !== bodyViewOwnerRef.current ) {
+				return;
+			}
+			try {
+				document.body.classList.remove( ...BODY_VIEW_CLASSES );
+			} catch ( error ) {
+				// body の更新失敗を予約操作に波及させない。
+			}
+			bodyViewOwner = null;
+		};
+	}, [ isEditor ] );
+
+	useEffect( () => {
+		if ( isEditor || bodyViewOwner !== bodyViewOwnerRef.current ) {
+			return;
+		}
+		try {
+			const viewClass = getBodyViewClass( {
+				menuId,
+				isDetailView,
+				isConfirmScreen,
+				authMode,
+				isLoggedIn,
+				showMenuList: providerSettings.showMenuList,
+			} );
+			// PHP が初回表示で付けたクラスも含め、常に一画面分だけ残す。
+			document.body.classList.remove( ...BODY_VIEW_CLASSES );
+			document.body.classList.add( viewClass );
+		} catch ( error ) {
+			// body の更新失敗を予約操作に波及させない。
+		}
+	}, [
+		isEditor,
+		menuId,
+		isDetailView,
+		isConfirmScreen,
+		authMode,
+		isLoggedIn,
+		providerSettings.showMenuList,
+	] );
 	const handleAuthLink = ( mode ) => {
 		if ( typeof window === 'undefined' ) {
 			return;
@@ -1731,18 +1789,24 @@ export const ReservationApp = ( {
 				return;
 			}
 
+			const confirmation = [
+				__(
+					'Do you want to cancel this reservation?',
+					'vk-booking-manager'
+				),
+				bookings.find( ( booking ) => Number( booking.id ) === id )
+					?.ticket_return_message,
+			]
+				.filter( Boolean )
+				.join( ' ' );
 			if (
 				typeof window !== 'undefined' &&
-				! window.confirm(
-					__(
-						'Do you want to cancel this reservation?',
-						'vk-booking-manager'
-					)
-				)
+				! window.confirm( confirmation )
 			) {
 				return;
 			}
 
+			setBookingsSuccess( '' );
 			setCancellingBookingId( id );
 			setBookingsError( '' );
 
@@ -1750,7 +1814,19 @@ export const ReservationApp = ( {
 				path: `/vkbm/v1/my-bookings/${ id }/cancel`,
 				method: 'POST',
 			} )
-				.then( () => {
+				.then( ( response ) => {
+					setBookingsSuccess(
+						[
+							__(
+								'Your reservation has been cancelled.',
+								'vk-booking-manager'
+							),
+							response.ticket_returned,
+						]
+							.filter( Boolean )
+							.join( ' ' )
+					);
+					window.dispatchEvent( new Event( 'vkbm-ticket-refresh' ) );
 					setBookings( ( current ) =>
 						Array.isArray( current )
 							? current.filter(
@@ -1775,7 +1851,7 @@ export const ReservationApp = ( {
 					setCancellingBookingId( 0 );
 				} );
 		},
-		[ cancellingBookingId, canManageReservations ]
+		[ cancellingBookingId, bookings, canManageReservations ]
 	);
 
 	// お気に入り一覧を取得する。追加・削除後の再取得にも使う。
@@ -1828,6 +1904,7 @@ export const ReservationApp = ( {
 
 		setBookingsLoading( true );
 		setBookingsError( '' );
+		setBookingsSuccess( '' );
 
 		// 「同じ内容で予約する」のため過去の予約も取得する（future_only=false）。
 		apiFetch( { path: '/vkbm/v1/my-bookings?future_only=false' } )
@@ -1873,9 +1950,10 @@ export const ReservationApp = ( {
 	// 同様に指名条件を外しているため、_vkbm_allow_multiple_guests の値だけで判定できる。
 	const allowMultipleGuests = useMemo(
 		() =>
-			Boolean( currentMenu?.meta?._vkbm_allow_multiple_guests ) ||
-			isPerBooking,
-		[ currentMenu, isPerBooking ]
+			! ticketRequired &&
+			( Boolean( currentMenu?.meta?._vkbm_allow_multiple_guests ) ||
+				isPerBooking ),
+		[ currentMenu, isPerBooking, ticketRequired ]
 	);
 	// #393: 指名を使うメニューの最低申し込み人数（受付制限）。
 	// 1件の予約が1組の貸切になる指名メニューで、1名の予約に定員2以上の枠を占有されるのを
@@ -1891,13 +1969,16 @@ export const ReservationApp = ( {
 	// 受け取るだけにする。
 	const nominationMinGuests = useMemo(
 		() =>
-			Math.max(
-				0,
-				Math.floor(
-					Number( currentMenu?.vkbm_nomination_min_guests ) || 0
-				)
-			),
-		[ currentMenu ]
+			ticketRequired
+				? 1
+				: Math.max(
+						0,
+						Math.floor(
+							Number( currentMenu?.vkbm_nomination_min_guests ) ||
+								0
+						)
+				  ),
+		[ currentMenu, ticketRequired ]
 	);
 	// 選択可能な人数の上限は、選択中スロットの残り（= 最も空きの大きい単一スタッフの残り）。
 	// 楽観的に最大人数を許可するとサーバー側で予約が失敗するため、不明時は安全側に倒す。
@@ -1945,7 +2026,10 @@ export const ReservationApp = ( {
 	// 複数人一括予約ONかつ区分が1件以上ある場合のみ、人数を区分ごとに入力する。
 	const priceTiers = useMemo( () => {
 		// 1ツアーあたりは、規定人数を超えた分の追加料金を使うときだけ料金区分を使う（#1002、#1003）。
-		if ( ! allowMultipleGuests || ( isPerBooking && ! isExtraGuestFee ) ) {
+		if (
+			( ! allowMultipleGuests && ! ticketRequired ) ||
+			( isPerBooking && ! isExtraGuestFee )
+		) {
 			return [];
 		}
 		const rawTiers = currentMenu?.meta?._vkbm_price_tiers;
@@ -1958,7 +2042,13 @@ export const ReservationApp = ( {
 				price: Math.max( 0, Math.floor( Number( tier?.price ) || 0 ) ),
 			} ) )
 			.filter( ( tier ) => tier.label !== '' );
-	}, [ allowMultipleGuests, isPerBooking, isExtraGuestFee, currentMenu ] );
+	}, [
+		allowMultipleGuests,
+		isPerBooking,
+		isExtraGuestFee,
+		currentMenu,
+		ticketRequired,
+	] );
 
 	const hasPriceTiers = priceTiers.length > 0;
 
@@ -1972,16 +2062,29 @@ export const ReservationApp = ( {
 		}
 		setGuestTierCounts( ( current ) => {
 			// 区分数に合わせて 0 埋めし、既存入力は保持する。
-			const next = priceTiers.map( ( _, index ) =>
-				Math.max( 0, Math.floor( Number( current[ index ] ) || 0 ) )
-			);
+			const next = ticketRequired
+				? priceTiers.map( ( _, index ) =>
+						index ===
+						Math.max(
+							0,
+							current.findIndex( ( count ) => count > 0 )
+						)
+							? 1
+							: 0
+				  )
+				: priceTiers.map( ( _, index ) =>
+						Math.max(
+							0,
+							Math.floor( Number( current[ index ] ) || 0 )
+						)
+				  );
 			const sameLength = current.length === next.length;
 			const sameValues =
 				sameLength &&
 				next.every( ( value, index ) => value === current[ index ] );
 			return sameValues ? current : next;
 		} );
-	}, [ hasPriceTiers, priceTiers ] ); // eslint-disable-line react-hooks/exhaustive-deps
+	}, [ hasPriceTiers, priceTiers, ticketRequired ] ); // eslint-disable-line react-hooks/exhaustive-deps
 
 	// 料金区分の合計人数（枠消費・上限判定に使う）。
 	const guestTiersTotalCount = useMemo(
@@ -2564,7 +2667,7 @@ export const ReservationApp = ( {
 			buildApiPath( '/vkbm/v1/service-menus', {
 				per_page: 100,
 				_fields:
-					'id,title,meta,menu_order,vkbm_menu_group,vkbm_nomination_min_guests,vkbm_assignable_staff_ids,vkbm_lodging,vkbm_price_unit,vkbm_extra_guest_fee,vkbm_guests_count_label,vkbm_guests_unit_label,price_hidden',
+					'ticket_required,id,title,meta,menu_order,vkbm_menu_group,vkbm_nomination_min_guests,vkbm_assignable_staff_ids,vkbm_lodging,vkbm_price_unit,vkbm_extra_guest_fee,vkbm_guests_count_label,vkbm_guests_unit_label,price_hidden',
 				status: canViewPrivateMenus ? 'publish,private' : undefined,
 				include:
 					includeIds.length > 0 ? includeIds.join( ',' ) : undefined,
@@ -3528,7 +3631,27 @@ export const ReservationApp = ( {
 	// 複数人一括予約メニューで満枠（選択可能人数が0）のスロットは予約へ進めない。
 	// 料金区分メニューは合計人数が 1〜選択可能上限の範囲にある場合のみ進める。
 	// #393: 指名を使うメニューの最低申し込み人数（受付制限）を満たさない場合も進めない。
+	const ticketState = useTicketStatus(
+		ticketRequired,
+		menuId,
+		selectedDate,
+		null,
+		isLoggedIn && ! canManageReservations
+	);
+	const ticketLoginUrl = ( () => {
+		if ( typeof window === 'undefined' ) {
+			return '';
+		}
+		const url = new URL( window.location.href );
+		url.searchParams.set( 'menu_id', menuId );
+		url.searchParams.set( 'date', selectedDate );
+		url.searchParams.set( 'vkbm_auth', 'login' );
+		return url.toString();
+	} )();
 	const canProceed =
+		( ! ticketRequired ||
+			canManageReservations ||
+			( isLoggedIn && ! ticketState.loading && ! ticketState.error ) ) &&
 		! availabilityBusy &&
 		! calendarLoading &&
 		! slotLoading &&
@@ -4148,7 +4271,22 @@ export const ReservationApp = ( {
 
 			{ shouldShowUserSection && (
 				<section className="vkbm-user-section" aria-live="polite">
-					<div className="vkbm-user-section__panel vkbm-reservation-content__auth-panel">
+					<div
+						className="vkbm-user-section__panel vkbm-reservation-content__auth-panel"
+						tabIndex={ -1 }
+					>
+						{ authMode === 'bookings' && (
+							<MyTickets
+								enabled={
+									isLoggedIn &&
+									! canManageReservations &&
+									Boolean(
+										window.vkbmReservationConfig
+											?.hasTicketTypes
+									)
+								}
+							/>
+						) }
 						{ authMode === 'bookings' && bookingsLoading && (
 							<p
 								className="vkbm-alert vkbm-alert__info vkbm-reservation-content__auth-loading"
@@ -4156,6 +4294,14 @@ export const ReservationApp = ( {
 							>
 								{ __( 'Loading…', 'vk-booking-manager' ) }
 							</p>
+						) }
+						{ authMode === 'bookings' && bookingsSuccess && (
+							<div
+								className="vkbm-alert vkbm-alert__success"
+								role="status"
+							>
+								{ bookingsSuccess }
+							</div>
 						) }
 						{ authMode === 'bookings' && bookingsError && (
 							<p
@@ -4572,6 +4718,37 @@ export const ReservationApp = ( {
 							/>
 						</Suspense>
 					) }
+					{ ticketRequired &&
+						! selectedSlot &&
+						! canManageReservations && (
+							<TicketStatus
+								state={ ticketState }
+								isLoggedIn={ isLoggedIn }
+								loginUrl={ ticketLoginUrl }
+								menuUrl={ ticketMenuUrl() }
+								phone={
+									window.vkbmReservationConfig?.providerPhone
+								}
+								registerUrl={
+									readGuestAuthSettings().usersCanRegister
+										? ticketLoginUrl.replace(
+												'vkbm_auth=login',
+												'vkbm_auth=register'
+										  )
+										: undefined
+								}
+								selected={ false }
+								onLogin={
+									selectedSlot
+										? ( event ) => {
+												event.preventDefault();
+												handleProceed();
+										  }
+										: undefined
+								}
+							/>
+						) }
+
 					{ hasMenuSelection && ! isLodgingMenu && (
 						<div className="vkbm-reservation-content__body">
 							{ /* #411: 管理者・サイトオーナー・事業者向けの診断バナー。
@@ -4796,6 +4973,40 @@ export const ReservationApp = ( {
 									</span>
 								) }
 							</div>
+							{ ticketRequired && hasPriceTiers && (
+								<fieldset>
+									<legend>
+										{ __(
+											'Price category',
+											'vk-booking-manager'
+										) }
+									</legend>
+									{ priceTiers.map( ( tier, index ) => (
+										<label key={ tier.label }>
+											<input
+												type="radio"
+												name="ticket-price-category"
+												checked={
+													guestTierCounts[ index ] ===
+													1
+												}
+												onChange={ () =>
+													setGuestTierCounts(
+														priceTiers.map(
+															( _, position ) =>
+																position ===
+																index
+																	? 1
+																	: 0
+														)
+													)
+												}
+											/>
+											{ tier.label }
+										</label>
+									) ) }
+								</fieldset>
+							) }
 							{ /* #393: 残り人数が最低申し込み人数に満たない枠は、料金区分側でも単一入力欄側と
 								対称に「この時間帯は最低人数を受け付けられません」を明示する
 								（安藤/司レビュー指摘）。区分ごとの入力欄と「もっと増やして」「もう十分」の
@@ -5305,11 +5516,50 @@ export const ReservationApp = ( {
 									</div>
 								) }
 							<div className="vkbm-plan-summary__actions">
+								{ ticketRequired &&
+									selectedSlot &&
+									! canManageReservations && (
+										<div
+											id="vkbm-ticket-guidance"
+											className="vkbm-ticket-summary"
+										>
+											<TicketStatus
+												state={ ticketState }
+												isLoggedIn={ isLoggedIn }
+												loginUrl={ ticketLoginUrl }
+												onLogin={ ( event ) => {
+													event.preventDefault();
+													handleProceed();
+												} }
+												registerUrl={
+													readGuestAuthSettings()
+														.usersCanRegister
+														? ticketLoginUrl.replace(
+																'vkbm_auth=login',
+																'vkbm_auth=register'
+														  )
+														: undefined
+												}
+												menuUrl={ ticketMenuUrl() }
+												phone={
+													window.vkbmReservationConfig
+														?.providerPhone
+												}
+											/>
+										</div>
+									) }
 								<button
 									type="button"
 									className="vkbm-plan-summary__action vkbm-button vkbm-button__md vkbm-button__primary"
 									onClick={ handleProceed }
 									disabled={ ! canProceed || isSubmitting }
+									aria-describedby={
+										ticketRequired &&
+										selectedSlot &&
+										! canManageReservations
+											? 'vkbm-ticket-guidance'
+											: undefined
+									}
 								>
 									{ isSubmitting
 										? __(

@@ -184,6 +184,10 @@ class Customer_Booking_Limit {
 					'update_post_term_cache' => false,
 					'meta_query'             => array(
 						'relation' => 'AND',
+						array(
+							'key'     => \VKBookingManager\Tickets\Ticket_Booking::META_USED,
+							'compare' => 'NOT EXISTS',
+						),
 						// キャンセル・無断キャンセルは数えない。状態メタの無い古い予約は数える。
 						array(
 							'relation' => 'OR',

@@ -46,10 +46,27 @@ class Service_Menu_Editor_Nomination_Min_Guests_Label_Test extends WP_UnitTestCa
 	private $original_settings = false;
 
 	/**
-	 * テスト前に全体設定を退避する。Pro 版限定機能のため無料版ではスキップする。
+	 * 退避したログイン利用者。
+	 *
+	 * @var int
+	 */
+	private $original_user_id = 0;
+
+	/**
+	 * 退避したフォーム入力。
+	 *
+	 * @var array
+	 */
+	private $original_post_data = array();
+
+	/**
+	 * テスト前の設定と利用者、フォーム入力を退避する。
 	 */
 	protected function setUp(): void {
 		parent::setUp();
+		$this->original_user_id = get_current_user_id();
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- テスト後にフォーム入力を復元するための退避。
+		$this->original_post_data = $_POST;
 
 		// tearDown() はスキップ時にも実行されるため、復元に使う元値の退避はスキップ判定より前に行う。
 		$this->original_settings = get_option( Settings_Repository::OPTION_KEY, false );
@@ -72,7 +89,8 @@ class Service_Menu_Editor_Nomination_Min_Guests_Label_Test extends WP_UnitTestCa
 		}
 		Staff_Editor::clear_nomination_enabled_cache();
 		Industry_Presets::clear_cache();
-		wp_set_current_user( 0 );
+		wp_set_current_user( $this->original_user_id );
+				$_POST = $this->original_post_data;
 		parent::tearDown();
 	}
 
@@ -403,6 +421,116 @@ class Service_Menu_Editor_Nomination_Min_Guests_Label_Test extends WP_UnitTestCa
 			$this->assertStringContainsString( $strings['max_capacity_nomination_1'], $result['max_description'], $name . ': 予約枠の定員の説明' );
 			$this->assertStringNotContainsString( 'Each booking is for one group using one room.', $result['output'], $name . ': 新しい文言は出ない' );
 			$this->assertStringNotContainsString( 'Maximum number of guests that can be booked together in a single reservation.', $result['max_description'], $name . ': 新しい文言は出ない' );
+		}
+	}
+	/**
+	 * PR #163・#311: 指名と定員の表示条件、入力属性、説明と復元値を検証する。
+	 */
+	public function test_render_conditions_meta_box_capacity_visibility(): void {
+		$cases = array(
+			'指名OFF・複数人ON（PR #311:157）' => array( false, true, true ),
+			'指名ON・複数人ON（PR #311:226）'  => array( true, true, true ),
+			'指名ON・複数人OFF（PR #311:285）' => array( true, false, true ),
+			'サイトの定員OFF（PR #311:306）'   => array( false, true, false ),
+		);
+		foreach ( $cases as $name => list( $nomination, $multiple, $capacity ) ) {
+			$this->set_settings( $nomination, $capacity );
+			$result = $this->render_capacity_fields(
+				array(
+					'_vkbm_max_capacity'          => 3,
+					'_vkbm_allow_multiple_guests' => $multiple,
+				)
+			);
+			$html   = $result['output'];
+			if ( ! $capacity ) {
+				$this->assertStringNotContainsString( 'id="vkbm_service_menu_min_capacity"', $html, $name );
+				$this->assertStringNotContainsString( 'id="vkbm_service_menu_max_capacity"', $html, $name );
+				continue;
+			}
+			$this->assertSame( ! $multiple, $result['min_hidden'], $name );
+			$this->assertStringContainsString( 'name="vkbm_service_menu[min_capacity]"', $html, $name );
+			$this->assertMatchesRegularExpression( '/id="vkbm_service_menu_min_capacity"[^>]*min="0"/', $html, $name );
+			$this->assertGreaterThan( strpos( $html, 'id="vkbm_service_menu_max_capacity"' ), strpos( $html, 'id="vkbm_service_menu_min_capacity"' ), $name );
+			// 最大人数の次の行が最少人数であることと、その欄の説明を確かめる。
+			$this->assertMatchesRegularExpression( '/<tr id="vkbm-max-capacity-field">(?:(?!<\/tr>).)*<\/tr>\s*<tr id="vkbm-min-capacity-field"/s', $html, $name );
+			$this->assertNotSame( '', trim( $result['min_description'] ), $name . '：最少人数欄の説明' );
+			$this->assertStringContainsString(
+				$nomination ? 'Enter 0 to remove the minimum and accept bookings from 1 guest.' : 'Enter 0 to disable the minimum and accept any number of bookings.',
+				$result['min_description'],
+				$name . '：0で制約なしの説明'
+			);
+			preg_match( '/<label[^>]*id="vkbm-min-capacity-label"[^>]*>(.*?)<\/label>/s', $html, $label );
+			$this->assertStringContainsString( $nomination ? 'Minimum guests to accept a booking' : 'Minimum participants to confirm', $label[1], $name );
+			$this->assertStringNotContainsString( $nomination ? 'Minimum participants to confirm' : 'Minimum guests to accept a booking', $label[1], $name );
+			$this->assertMatchesRegularExpression( '/<tr id="vkbm-max-capacity-field">/', $html, $name );
+			$this->assertStringNotContainsString( 'id="vkbm-nomination-enabled-notice"', $html, $name );
+		}
+	}
+
+	/**
+	 * PR #163: 定員の指名別説明、旧案内の撤去、5から3への更新を検証する。
+	 */
+	public function test_render_conditions_meta_box_max_capacity(): void {
+		foreach ( array(
+			'指名ON'  => true,
+			'指名OFF' => false,
+		) as $name => $nomination ) {
+			$this->set_settings( $nomination, true );
+			$menu_id = self::factory()->post->create( array( 'post_type' => Service_Menu_Post_Type::POST_TYPE ) );
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			foreach ( array( 5, 3 ) as $value ) {
+				update_post_meta( $menu_id, '_vkbm_max_capacity', $value );
+				$this->assertSame( (string) $value, (string) get_post_meta( $menu_id, '_vkbm_max_capacity', true ), $name );
+				ob_start();
+				( new Service_Menu_Editor() )->render_conditions_meta_box( get_post( $menu_id ) );
+				$html = (string) ob_get_clean();
+				$this->assertMatchesRegularExpression( '/<input type="number" id="vkbm_service_menu_max_capacity" name="vkbm_service_menu\[max_capacity\]"[^>]*value="' . $value . '"/', $html, $name );
+				$this->assertStringContainsString( '<tr id="vkbm-max-capacity-field">', $html, $name );
+				$this->assertStringNotContainsString( 'id="vkbm-nomination-enabled-notice"', $html, $name );
+				$strings = vkbm_get_resource_selection_strings();
+				$this->assertStringContainsString( esc_html( $strings[ $nomination ? 'max_capacity_nomination_1' : 'max_capacity_default_1' ] ), $html, $name );
+				$this->assertStringNotContainsString( esc_html( $strings[ $nomination ? 'max_capacity_default_1' : 'max_capacity_nomination_1' ] ), $html, $name );
+				if ( $nomination ) {
+					$this->assertStringContainsString( esc_html( $strings['max_capacity_nomination_2'] ), $html, $name );
+				}
+			}
+		}
+	}
+
+	/**
+	 * PR #163・#311: 日本語のラベルと指名別説明を出力する。
+	 */
+	public function test_render_conditions_meta_box_japanese_capacity_copy(): void {
+		$switched = switch_to_locale( 'ja' );
+		try {
+			load_textdomain( 'vk-booking-manager', dirname( __DIR__, 3 ) . '/languages/vk-booking-manager-ja.mo', 'ja' );
+			$cases = array(
+				'指名ON'  => array( true, '最低申し込み人数', '最少催行人数', 'スタッフを指名した1件の予約で、一度に申し込める最大人数です。', 'スタッフ指名なし（自動割り当て）の予約で、1つの予約枠を共有できる最大人数です。' ),
+				'指名OFF' => array( false, '最少催行人数', '最低申し込み人数', 'スタッフ指名なし（自動割り当て）の予約で、1つの予約枠を共有できる最大人数です。', 'スタッフを指名した1件の予約で、一度に申し込める最大人数です。' ),
+			);
+			foreach ( $cases as $name => list( $nomination, $label, $other_label, $description, $other_description ) ) {
+				$this->set_settings( $nomination, true );
+				$result = $this->render_capacity_fields(
+					array(
+						'_vkbm_max_capacity'          => 3,
+						'_vkbm_allow_multiple_guests' => true,
+					)
+				);
+				// 説明にも別ラベルが現れるため、見出しだけを取り出す。
+				preg_match( '/<label[^>]*id="vkbm-min-capacity-label"[^>]*>(.*?)<\/label>/s', $result['output'], $match );
+				$this->assertStringContainsString( $label, $match[1], $name );
+				$this->assertStringNotContainsString( $other_label, $match[1], $name );
+				$this->assertStringContainsString( $description, $result['max_description'], $name );
+				$this->assertStringNotContainsString( $other_description, $result['max_description'], $name );
+				if ( $nomination ) {
+					$this->assertStringContainsString( 'その時間帯は貸切（その1組専用）扱いとなり、他のお客様と共有されません。', $result['max_description'], $name );
+				}
+			}
+		} finally {
+			unload_textdomain( 'vk-booking-manager', true );
+			if ( $switched ) {
+				restore_previous_locale();
+			}
 		}
 	}
 }

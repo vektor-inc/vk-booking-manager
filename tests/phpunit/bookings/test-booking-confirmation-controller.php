@@ -42,6 +42,11 @@ use function wp_set_current_user;
 class Booking_Confirmation_Controller_Test extends WP_UnitTestCase {
 	use Customer_Flag_Options_Cleanup_Trait;
 
+	/** 予約消費の表をテストの取引より先に用意する。 */
+	public static function wpSetUpBeforeClass( $factory ): void {
+		( new \VKBookingManager\Tickets\Ticket_Store() )->upgrade();
+	}
+
 	private const TRANSIENT_PREFIX = 'vkbm_draft_';
 	private const OWNER_COOKIE     = 'vkbm_draft_owner';
 
@@ -107,6 +112,56 @@ class Booking_Confirmation_Controller_Test extends WP_UnitTestCase {
 		$settings['staff_enabled'] = false;
 		update_option( Settings_Repository::OPTION_KEY, $settings );
 		Staff_Editor::clear_nomination_enabled_cache();
+	}
+
+	/** チケット予約は承認待ちで消費し、決済確認前に拒否し、再送で消費し直さない。 */
+	public function test_ticket_member_confirmation_and_guest_rejection(): void {
+		global $wpdb;
+		$this->disable_nomination();
+		$menu = $this->create_menu();
+		$staff = $this->create_staff();
+		$member = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$type = self::factory()->post->create( array( 'post_type' => 'vkbm_ticket_type', 'post_status' => 'draft' ) );
+		update_post_meta( $type, '_vkbm_ticket_type_rules', array( 'menu_ids' => array( $menu ), 'grant_mode' => 'monthly', 'uses' => 1, 'validity_value' => null, 'validity_unit' => null ) );
+		wp_update_post( array( 'ID' => $type, 'post_status' => 'publish' ) );
+		$transaction = static function ( $sql ) { return array( 'START TRANSACTION' => 'SAVEPOINT booking_ticket', 'COMMIT' => 'RELEASE SAVEPOINT booking_ticket', 'ROLLBACK' => 'ROLLBACK TO SAVEPOINT booking_ticket' )[ $sql ] ?? $sql; };
+		add_filter( 'query', $transaction );
+		try {
+			$wpdb->insert( $wpdb->prefix . 'vkbm_ticket_grants', array( 'user_id' => $member, 'type_id' => $type, 'name' => 'Course', 'uses' => 1, 'grant_mode' => 'monthly', 'starts_on' => '2026-01-01', 'actor_id' => $member, 'created_at' => '2026-01-01 00:00:00' ) );
+			wp_set_current_user( $member );
+			$start = '2027-06-01T10:00:00+09:00';
+			$end = '2027-06-01T10:30:00+09:00';
+			$controller = $this->build_controller( $staff, $start, $end );
+			$token = $this->store_temporary_reservation_data( $menu, $staff, $start, $end );
+			$owned = get_transient( self::TRANSIENT_PREFIX . $token );
+			$owned['owner_user_id'] = $member;
+			set_transient( self::TRANSIENT_PREFIX . $token, $owned );
+			$request = new WP_REST_Request( 'POST', '/vkbm/v1/bookings' );
+			$request['token'] = $token;
+			$request['agree_terms'] = true;
+			$result = $controller->create_booking( $request );
+			$this->assertInstanceOf( WP_REST_Response::class, $result, is_wp_error( $result ) ? $result->get_error_message() : '' );
+			$id = $result->get_data()['booking_id'];
+			$this->assertSame( $id, $controller->create_booking( $request )->get_data()['booking_id'] );
+			$this->assertSame( '1', $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}vkbm_ticket_movements WHERE booking_id = %d", $id ) ) );
+			$payment_calls = 0;
+			$payment = static function ( $value ) use ( &$payment_calls ) { ++$payment_calls; return $value; };
+			add_filter( 'vkbm_booking_payment_check', $payment );
+			try {
+				$empty = $this->create_booking_with_params( $member, $menu, $staff, '2027-06-02', array() );
+				$this->assertSame( 'ticket_empty', $empty->get_error_code() );
+				$this->assertSame( 0, $payment_calls );
+			} finally {
+				remove_filter( 'vkbm_booking_payment_check', $payment );
+			}
+			$draft = array( 'menu_id' => $menu, 'guests' => 2 );
+			$this->assertSame( 'ticket_guests', $controller->create_booking_from_draft( $draft, 'other', $member, false, $request )->get_error_code() );
+			foreach ( array( false, true ) as $unverified ) {
+				$this->assertSame( 'ticket_login_required', $controller->create_booking_from_draft( $draft, 'guest', 0, false, $request, array( 'unverified' => $unverified ) )->get_error_code() );
+			}
+		} finally {
+			remove_filter( 'query', $transaction );
+		}
 	}
 
 	/**
@@ -1815,6 +1870,147 @@ class Booking_Confirmation_Controller_Test extends WP_UnitTestCase {
 			$this->assertSame( $case['expected_status'], (string) get_post_meta( $booking_id, '_vkbm_booking_status', true ), $case['test_condition_name'] . '（保存されたステータス）' );
 			$this->assertSame( $case['expected_calls'], $notification->calls, $case['test_condition_name'] . '（通知）' );
 		}
+	}
+
+	/**
+	 * @title 下書きの再保存で次の予約を区別し、確定の再送と日時の選び直しは維持する
+	 * @dataProvider consecutive_booking_cases
+	 * @param string $mode 次の予約の条件。
+	 */
+	public function test_save_draft_after_confirmation( string $mode ): void {
+		global $wpdb;
+		$this->disable_nomination();
+		$menu = $this->create_menu();
+		$staff = $this->create_staff();
+		$member = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$other = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$actor = 'proxy' === $mode ? $this->create_admin_user() : $member;
+		$type = self::factory()->post->create( array( 'post_type' => 'vkbm_ticket_type', 'post_status' => 'draft' ) );
+		update_post_meta( $type, '_vkbm_ticket_type_rules', array( 'menu_ids' => array( $menu ), 'grant_mode' => 'monthly', 'uses' => 4, 'validity_value' => null, 'validity_unit' => null ) );
+		wp_update_post( array( 'ID' => $type, 'post_status' => 'publish' ) );
+		$transaction = static function ( $sql ) { return array( 'START TRANSACTION' => 'SAVEPOINT consecutive_booking', 'COMMIT' => 'RELEASE SAVEPOINT consecutive_booking', 'ROLLBACK' => 'ROLLBACK TO SAVEPOINT consecutive_booking' )[ $sql ] ?? $sql; };
+		add_filter( 'query', $transaction );
+		$server = $GLOBALS['wp_rest_server'];
+		$GLOBALS['wp_rest_server'] = new \WP_REST_Server();
+		do_action( 'rest_api_init' );
+		$_COOKIE[ self::OWNER_COOKIE ] = wp_generate_password( 32, false, false );
+		try {
+			foreach ( array( $member, $other ) as $user ) {
+				$wpdb->insert( $wpdb->prefix . 'vkbm_ticket_grants', array( 'user_id' => $user, 'type_id' => $type, 'name' => 'Course', 'uses' => 4, 'grant_mode' => 'monthly', 'starts_on' => '2027-06-01', 'actor_id' => $actor, 'created_at' => '2027-06-01 00:00:00' ) );
+			}
+			wp_set_current_user( $actor );
+			$token = '';
+			$ids = array();
+			$before = $this->count_booking_posts();
+			for ( $index = 0; $index < 2; ++$index ) {
+				$start = '2027-06-0' . ( $index + 1 ) . 'T10:00:00+09:00';
+				$end = '2027-06-0' . ( $index + 1 ) . 'T10:30:00+09:00';
+				$controller = $this->build_controller( $staff, $start, $end );
+				$availability = new Availability_Service_Test_Double( array() );
+				$drafts = new \VKBookingManager\Bookings\Booking_Draft_Controller( new Settings_Repository(), $availability );
+				// REST の認可と保存・確定を通し、ブラウザーが持つ直前のトークンを渡す。
+				$drafts->register_routes();
+				register_rest_route( 'vkbm/v1', '/bookings', array( 'methods' => 'POST', 'callback' => array( $controller, 'create_booking' ), 'permission_callback' => array( $controller, 'check_create_booking_permission' ) ), true );
+				if ( 'anonymous' === $mode ) { wp_set_current_user( 0 ); }
+				$request = new WP_REST_Request( 'POST', '/vkbm/v1/drafts' );
+				$request->set_header( 'Content-Type', 'application/json' );
+				$request->set_body( wp_json_encode( array( 'token' => $token, 'menu_id' => $index && 'plain' === $mode ? $this->create_menu() : $menu, 'resource_id' => $staff, 'guests' => 1, 'memo' => '引き継ぐ入力', 'slot' => array( 'slot_id' => 'slot-1', 'start_at' => $start, 'end_at' => $end, 'service_end_at' => $end, 'assignable_staff_ids' => array( $staff ) ) ) ) );
+				$response = rest_do_request( $request );
+				$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+				$next = $response->get_data()['token'];
+				$this->tokens[] = $next;
+				if ( $index ) {
+					if ( 'reselect' === $mode ) { $this->assertSame( $token, $next ); } else { $this->assertNotSame( $token, $next ); }
+				}
+				$token = $next;
+				$this->assertSame( '引き継ぐ入力', get_transient( self::TRANSIENT_PREFIX . $token )['memo'] );
+				if ( ! $index && 'reselect' === $mode ) { continue; }
+				wp_set_current_user( $actor );
+				$stored_draft = get_transient( self::TRANSIENT_PREFIX . $token );
+				$confirm = new WP_REST_Request( 'POST', '/vkbm/v1/bookings' );
+				$confirm->set_body_params( array( 'token' => $token, 'agree_terms' => true, 'customer_name' => '予約者', 'customer_phone' => '09012345678', 'member_id' => $index ? $other : $member ) );
+				$result = rest_do_request( $confirm );
+				$this->assertSame( 200, $result->get_status(), wp_json_encode( $result->get_data() ) );
+				$ids[] = $result->get_data()['booking_id'];
+				// 応答が届かなかった場合の確定再送では、消費も予約も増やさない。
+				if ( ! $index || 'plain' !== $mode ) {
+					$this->assertSame( end( $ids ), rest_do_request( $confirm )->get_data()['booking_id'] );
+				}
+				if ( ! $index && 'member' === $mode ) {
+					$plain_menu = $this->create_menu();
+					$cookie = $_COOKIE[ self::OWNER_COOKIE ];
+					// 保存条件を変えても、新しい下書きとして同じ形式で受け取れる。
+					foreach ( array( 'confirmed', 'expired', 'unknown' ) as $state ) {
+						foreach ( array( 'owner', 'other', 'cookie_owner', 'cookie_other' ) as $identity ) {
+							wp_set_current_user( $actor );
+							$_COOKIE[ self::OWNER_COOKIE ] = $cookie;
+							$input = $token;
+							$save = new WP_REST_Request( 'POST', '/vkbm/v1/drafts' );
+							$params = array( 'menu_id' => $plain_menu, 'slot' => $stored_draft['slot'] );
+							$save->set_header( 'Content-Type', 'application/json' );
+							if ( 'confirmed' !== $state ) {
+								$input = wp_generate_password( 32, false, false );
+								if ( 'expired' === $state ) {
+									$save->set_body( wp_json_encode( $params ) );
+									$created = rest_do_request( $save );
+									$this->assertSame( 200, $created->get_status() );
+									$input = $created->get_data()['token'];
+									delete_transient( self::TRANSIENT_PREFIX . $input );
+								}
+							}
+							wp_set_current_user( 'owner' === $identity ? $actor : ( 'other' === $identity ? $other : 0 ) );
+							$_COOKIE[ self::OWNER_COOKIE ] = 'cookie_other' === $identity ? 'othercookie12345678' : $cookie;
+							$save->set_body( wp_json_encode( array_merge( $params, array( 'token' => $input ) ) ) );
+							$saved = rest_do_request( $save );
+							$this->assertSame( 200, $saved->get_status(), $state . ':' . $identity );
+							$data = $saved->get_data();
+							$this->assertSame( array_keys( $response->get_data() ), array_keys( $data ) );
+							$this->assertNotSame( $input, $data['token'] );
+							$this->tokens[] = $data['token'];
+							$this->assertIsArray( get_transient( self::TRANSIENT_PREFIX . $data['token'] ) );
+						}
+					}
+					wp_set_current_user( $actor );
+					$_COOKIE[ self::OWNER_COOKIE ] = $cookie;
+				}
+				if ( ! $index && 'legacy' === $mode ) {
+					set_transient( self::TRANSIENT_PREFIX . $token, $stored_draft, 1800 );
+					$owner_cookie = $_COOKIE[ self::OWNER_COOKIE ];
+					$_COOKIE[ self::OWNER_COOKIE ] = 'differentcookie12345678';
+					wp_set_current_user( $other );
+					$retry = clone $request;
+					$retry_params = $retry->get_json_params();
+					$retry_params['token'] = $token;
+					$retry->set_body( wp_json_encode( $retry_params ) );
+					$denied = rest_do_request( $retry );
+					$this->assertSame( 403, $denied->get_status() );
+					$this->assertSame( $stored_draft, get_transient( self::TRANSIENT_PREFIX . $token ) );
+					$_COOKIE[ self::OWNER_COOKIE ] = $owner_cookie;
+					wp_set_current_user( $actor );
+				}
+			}
+			$this->assertCount( count( $ids ), array_unique( $ids ) );
+			$this->assertSame( count( $ids ), $this->count_booking_posts() - $before );
+			$this->assertSame( 'proxy' === $mode ? $other : $member, (int) get_post( end( $ids ) )->post_author );
+			$this->assertSame( $member, (int) get_post( $ids[0] )->post_author );
+			$expected_day = 'reselect' === $mode ? '2027-06-02 10:00:00' : '2027-06-01 10:00:00';
+			$this->assertSame( $expected_day, get_post_meta( $ids[0], '_vkbm_booking_service_start', true ) );
+			$used = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}vkbm_ticket_movements WHERE kind = 'consume'" );
+			$this->assertSame( in_array( $mode, array( 'plain', 'reselect' ), true ) ? 1 : 2, $used );
+			$grants = ( new \VKBookingManager\Tickets\Ticket_Grants() )->for_users( array( $member ) );
+			$this->assertSame( in_array( $mode, array( 'member', 'anonymous', 'legacy' ), true ) ? 2 : 3, \VKBookingManager\Tickets\Ticket_Grants::balance( $grants[0], '2027-06-01' )['remaining'] );
+		} finally {
+			$GLOBALS['wp_rest_server'] = $server;
+			remove_filter( 'query', $transaction );
+		}
+	}
+
+	/**
+	 * 次の予約の条件と期待するトークンの扱い。
+	 * @return array 条件一覧。
+	 */
+	public static function consecutive_booking_cases(): array {
+		return array( 'member' => array( 'member' ), 'legacy' => array( 'legacy' ), 'plain' => array( 'plain' ), 'proxy' => array( 'proxy' ), 'anonymous' => array( 'anonymous' ), 'reselect' => array( 'reselect' ) );
 	}
 
 	private function build_controller( int $staff_id, string $start_at, string $end_at ): Booking_Confirmation_Controller {
@@ -3541,6 +3737,39 @@ class Booking_Confirmation_Controller_Test extends WP_UnitTestCase {
 
 		wp_set_current_user( 0 );
 	}
+	/** @title チケットの代理予約は電話一致でなく明示した会員から消費する */
+	public function test_ticket_proxy_requires_explicit_member(): void {
+		global $wpdb;
+		$transaction = static function ( $sql ) { return array( 'START TRANSACTION' => 'SAVEPOINT proxy_ticket', 'COMMIT' => 'RELEASE SAVEPOINT proxy_ticket', 'ROLLBACK' => 'ROLLBACK TO SAVEPOINT proxy_ticket' )[ $sql ] ?? $sql; };
+		add_filter( 'query', $transaction );
+		try {
+			$this->disable_nomination();
+			$menu = $this->create_menu();
+			$staff = $this->create_staff();
+			$actor = $this->create_admin_user();
+			$member = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+			$other = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+			update_user_meta( $member, 'phone_number', '09011112222' );
+			update_user_meta( $other, 'phone_number', '09011112222' );
+			$type = self::factory()->post->create( array( 'post_type' => 'vkbm_ticket_type', 'post_status' => 'draft' ) );
+			update_post_meta( $type, '_vkbm_ticket_type_rules', array( 'grant_mode' => 'once', 'uses' => 1, 'menu_ids' => array( $menu ), 'validity_value' => 99, 'validity_unit' => 'months' ) );
+			wp_update_post( array( 'ID' => $type, 'post_status' => 'publish' ) );
+			$wpdb->insert( $wpdb->prefix . 'vkbm_ticket_grants', array( 'user_id' => $member, 'type_id' => $type, 'name' => 'Proxy ticket', 'grant_mode' => 'once', 'uses' => 1, 'starts_on' => '2020-01-01', 'ends_on' => '2099-01-01', 'actor_id' => $actor, 'created_at' => current_time( 'mysql', true ) ) );
+			$params = array( 'customer_name' => 'Proxy customer', 'customer_phone' => '09011112222' );
+			$day = current_datetime()->modify( '+3 days' )->format( 'Y-m-d' );
+			$error = $this->create_booking_with_params( $actor, $menu, $staff, $day, $params );
+			$this->assertSame( 'ticket_member_required', $error->get_error_code() );
+			$params['member_id'] = $member;
+			$result = $this->create_booking_with_params( $actor, $menu, $staff, $day, $params );
+			$this->assertInstanceOf( WP_REST_Response::class, $result );
+			$id = $result->get_data()['booking_id'];
+			$this->assertSame( $member, (int) get_post( $id )->post_author );
+			$this->assertSame( '1', get_post_meta( $id, '_vkbm_ticket_used', true ) );
+			$error = $this->create_booking_with_params( $actor, $menu, $staff, current_datetime()->modify( '+4 days' )->format( 'Y-m-d' ), $params );
+			$this->assertSame( 'ticket_empty', $error->get_error_code() );
+		} finally { remove_filter( 'query', $transaction ); }
+	}
+
 }
 
 class Booking_Notification_Service_Test_Double extends Booking_Notification_Service {

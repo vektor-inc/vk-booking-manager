@@ -308,6 +308,7 @@ Contact us: Please contact us.",
 			// 無料版・Pro 版の両方で使える。既定は false（既存サイトの表示を変えない）。
 			'reservation_date_search_enabled'            => false,
 			'reservation_show_menu_list'                 => true,
+			'reservation_show_ended_menus'               => false,
 			'reservation_menu_list_display_mode'         => 'card',
 			'reservation_menu_list_image_aspect_ratio'   => 'content',
 			// #635: サービスメニュー詳細ページの表示方法。実効値は get_settings() が保存状況に応じて決める。

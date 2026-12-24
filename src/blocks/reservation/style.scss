@@ -261,6 +261,11 @@ $vkbm-plan-summary-control-height: 44px;
 	margin-bottom: 0.75rem;
 }
 
+// 操作結果と予約一覧を別の情報グループとして離す。
+.vkbm-reservation-content__auth-panel .vkbm-alert:has(+ .vkbm-confirm) {
+	margin-bottom: calc(var(--vkbm--spacing--lg, 2rem) * 1.5);
+}
+
 .vkbm-reservation-content__auth-panel .vkbm-alert.vkbm-alert__danger {
 	border-left-color: #e11d48;
 }
@@ -309,7 +314,8 @@ $vkbm-plan-summary-control-height: 44px;
 	display: flex;
 	flex-direction: column;
 	// ラベル → 入力欄は最も近接させる（見えている端どうしで約 8px）。
-	// ラベルの字面の下には、行の高さ（下の line-height: 1.4）による余白が約 3px 付くため、gap は 4px にして合計を約 8px にする。
+	// ラベルの字面の下には、行の高さ（下の line-height: 1.4）による余白が約 3px 付くため、
+	// gap は 4px にして合計を約 8px にする。
 	gap: 0.25rem;
 	// メニュー・客室の欄は label 要素のため、label に margin-bottom や font-weight を当てるテーマ
 	// （Twenty Twenty-One 等）の指定が欄ごと効いて、欄の下に余白が足される。
@@ -319,7 +325,8 @@ $vkbm-plan-summary-control-height: 44px;
 	font-weight: inherit;
 
 	select {
-		// 日付欄（.vkbm-plan-summary__date-input）と外形の高さをそろえる（design-rules「並んだ入力欄の高さを揃える」）。
+		// 日付欄（.vkbm-plan-summary__date-input）と外形の高さをそろえる
+		// （design-rules「並んだ入力欄の高さを揃える」）。
 		// ブラウザ標準の select は日付欄より低いため、高さを明示し、上下の padding は高さに任せて 0 にする。
 		box-sizing: border-box;
 		width: 100%;
@@ -353,8 +360,10 @@ $vkbm-plan-summary-control-height: 44px;
 // ラベルと入力欄の間が広がるため、1 行で収まるラベルは行の高さを抑える（design-rules「行の高さで余白を広げない」）。
 .vkbm-plan-summary__field > .vkbm-plan-summary__label {
 	display: block;
-	// label 要素に font-size や margin-bottom を当てるテーマ（Twenty Twenty-One 等）に負けないよう明示する。
-	// 見出しの大きさは親（.vkbm-plan-summary__field の 0.875rem）に合わせ、メニュー・客室（label 内の span）と揃える。
+	// label 要素に font-size や margin-bottom を当てるテーマ
+	// （Twenty Twenty-One 等）に負けないよう明示する。
+	// 見出しの大きさは親（.vkbm-plan-summary__field の 0.875rem）に合わせ、
+	// メニュー・客室（label 内の span）と揃える。
 	// 見出し → 入力欄の間隔は親の gap だけで決め、テーマの margin-bottom を足さない。
 	margin: 0;
 	font-size: inherit;
@@ -366,7 +375,8 @@ $vkbm-plan-summary-control-height: 44px;
 
 // 絞り込み検索の日付欄（ブラウザ標準の日付入力）。
 // プルダウン（select）と同じ見た目にそろえ、タップ領域は 44px 以上にする。
-// 背景と文字色を select と同じトークンにそろえる。PC のカレンダーアイコンを保つため、appearance は iPhone・iPad 以外では変更しない（下の @supports を参照）。
+// 背景と文字色を select と同じトークンにそろえる。
+// PC のカレンダーアイコンを保つため、appearance は iPhone・iPad 以外では変更しない（下の @supports を参照）。
 // 欄の下の補助テキスト・選んだ日付・解除ボタンは、欄と同じグループとして近接させる（親の gap のみ）。
 .vkbm-plan-summary__field .vkbm-plan-summary__date-input:not([type="button"]):not([type="submit"]) {
 	box-sizing: border-box;
@@ -401,7 +411,8 @@ $vkbm-plan-summary-control-height: 44px;
 	}
 
 	// iPhone の Safari の日付欄は標準部品の幅が優先され、min-width: 0 でも列より縮まずにはみ出す。
-	// iPhone・iPad のブラウザ（WebKit）だけ標準の描画を外して列の幅に従わせる（iOS には元々カレンダーアイコンが無く、PC には当てない）。
+	// iPhone・iPad のブラウザ（WebKit）だけ標準の描画を外して列の幅に従わせる
+	// （iOS には元々カレンダーアイコンが無く、PC には当てない）。
 	@supports (-webkit-touch-callout: none) {
 		-webkit-appearance: none;
 		appearance: none;
@@ -496,7 +507,8 @@ $vkbm-plan-summary-control-height: 44px;
 // （(1.5 - 1) × 13px ÷ 2 ≒ 3px）を差し引いて、見た目の間隔を同じにする。
 // 日付欄の下のエラーは上の .vkbm-plan-summary__field--date 用の margin-top と同じ詳細度のため、
 // 負けないよう、この指定は必ずそれより後ろに書く。上書きでその margin が消えないよう calc で差し引く。
-// 説明文は .vkbm-plan-summary__date-note（div）の中の p なので、div 側の margin はそのまま、p 側だけ差し引く。
+// 説明文は .vkbm-plan-summary__date-note（div）の中の p なので、
+// div 側の margin はそのまま、p 側だけ差し引く。
 @supports not (text-box: trim-both text) {
 
 	.vkbm-plan-summary__date-help,
@@ -1170,7 +1182,8 @@ $vkbm-plan-summary-control-height: 44px;
 	}
 
 	// Twenty Twenty-One など、テーマが button の背景・文字色を
-	// `button:not(:hover):not(:active):not(.has-background)` のような強い詳細度で上書きするテーマ向け。
+	// `button:not(:hover):not(:active):not(.has-background)`
+	// のような強い詳細度で上書きするテーマ向け。
 	// 上書きされるとスロットの背景がテーマの濃色になり、残枠数（水色）・満席の灰色の文字が読めなくなる。
 	// テーマと同じ形の :not() を付けて詳細度を上回らせ、背景と文字色をこのプラグインの値に戻す。
 	// ホバー・押下中もテーマは背景を透明にするため、同じ値で固定する。
@@ -1286,7 +1299,9 @@ $vkbm-plan-summary-control-height: 44px;
 	border-radius: 0;
 }
 
-// タブレット幅までのヘッダーナビ。上方の「.nav-link + .nav-link」と同じ詳細度のため、ソース順の後勝ちで上書きしている。この位置より上へ移動しないこと。
+// タブレット幅までのヘッダーナビ。
+// 上方の「.nav-link + .nav-link」と同じ詳細度のため、ソース順の後勝ちで上書きしている。
+// この位置より上へ移動しないこと。
 // 押せる範囲（44px）を確保すると、枠線の区切り線は 44px いっぱいに伸びる。そのため、44px を確保する幅と同じ幅で、区切り線を擬似要素で描く。
 @include vkbm-bp-down($vkbm-bp-front-md) {
 
@@ -1319,9 +1334,12 @@ $vkbm-plan-summary-control-height: 44px;
 // 上方の「.header .nav」と同じ詳細度のため、ソース順の後勝ちで上書きしている。この位置より上へ移動しないこと。
 // ナビの中の項目は PC 版と同じ「[ A | B | C ]」の横並びのまま、ナビ全体を中央に置く（区切り線と括弧は上方・タブレット幅の指定を引き継ぐ）。
 // 項目どうしは折り返さない（nowrap）。折り返すと行頭に区切り線が残り括弧も分断されるため。
-// まず 360px 未満（ミキシンの出力は max-width: 359.98px）では余白・文字サイズを詰めて、折り返す前に 1 行へ収める（44px のタップ領域は維持）。
-// それでも足りない場合だけ、各項目の中で文字を折り返す。リンクの共通クラス（.vkbm-button）が white-space: nowrap を指定しており、
-// min-width: 0 だけでは箱だけが縮んで文字がはみ出すため、white-space: normal と overflow-wrap: anywhere で文字を折り返せるようにしている。
+// まず 360px 未満（ミキシンの出力は max-width: 359.98px）では余白・文字サイズを詰めて、
+// 折り返す前に 1 行へ収める（44px のタップ領域は維持）。
+// それでも足りない場合だけ、各項目の中で文字を折り返す。
+// リンクの共通クラス（.vkbm-button）が white-space: nowrap を指定しており、
+// min-width: 0 だけでは箱だけが縮んで文字がはみ出すため、
+// white-space: normal と overflow-wrap: anywhere で文字を折り返せるようにしている。
 // word-break: auto-phrase で折り返し位置を語句の境目にする（非対応ブラウザでは従来の折り返し）。
 // このナビは reservation-header-nav.js が店舗スタッフ・会員・ゲストのどれでも同じクラスで描画するため、指定は全員に共通で効く。
 @include vkbm-bp-down($vkbm-bp-front-sm) {
@@ -1661,6 +1679,114 @@ $vkbm-plan-summary-control-height: 44px;
 
 }
 
+.vkbm-ticket-summary {
+	min-width: 0;
+	overflow-wrap: anywhere;
+	width: 100%;
+	flex-basis: 100%;
+}
+
+/* チケットの案内と会員検索
+   ========================================================================== */
+
+// テーマの段落・リストの余白を持ち込まず、案内箱の中の間隔をそろえる。
+section.vkbm-ticket-status {
+	width: 100%;
+	min-width: 0;
+	overflow-wrap: anywhere;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 0.75rem;
+	padding: 1.25rem 1.5rem;
+	box-sizing: border-box;
+
+	> * {
+		margin: 0;
+	}
+}
+
+// 明細行の既定 padding が箱内の要素間隔に重なるのを防ぐ。
+.vkbm-ticket-status .vkbm-ticket-summary {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.vkbm-ticket-summary .vkbm-confirm__summary-item {
+	column-gap: 1em;
+}
+
+.vkbm-ticket-summary .vkbm-confirm__summary-item-value {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.vkbm-ticket-status .vkbm-confirm__summary-item {
+	padding: 0;
+	border: 0;
+}
+
+.vkbm-ticket-status .vkbm-confirm__summary-item-title,
+.vkbm-ticket-status .vkbm-confirm__summary-item-value {
+	margin: 0;
+}
+
+.vkbm-ticket-login-sentence {
+	display: inline-block;
+	line-break: strict;
+	word-break: auto-phrase;
+}
+
+.vkbm-confirm__admin-fields .vkbm-ticket-member-picker {
+	min-width: 0;
+	overflow-wrap: anywhere;
+
+	> p,
+	> ul {
+		margin: 0;
+	}
+
+	> ul {
+		display: flex;
+		flex-direction: column;
+		gap: 0.5rem;
+		padding: 0;
+		list-style: none;
+	}
+
+	li,
+	button {
+		max-width: 100%;
+		min-width: 0;
+	}
+
+	button {
+		white-space: normal;
+		overflow-wrap: anywhere;
+		text-align: left;
+	}
+}
+
+@media (max-width: 599px) {
+
+	.vkbm-plan-summary__actions:has(.vkbm-ticket-status) {
+		width: 100%;
+	}
+}
+
+.vkbm-plan-summary__actions > .vkbm-alert {
+	flex-basis: 100%;
+}
+
+.vkbm-plan-summary__actions .vkbm-confirm__summary-item {
+	display: block;
+
+	dd {
+		margin: 0;
+	}
+}
+
 // 返金額の行: 値の下に問い合わせの案内を続けるため、折り返した行も右に揃える。
 // 翻訳される文言で <br> や語単位の nowrap を入れられないため、文節の境目で折り返す（非対応のブラウザでは従来の折り返し）。
 .vkbm-confirm__summary-item--refund .vkbm-confirm__summary-item-value {
@@ -1742,6 +1868,15 @@ $vkbm-plan-summary-control-height: 44px;
 	border-bottom: 0;
 }
 
+// 合計の下線とチケット情報の上線を重ねず、境界を1本にする。
+.vkbm-confirm__summary-item:has(+ .vkbm-ticket-summary) {
+	border-bottom: 0;
+}
+
+.vkbm-confirm__summary-item + .vkbm-ticket-summary {
+	border-top: 1px solid var(--vkbm--color--border, #e0e0e0);
+}
+
 .vkbm-reservation-content--confirm {
 
 	.vkbm-alert {
@@ -1820,7 +1955,7 @@ $vkbm-plan-summary-control-height: 44px;
 	}
 
 	/* 入力欄（利用者名・ご要望／備考・管理者向け入力欄）
-	   ========================================================================== */
+	   ========================================================================= */
 
 	// 確認フォームの入力欄は同じ縦積みの様式にし、テーマ既定の横並びや太い枠を防ぐ。
 	.vkbm-confirm__form {
@@ -1888,7 +2023,7 @@ $vkbm-plan-summary-control-height: 44px;
 	}
 
 	// 選択肢
-	// -----------------------------------------------------------------------------
+	// ---------------------------------------------------------------------------
 	.vkbm-confirm__custom-radio {
 		display: flex;
 		flex-wrap: wrap;
@@ -1994,7 +2129,7 @@ $vkbm-plan-summary-control-height: 44px;
 	}
 
 	/* 会員登録せずに予約するお客様の入力欄
-	   ========================================================================== */
+	   ========================================================================= */
 
 	// ログイン・新規登録の案内（上）と入力欄の箱（下）を 1 つのまとまりにし、案内を箱に寄せる。
 	.vkbm-confirm__guest {
@@ -2064,7 +2199,7 @@ $vkbm-plan-summary-control-height: 44px;
 	}
 
 	/* 確認メール送信後の案内
-	   ========================================================================== */
+	   ========================================================================= */
 	.vkbm-confirm__guest-sent {
 		padding: 1.75rem;
 
@@ -2222,7 +2357,7 @@ $vkbm-plan-summary-control-height: 44px;
 	}
 
 	/* ご利用になる方の選択
-	   ========================================================================== */
+	   ========================================================================= */
 
 	// fieldset の既定の枠・余白・最小幅を打ち消す。
 	.vkbm-confirm__attendee {
@@ -2341,7 +2476,7 @@ $vkbm-plan-summary-control-height: 44px;
 	}
 
 	/* 決済方法の選択肢（一般ユーザー向け・管理者向け共通）
-	   ========================================================================== */
+	   ========================================================================= */
 
 	// 選択肢を縦に積む。選択肢どうしの間隔は各行の min-height だけで取り、
 	// 見出しとの間隔より広く見えないようにする。
@@ -2415,8 +2550,11 @@ body:has(.wp-site-blocks):not(:has(header.wp-block-template-part)):not(:has(foot
 
 .vkbm-reservation-footer {
 	box-sizing: border-box;
-	// 親の flex の gap（予約ブロックでは祖父の .vkbm-reservation の gap、md）に足して、直前の要素との区切りを明確に広げる。
-	// 親は flex の子（予約ブロックでは .vkbm-reservation__footer-area、確認画面では .vkbm-confirm の flex）で独立した書式の範囲を持つため、マージンは外へ相殺されない。
+	// 親の flex の gap（予約ブロックでは祖父の .vkbm-reservation の gap、md）に足して、
+	// 直前の要素との区切りを明確に広げる。
+	// 親は flex の子（予約ブロックでは .vkbm-reservation__footer-area、
+	// 確認画面では .vkbm-confirm の flex）で独立した書式の範囲を持つため、
+	// マージンは外へ相殺されない。
 	margin-top: var(--vkbm--spacing--lg, 2rem);
 	// 背景と上端の線は、ブロックの幅に関係なく画面の左右端まで広げる（#782）。
 	// 左右のマージンを画面端まで負に伸ばし、同じ分を左右の内側の余白で戻すことで、
@@ -2504,7 +2642,8 @@ body:has(.wp-site-blocks):not(:has(header.wp-block-template-part)):not(:has(foot
 
 // ボタン・リンクは vkbm-button vkbm-button__sm vkbm-button__link を併用し、
 // テーマのボタン装飾（背景・文字色・枠・影・余白・フォント・hover 等）だけをここで打ち消してテキストリンクに見せる。
-// Twenty Twenty-One の button:not(:hover):not(:active):not(.has-background)（0,3,1）に確実に勝つため、
+// Twenty Twenty-One の
+// button:not(:hover):not(:active):not(.has-background)（0,3,1）に確実に勝つため、
 // クラス4つ（0,4,0）に詳細度を上げている。!important は使わない。
 // 予約確認・予約完了画面（.vkbm-confirm）にも同じフッターを出すため、先頭の祖先に .vkbm-confirm も含める（#796）。
 // :is() の詳細度は引数の最大値（0,1,0）なので、全体は 0,4,0 のまま。
@@ -2684,4 +2823,76 @@ body:has(.wp-site-blocks):not(:has(header.wp-block-template-part)):not(:has(foot
 .vkbm-plan-summary__search--has-surface {
 	background: var(--vkbm--color--menu-card-bg, #fff);
 	color: var(--vkbm--color--menu-card-text, var(--vkbm--color--surface-text, #333));
+}
+
+/* ==========================================================================
+   マイページのチケット
+   ========================================================================== */
+
+.vkbm-my-tickets {
+	margin-bottom: calc(var(--vkbm--spacing--lg, 2rem) * 1.5);
+	min-width: 0;
+	line-break: strict;
+
+	.vkbm-confirm__group-title {
+		line-height: 1.3;
+	}
+
+	.vkbm-confirm__summary {
+		padding: var(--vkbm--spacing--md, 1.5rem);
+	}
+}
+
+// 通知内の文と再読み込みボタンを、箱の内側の余白より離さない。
+.vkbm-my-tickets > .vkbm-alert > p:not(:last-child) {
+	margin-bottom: var(--vkbm--spacing--xs, 0.5rem);
+}
+
+.vkbm-my-tickets__list {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+	display: flex;
+	flex-direction: column;
+	gap: var(--vkbm--spacing--sm, 1rem);
+
+	h4 {
+		margin: 0 0 var(--vkbm--spacing--xs, 0.5rem);
+		padding: 0;
+		border: 0;
+		background: none;
+		font-size: 1rem;
+		line-height: 1.35;
+		// 日本語の長い名前が語句の途中で切れるのを防ぐ。
+		// auto-phrase は html の lang="ja" が前提で、非対応ブラウザでは無視される。
+		word-break: auto-phrase;
+		overflow-wrap: anywhere;
+	}
+
+	dl {
+		margin: 0;
+		font-size: 0.875rem;
+		line-height: 1.4;
+	}
+
+	dl > div {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: space-between;
+		align-items: baseline;
+		gap: 0.25rem 1rem;
+	}
+
+	dl > div + div {
+		margin-top: var(--vkbm--spacing--xxs, 0.25rem);
+	}
+
+	dt {
+		font-weight: 700;
+	}
+
+	dd {
+		margin: 0;
+		white-space: nowrap;
+	}
 }

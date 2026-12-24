@@ -1,0 +1,525 @@
+import { snapshotBookingFixtures } from '../utils/booking-fixture-snapshot';
+/** PR #517: 料金区分による基本料金の表示切替と保存を確認する。 */
+// @category 料金表示
+import { test, expect, Page } from '@playwright/test';
+import {
+	wpCliArgs,
+	wpEvalPhp,
+	loginAsAdmin,
+	setStaffEnabled,
+} from '../utils/helpers';
+import { configureProviderSettings } from '../utils/setup';
+
+// 基本料金・料金区分まわりの要素ロケーター。
+const BASE_PRICE_ROW = '#vkbm-base-price-field';
+const BASE_PRICE_INPUT = '#vkbm_service_menu_base_price';
+const BASE_PRICE_DESCRIPTION = '#vkbm-base-price-overridden-description';
+const PRICE_TIERS_ROW = '#vkbm-price-tiers-field';
+const PRICE_TIER_ADD = '#vkbm-price-tier-add';
+const PRICE_TIER_REMOVE = '.vkbm-price-tier-remove';
+const PRICE_TIER_LABEL = '.vkbm-price-tier-label';
+const ALLOW_MULTI = '#vkbm_service_menu_allow_multiple_guests';
+const MAX_CAPACITY = '#vkbm_service_menu_max_capacity';
+const OVERRIDDEN_CLASS = 'vkbm-base-price-overridden';
+// aria-describedby に上書き中の説明の id が（他の id と並んでいても）含まれることを表す正規表現。
+const OVERRIDDEN_DESCRIBEDBY_PATTERN =
+	/(^|\s)vkbm-base-price-overridden-description(\s|$)/;
+
+// グレー表示中に表示される説明文（ja ロケール、po 定義済み）。
+const OVERRIDDEN_DESCRIPTION_TEXT =
+	'料金区分が設定されているため、基本料金は使われません。';
+
+const SHOTS_DIR = '/tmp/vkbm-shots/pr-517-base-price';
+
+/**
+ * 指定した投稿タイプ・タイトルの既存投稿をすべて force delete する PHP スニペットを返す。
+ *
+ * @param postType 対象の投稿タイプ
+ * @param title    削除対象のタイトル
+ * @return 同名投稿削除の PHP スニペット
+ */
+function deletePostsByTitlePhp( postType: string, title: string ): string {
+	return `
+		$existing = get_posts( array(
+			'post_type'   => '${ postType }',
+			'post_status' => 'any',
+			'title'       => '${ title }',
+			'fields'      => 'ids',
+			'numberposts' => -1,
+		) );
+		foreach ( $existing as $eid ) {
+			wp_delete_post( $eid, true );
+		}
+	`;
+}
+
+/**
+ * シード PHP が echo した post ID を検証し、正の整数でなければ throw する。
+ *
+ * @param result  wpEvalPhp の戻り値（trim 済みの文字列）
+ * @param context 失敗メッセージに含める文脈
+ * @return 検証済みの post ID（数値文字列）
+ */
+function assertSeededId( result: string, context: string ): string {
+	if ( ! /^\d+$/.test( result ) || Number( result ) <= 0 ) {
+		throw new Error( `${ context } seeding failed: "${ result }"` );
+	}
+	return result;
+}
+
+// 予約枠の定員機能（親スイッチ）を on/off するヘルパー。
+function setSlotCapacityEnabled( enabled: boolean ): void {
+	const val = enabled ? '1' : '0';
+	wpEvalPhp( `
+		$s = get_option( 'vkbm_provider_settings', array() );
+		$s['slot_capacity_enabled'] = ${ val };
+		unset( $s['multiple_guests_enabled'] );
+		update_option( 'vkbm_provider_settings', $s );
+	` );
+}
+
+/**
+ * 検証用のサービスメニューを作成する。
+ * 複数人一括予約ON・予約枠の定員2・料金区分は空（未登録）・基本料金9000で作成する。
+ * 同名メニューがあれば作り直す（冪等）。
+ *
+ * @param title 作成するメニューのタイトル
+ * @return 作成したサービスメニューの post ID（数値文字列）
+ */
+function seedMenu( title: string ): string {
+	const phpCode = `
+		${ deletePostsByTitlePhp( 'vkbm_service_menu', title ) }
+		$menu_id = wp_insert_post( array(
+			'post_type'   => 'vkbm_service_menu',
+			'post_status' => 'publish',
+			'post_title'  => '${ title }',
+		) );
+		if ( is_wp_error( $menu_id ) || ! $menu_id ) {
+			echo 'Error: failed to create menu';
+			return;
+		}
+		update_post_meta( $menu_id, '_vkbm_base_price', 9000 );
+		update_post_meta( $menu_id, '_vkbm_allow_multiple_guests', true );
+		update_post_meta( $menu_id, '_vkbm_max_capacity', 2 );
+		delete_post_meta( $menu_id, '_vkbm_price_tiers' );
+		// 担当できるスタッフがいないメニューは一覧に出ず、編集画面でも保存できない（#1144）ため、「すべて」を担当にする。
+		update_post_meta( $menu_id, '_vkbm_staff_all', '1' );
+		echo $menu_id;
+	`;
+	return assertSeededId( wpEvalPhp( phpCode ).trim(), `Menu (${ title })` );
+}
+
+/**
+ * 予約枠の定員機能がOFFの構成用の、最小限のサービスメニューを作成する。
+ *
+ * @param title 作成するメニューのタイトル
+ * @return 作成したサービスメニューの post ID（数値文字列）
+ */
+function seedSimpleMenu( title: string ): string {
+	const phpCode = `
+		${ deletePostsByTitlePhp( 'vkbm_service_menu', title ) }
+		$menu_id = wp_insert_post( array(
+			'post_type'   => 'vkbm_service_menu',
+			'post_status' => 'publish',
+			'post_title'  => '${ title }',
+		) );
+		if ( is_wp_error( $menu_id ) || ! $menu_id ) {
+			echo 'Error: failed to create menu';
+			return;
+		}
+		update_post_meta( $menu_id, '_vkbm_base_price', 4500 );
+		// 担当できるスタッフがいないメニューは一覧に出ず、編集画面でも保存できない（#1144）ため、「すべて」を担当にする。
+		update_post_meta( $menu_id, '_vkbm_staff_all', '1' );
+		echo $menu_id;
+	`;
+	return assertSeededId( wpEvalPhp( phpCode ).trim(), `Menu (${ title })` );
+}
+
+function deleteMenu( id: string ): void {
+	if ( id ) {
+		wpCliArgs( [ 'post', 'delete', id, '--force' ], { stdio: 'ignore' } );
+	}
+}
+
+/**
+ * サービスメニュー編集画面を開き、メタボックス領域を可視化するヘルパー。
+ * vkbm_service_menu はブロックエディタ（Gutenberg）を使うため、クラシックメタボックスは
+ * 画面下部の「メタボックス」パネルに折りたたまれて出る（他 spec と同じ作法）。
+ *
+ * @param page   Playwright の Page
+ * @param postId 開くサービスメニューの post ID
+ */
+async function gotoMenuEditor( page: Page, postId: string ) {
+	// ブロックエディタは画像・外部リソースを多く読むため、load ではなく DOM の構築までを待つ。
+	// 以降の待ちは、エディタの中身（基本料金の入力欄）が出るかどうかで行う。
+	await page.goto( `/wp-admin/post.php?post=${ postId }&action=edit`, {
+		waitUntil: 'domcontentloaded',
+	} );
+
+	// 基本料金 input が DOM に存在するまで待つ（hidden でもよい＝メタボックス内）。
+	// エディタの起動は重い環境で数十秒かかることがあるため、他の待ちより長く取る。
+	await page
+		.locator( BASE_PRICE_INPUT )
+		.waitFor( { state: 'attached', timeout: 30000 } );
+
+	// 「エディターへようこそ」モーダルが出ていたら閉じる（出なければ短く待って先へ進む）。
+	const welcomeClose = page.locator(
+		'.components-modal__frame .components-modal__header button[aria-label="閉じる"], .components-modal__frame .components-modal__header button[aria-label="Close"]'
+	);
+	try {
+		await welcomeClose
+			.first()
+			.waitFor( { state: 'visible', timeout: 1500 } );
+		await welcomeClose.first().click();
+		await expect( welcomeClose.first() ).toBeHidden();
+	} catch {
+		// モーダルが出なければ何もせず進む。
+	}
+
+	// クラシックメタボックス領域（.edit-post-layout__metaboxes）を開く。
+	await page.evaluate( () => {
+		const buttons = Array.from(
+			document.querySelectorAll< HTMLButtonElement >(
+				'button[aria-expanded]'
+			)
+		);
+		const toggle = buttons.find(
+			( b ) => ( b.textContent || '' ).trim() === 'メタボックス'
+		);
+		if ( toggle && toggle.getAttribute( 'aria-expanded' ) === 'false' ) {
+			toggle.click();
+		}
+	} );
+
+	// 開いて入力欄が見える状態になるまで待つ（固定待ちはしない）。
+	await expect( page.locator( BASE_PRICE_INPUT ) ).toBeVisible( {
+		timeout: 15000,
+	} );
+	await page.locator( BASE_PRICE_INPUT ).scrollIntoViewIfNeeded();
+}
+
+// 基本料金入力欄がグレー表示（readonly + クラス + 説明文表示）中であることを検証する。
+async function expectOverridden( page: Page ) {
+	const input = page.locator( BASE_PRICE_INPUT );
+	await expect( input ).toHaveAttribute( 'readonly', '' );
+	await expect( input ).toHaveClass( new RegExp( OVERRIDDEN_CLASS ) );
+	// アクティビティのサイトでは単位表記の id も並ぶため、完全一致ではなく「id が含まれること」を確かめる（#1002）。
+	await expect( input ).toHaveAttribute(
+		'aria-describedby',
+		OVERRIDDEN_DESCRIBEDBY_PATTERN
+	);
+	const description = page.locator( BASE_PRICE_DESCRIPTION );
+	await expect( description ).toBeVisible();
+	await expect( description ).toContainText( OVERRIDDEN_DESCRIPTION_TEXT );
+}
+
+// 基本料金入力欄が通常表示（readonly なし・クラスなし・説明文非表示）であることを検証する。
+// aria-describedby は、料金区分で上書き中の説明の id を含まないことだけを確かめる。
+async function expectNotOverridden( page: Page ) {
+	const input = page.locator( BASE_PRICE_INPUT );
+	await expect( input ).not.toHaveAttribute( 'readonly', '' );
+	await expect( input ).not.toHaveClass( new RegExp( OVERRIDDEN_CLASS ) );
+	// アクティビティのサイトでは、料金の単位表記（vkbm-base-price-slot-unit）が常に関連付くため、
+	// 「属性が無いこと」ではなく「上書き中の説明の id が含まれないこと」を確かめる（#1002）。
+	// 属性そのものが無い場合も通る。自動リトライが効くよう expect の形で書く。
+	await expect( input ).not.toHaveAttribute(
+		'aria-describedby',
+		OVERRIDDEN_DESCRIBEDBY_PATTERN
+	);
+	await expect( page.locator( BASE_PRICE_DESCRIPTION ) ).toBeHidden();
+}
+
+let restoreFixtures: ( () => void ) | undefined;
+test.beforeAll( async () => {
+	restoreFixtures = snapshotBookingFixtures();
+	await configureProviderSettings( { industry_preset: 'custom' } );
+} );
+test.afterAll( () => {
+	restoreFixtures?.();
+} );
+
+test.describe( 'PR #517: 基本料金の行の位置移動とグレー表示（予約枠の定員機能ON）', () => {
+	// ブロックエディタの起動が重く、3 つ目のテストは保存を挟んで 3 回開く。
+	// 起動の待ちは条件待ちにしたうえで、重い環境でも収まるよう制限時間に余裕を持たせる。
+	test.describe.configure( { timeout: 120000 } );
+
+	let menuId = '';
+
+	test.beforeAll( () => {
+		// @step 管理画面でスタッフ指名を OFF、予約枠の定員機能を ON にし、基本料金 9,000円・「複数人一括予約」ON・「予約枠の定員」2 のメニュー「PR517 Position Greyout Menu」を作っておく
+		// 指名OFF・予約枠の定員機能ONが前提。指名の有無はこの表示条件に含まれないため、
+		// ノイズを減らすために他 spec と同じ前提（指名OFF）に揃える。
+		setStaffEnabled( false );
+		setSlotCapacityEnabled( true );
+		menuId = seedMenu( 'PR517 Position Greyout Menu' );
+	} );
+
+	test.afterAll( () => {
+		deleteMenu( menuId );
+		menuId = '';
+	} );
+
+	test( 'PR #517: 基本料金のグレー表示の切り替えと保存後の値の保持', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 240000 );
+		await test.step( 'PR #517: 2. グレー表示の切り替え: 区分名の追加・空欄・削除、複数人一括予約、予約枠の定員の変更で即時切替', async () => {
+			// @step 管理者でログインし、メニューの編集画面を開いて、下部のメタボックス欄を開く
+			await loginAsAdmin( page );
+			await gotoMenuEditor( page, menuId );
+
+			// @check 料金区分が無い状態では、基本料金は通常どおり入力できる
+			// 初期状態（料金区分なし）: 通常表示。
+			await expectNotOverridden( page );
+
+			// @step 料金区分の追加ボタンを押す（区分名は空のまま）
+			// 区分行を追加しただけ（区分名は空）ではグレー表示にならない。
+			await page.locator( PRICE_TIER_ADD ).click();
+			// @check 基本料金はグレー表示にならない
+			await expectNotOverridden( page );
+
+			// @step 区分名に「大人」を入れる
+			// 区分名を入力するとグレー表示になる。
+			const labelInput = page.locator( PRICE_TIER_LABEL ).first();
+			await labelInput.fill( '大人' );
+			// @check 基本料金の入力欄がグレー表示で入力できなくなり、「料金区分が設定されているため、基本料金は使われません。」が表示される
+			await expectOverridden( page );
+
+			// スクリーンショット（グレー表示中）。
+			await page.locator( BASE_PRICE_ROW ).scrollIntoViewIfNeeded();
+			await page.screenshot( {
+				path: `${ SHOTS_DIR }/after-overridden.png`,
+				fullPage: true,
+			} );
+
+			// @step 区分名を半角スペースだけにする
+			// 区分名を半角スペースだけにすると、trim 後は空扱いになりグレー表示が解除される。
+			await labelInput.fill( '   ' );
+			// @check グレー表示が解除される
+			await expectNotOverridden( page );
+
+			// @step 区分名に「大人」を入れ直す
+			// 区分名を再度入力し直すとグレー表示に戻る。
+			await labelInput.fill( '大人' );
+			// @check 再びグレー表示になる
+			await expectOverridden( page );
+
+			// @step 「複数人一括予約」のチェックを外す
+			// 「複数人一括予約」のチェックを外す→料金区分の行が隠れ、基本料金は通常表示に戻る。
+			await page.locator( ALLOW_MULTI ).uncheck();
+			// @check 「料金区分」の行が隠れ、基本料金は通常表示に戻る
+			await expect( page.locator( PRICE_TIERS_ROW ) ).toBeHidden();
+			await expectNotOverridden( page );
+
+			// @step 「複数人一括予約」にチェックを入れ直す
+			// 再度チェックを入れる→料金区分の行が復帰し、区分名（大人）が残っているため
+			// グレー表示にも戻る。
+			await page.locator( ALLOW_MULTI ).check();
+			// @check 「料金区分」の行が戻り、区分名「大人」が残っているのでグレー表示に戻る
+			await expect( page.locator( PRICE_TIERS_ROW ) ).toBeVisible();
+			await expectOverridden( page );
+
+			// @step 「予約枠の定員」を 1 にする
+			// 予約枠の定員を1にする→複数人一括予約系設定が非表示になり、基本料金は通常表示に戻る。
+			await page.locator( MAX_CAPACITY ).fill( '1' );
+			// @check 「料金区分」の行が隠れ、基本料金は通常表示に戻る
+			await expect( page.locator( PRICE_TIERS_ROW ) ).toBeHidden();
+			await expectNotOverridden( page );
+
+			// @step 「予約枠の定員」を 2 に戻す
+			// 定員を2に戻すと、区分名が残っているためグレー表示に戻る。
+			await page.locator( MAX_CAPACITY ).fill( '2' );
+			// @check 「料金区分」の行が戻り、グレー表示に戻る
+			await expect( page.locator( PRICE_TIERS_ROW ) ).toBeVisible();
+			await expectOverridden( page );
+
+			// @step 料金区分の「削除」を押す
+			// 区分行を削除するとグレー表示が解除される。
+			await page.locator( PRICE_TIER_REMOVE ).first().click();
+			// @check グレー表示が解除される
+			await expectNotOverridden( page );
+		} );
+		await test.step( 'PR #517: 3. 保存しても基本料金が消えない: グレー表示のまま保存→再読込でも値が残り、区分を全削除して保存すると通常表示に戻る', async () => {
+			// @step 料金区分を追加し、区分名「大人」・金額 5,000円を入れる
+			// 区分名を入力してグレー表示にする。
+			await page.locator( PRICE_TIER_ADD ).click();
+			await page.locator( PRICE_TIER_LABEL ).first().fill( '大人' );
+			await page
+				.locator( '.vkbm-price-tier-price' )
+				.first()
+				.fill( '5000' );
+			// @check 基本料金はグレー表示になり、値は 9,000 のまま
+			await expectOverridden( page );
+			await expect( page.locator( BASE_PRICE_INPUT ) ).toHaveValue(
+				'9000'
+			);
+
+			// @step 「更新」ボタンを押して保存する
+			// 保存する（REST + クラシックメタボックス保存の両方の応答を待つ）。
+			const saveResponse = page.waitForResponse(
+				( res ) =>
+					new RegExp( `/wp/v2/vkbm_service_menu/${ menuId }` ).test(
+						res.url()
+					) && res.request().method() === 'POST',
+				{ timeout: 20000 }
+			);
+			const metaBoxSaveResponse = page.waitForResponse(
+				( res ) =>
+					res.url().includes( 'meta-box-loader=1' ) &&
+					res.request().method() === 'POST',
+				{ timeout: 20000 }
+			);
+			await page.locator( '.editor-post-publish-button__button' ).click();
+			await saveResponse;
+			await metaBoxSaveResponse;
+
+			// @check 保存後も基本料金 9,000円が消えずに残っている
+			// PHP側: 基本料金メタは削除されず、値はそのまま残っている（readonly を使っているため）。
+			const savedBasePrice = wpEvalPhp( `
+			echo get_post_meta( ${ menuId }, '_vkbm_base_price', true );
+		` ).trim();
+			expect( savedBasePrice ).toBe( '9000' );
+
+			// @step 編集画面を開き直す
+			// 再読込しても、グレー表示のまま・値も 9000 のまま。
+			await gotoMenuEditor( page, menuId );
+			// @check グレー表示のまま、基本料金は 9,000 のまま
+			await expectOverridden( page );
+			await expect( page.locator( BASE_PRICE_INPUT ) ).toHaveValue(
+				'9000'
+			);
+
+			// @step 料金区分の「削除」を押して区分をすべて消す
+			// 区分の「削除」を押して区分をすべて削除し、保存する。
+			const saveResponse2 = page.waitForResponse(
+				( res ) =>
+					new RegExp( `/wp/v2/vkbm_service_menu/${ menuId }` ).test(
+						res.url()
+					) && res.request().method() === 'POST',
+				{ timeout: 20000 }
+			);
+			const metaBoxSaveResponse2 = page.waitForResponse(
+				( res ) =>
+					res.url().includes( 'meta-box-loader=1' ) &&
+					res.request().method() === 'POST',
+				{ timeout: 20000 }
+			);
+			await page.locator( PRICE_TIER_REMOVE ).first().click();
+			// @check グレー表示が解除される
+			await expectNotOverridden( page );
+			// @step 「更新」ボタンを押して保存する
+			await page.locator( '.editor-post-publish-button__button' ).click();
+			await saveResponse2;
+			await metaBoxSaveResponse2;
+
+			// @check 保存後、料金区分は空になり、基本料金 9,000円は残っている
+			// PHP側: 料金区分メタは空になり、基本料金の値は 9000 のまま残っている。
+			const savedTiersAfterDelete = wpEvalPhp( `
+			$v = get_post_meta( ${ menuId }, '_vkbm_price_tiers', true );
+			echo empty( $v ) ? 'empty' : 'not-empty';
+		` ).trim();
+			expect( savedTiersAfterDelete ).toBe( 'empty' );
+			const basePriceAfterDelete = wpEvalPhp( `
+			echo get_post_meta( ${ menuId }, '_vkbm_base_price', true );
+		` ).trim();
+			expect( basePriceAfterDelete ).toBe( '9000' );
+
+			// @step 編集画面を開き直す
+			// 再読込しても通常表示に戻ったまま・値は 9000 のまま。
+			await gotoMenuEditor( page, menuId );
+			// @check 通常表示のまま、基本料金は 9,000 のまま
+			await expectNotOverridden( page );
+			await expect( page.locator( BASE_PRICE_INPUT ) ).toHaveValue(
+				'9000'
+			);
+
+			await page.locator( BASE_PRICE_ROW ).scrollIntoViewIfNeeded();
+			await page.screenshot( {
+				path: `${ SHOTS_DIR }/after-saved-not-overridden.png`,
+				fullPage: true,
+			} );
+		} );
+	} );
+} );
+
+test.describe( 'PR #517: デグレ確認（予約枠の定員機能OFFのサイトでも基本料金の行は表示される）', () => {
+	test.describe.configure( { timeout: 90000 } );
+
+	let menuId = '';
+
+	test.beforeAll( () => {
+		// @step 管理画面でスタッフ指名と予約枠の定員機能を OFF にし、基本料金 4,500円のメニュー「PR517 Capacity Off Menu」を作っておく
+		setStaffEnabled( false );
+		// 予約枠の定員機能を親スイッチごとOFFにする。この構成では「料金区分」の行自体が
+		// 描画されない別の分岐になる（render_conditions_meta_box() の is_slot_capacity_enabled()
+		// 分岐）。
+		setSlotCapacityEnabled( false );
+		menuId = seedSimpleMenu( 'PR517 Capacity Off Menu' );
+	} );
+
+	test.afterAll( () => {
+		deleteMenu( menuId );
+		menuId = '';
+		// 他 spec が予約枠の定員機能ONを前提にしているため、既定値（ON）へ戻しておく。
+		setSlotCapacityEnabled( true );
+	} );
+
+	test( 'PR #517: 予約枠の定員機能OFFでも基本料金の行が表示され、通常どおり入力・保存できる（料金区分の行はDOMに存在しない）', async ( {
+		page,
+	} ) => {
+		test.setTimeout( 240000 );
+		await test.step( 'PR #517: 予約枠の定員機能OFFでも基本料金の行が表示され、通常どおり入力・保存できる（料金区分の行はDOMに存在しない）', async () => {
+			// @step 管理者でログインし、メニューの編集画面を開いて、下部のメタボックス欄を開く
+			await loginAsAdmin( page );
+			await gotoMenuEditor( page, menuId );
+
+			// @check 「基本料金（税込）」の行が通常表示で出て、値は 4,500 になっている
+			// 本丸: 基本料金の行は表示され、通常表示（readonly ではない）。
+			await expect( page.locator( BASE_PRICE_ROW ) ).toBeVisible();
+			await expectNotOverridden( page );
+			await expect( page.locator( BASE_PRICE_INPUT ) ).toHaveValue(
+				'4500'
+			);
+
+			// @check 「料金区分」の行は無い
+			// この構成では料金区分の行自体がDOMに存在しない（hidden ではなく非描画）。
+			await expect( page.locator( PRICE_TIERS_ROW ) ).toHaveCount( 0 );
+
+			// @check 基本料金の入力欄は1つだけ
+			// 二重描画がないことも確認する。
+			await expect( page.locator( BASE_PRICE_INPUT ) ).toHaveCount( 1 );
+
+			// @step 基本料金を 6,000 に変えて、「更新」ボタンを押して保存する
+			// 値を変更して保存できることを確認する（デグレ確認）。
+			await page.locator( BASE_PRICE_INPUT ).fill( '6000' );
+			const saveResponse = page.waitForResponse(
+				( res ) =>
+					new RegExp( `/wp/v2/vkbm_service_menu/${ menuId }` ).test(
+						res.url()
+					) && res.request().method() === 'POST',
+				{ timeout: 20000 }
+			);
+			const metaBoxSaveResponse = page.waitForResponse(
+				( res ) =>
+					res.url().includes( 'meta-box-loader=1' ) &&
+					res.request().method() === 'POST',
+				{ timeout: 20000 }
+			);
+			await page.locator( '.editor-post-publish-button__button' ).click();
+			await saveResponse;
+			await metaBoxSaveResponse;
+
+			// @check 基本料金 6,000円が保存されている
+			const savedBasePrice = wpEvalPhp( `
+			echo get_post_meta( ${ menuId }, '_vkbm_base_price', true );
+		` ).trim();
+			expect( savedBasePrice ).toBe( '6000' );
+
+			await page.locator( BASE_PRICE_ROW ).scrollIntoViewIfNeeded();
+			await page.screenshot( {
+				path: `${ SHOTS_DIR }/after-capacity-off.png`,
+				fullPage: true,
+			} );
+		} );
+	} );
+} );

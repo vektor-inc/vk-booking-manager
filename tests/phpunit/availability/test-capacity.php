@@ -1246,4 +1246,192 @@ class Capacity_Test extends WP_UnitTestCase {
 		$this->assertSame( 3, $result[0]['capacity'], 'capacity は 3 であるべき / capacity should be 3.' );
 		$this->assertSame( 3, $result[0]['remaining'], 'スタッフ1人でも remaining は max_capacity(3) であるべき / remaining should be max_capacity(3) even with 1 staff.' );
 	}
+
+	/**
+	 * 指定日だけ営業する実データを用意する（PR #311・issue #392）。
+	 *
+	 * @param string $date 営業日。
+	 * @param bool   $nomination 指名の有無。
+	 * @return array メニューと担当ID。
+	 */
+	private function seed_migration_day( string $date, bool $nomination = false ): array {
+		update_option(
+			\VKBookingManager\ProviderSettings\Settings_Repository::OPTION_KEY,
+			array(
+				'staff_enabled'                     => $nomination,
+				'slot_capacity_enabled'             => true,
+				'provider_max_advance_booking_days' => 0,
+			)
+		);
+		\VKBookingManager\Staff\Staff_Editor::clear_nomination_enabled_cache();
+		$staff = array();
+		foreach ( $nomination ? array( 0, 1 ) : array( 0 ) as $index ) {
+			$id      = self::factory()->post->create(
+				array(
+					'post_type'   => 'vkbm_resource',
+					'post_status' => 'publish',
+				)
+			);
+			$staff[] = $id;
+			self::factory()->post->create(
+				array(
+					'post_type'   => 'vkbm_shift',
+					'post_status' => 'publish',
+					'meta_input'  => array(
+						'_vkbm_shift_resource_id' => $id,
+						'_vkbm_shift_year'        => (int) substr( $date, 0, 4 ),
+						'_vkbm_shift_month'       => (int) substr( $date, 5, 2 ),
+						'_vkbm_shift_days'        => array(
+							(int) substr( $date, 8, 2 ) => array(
+								'status' => 'open',
+								'slots'  => array(
+									array(
+										'start' => '09:00',
+										'end'   => '12:00',
+									),
+								),
+							),
+						),
+					),
+				)
+			);
+		}
+		$menu = self::factory()->post->create(
+			array(
+				'post_type'   => 'vkbm_service_menu',
+				'post_status' => 'publish',
+				'meta_input'  => array(
+					'_vkbm_staff_ids'             => $staff,
+					'_vkbm_duration_minutes'      => 60,
+					'_vkbm_max_capacity'          => $nomination ? 3 : 5,
+					'_vkbm_min_capacity'          => 3,
+					'_vkbm_allow_multiple_guests' => true,
+				),
+			)
+		);
+		return array( $menu, $staff );
+	}
+
+	/**
+	 * 予約を実データとして保存する。
+	 *
+	 * @param int    $menu メニュー。
+	 * @param int    $staff 担当。
+	 * @param string $date 日付。
+	 * @param int    $hour 開始時刻。
+	 * @param int    $guests 人数。
+	 * @param string $status 状態。
+	 */
+	private function seed_migration_booking( int $menu, int $staff, string $date, int $hour, int $guests, string $status = 'confirmed' ): void {
+		$start = new \DateTimeImmutable( $date . sprintf( ' %02d:00:00', $hour ), wp_timezone() );
+		self::factory()->post->create(
+			array(
+				'post_type'   => 'vkbm_booking',
+				'post_status' => 'publish',
+				'meta_input'  => array(
+					'_vkbm_booking_service_id'    => $menu,
+					'_vkbm_booking_resource_id'   => $staff,
+					'_vkbm_booking_service_start' => $start->format( 'Y-m-d H:i:s' ),
+					'_vkbm_booking_service_end'   => $start->modify( '+1 hour' )->format( 'Y-m-d H:i:s' ),
+					'_vkbm_booking_total_end'     => $start->modify( '+1 hour' )->format( 'Y-m-d H:i:s' ),
+					'_vkbm_booking_guests'        => $guests,
+					'_vkbm_booking_status'        => $status,
+				),
+			)
+		);
+	}
+
+	/**
+	 * 日別RESTの成功応答を取得する。
+	 *
+	 * @param int    $menu メニュー。
+	 * @param string $date 日付。
+	 * @param int    $staff 指名担当。
+	 * @return array スロット。
+	 */
+	private function migration_daily_slots( int $menu, string $date, int $staff = 0 ): array {
+		$request = new \WP_REST_Request( 'GET' );
+		$request->set_param( 'menu_id', $menu );
+		$request->set_param( 'date', $date );
+		$request->set_param( 'resource_id', $staff );
+		$response = ( new \VKBookingManager\REST\Availability_Controller( new \VKBookingManager\Availability\Availability_Service() ) )->handle_daily_slots( $request );
+		$this->assertInstanceOf( \WP_REST_Response::class, $response );
+		$this->assertSame( 200, $response->get_status() );
+		return $response->get_data()['slots'];
+	}
+
+	/** PR #311: 日別RESTの催行人数・別時刻・除外状態・未設定を検証する。 */
+	public function test_get_daily_slots_capacity(): void {
+		if ( Pro_Upsell::is_free_edition() ) {
+			$this->markTestSkipped( '複数人予約は Pro 版限定機能のため、無料版ではスキップする。' );
+		}
+		$cases = array(
+			'未達2名'          => array( array( array( 9, 2, 'confirmed' ) ), 3, array( 9 => array( 2, 3 ) ) ),
+			'充足2名と1名'       => array( array( array( 9, 2, 'confirmed' ), array( 9, 1, 'confirmed' ) ), 3, array( 9 => array( 3, 2 ) ) ),
+			'別開始時刻を合算しない'   => array(
+				array( array( 9, 3, 'confirmed' ), array( 11, 1, 'confirmed' ) ),
+				3,
+				array(
+					9  => array( 3, 2 ),
+					11 => array( 1, 4 ),
+				),
+			),
+			'キャンセルと無断欠席を除外' => array( array( array( 9, 2, 'confirmed' ), array( 9, 5, 'cancelled' ), array( 9, 5, 'no_show' ) ), 3, array( 9 => array( 2, 3 ) ) ),
+			'最小未設定'         => array( array( array( 9, 2, 'confirmed' ) ), 0, array( 9 => array( 2, 3 ) ) ),
+		);
+		foreach ( $cases as $name => $case ) {
+			$date                 = current_datetime()->modify( '+2 days' )->format( 'Y-m-d' );
+			list( $menu, $staff ) = $this->seed_migration_day( $date );
+			if ( 0 === $case[1] ) {
+				delete_post_meta( $menu, '_vkbm_min_capacity' );
+			}
+			foreach ( $case[0] as $booking ) {
+				$this->seed_migration_booking( $menu, $staff[0], $date, ...$booking );
+			}
+			$slots = $this->migration_daily_slots( $menu, $date );
+			foreach ( $case[2] as $hour => $expected ) {
+				$matches = array_values(
+					array_filter(
+						$slots,
+						static function ( $slot ) use ( $hour ) {
+							return (int) substr( $slot['start_at'], 11, 2 ) === $hour;
+						}
+					)
+				);
+				$this->assertNotEmpty( $matches, $name );
+				$this->assertSame( 5, $matches[0]['capacity'], $name );
+				$this->assertSame( $case[1], $matches[0]['min_capacity'], $name );
+				$this->assertSame( $expected[0], $matches[0]['booked_guests'], $name );
+				$this->assertSame( $expected[1], $matches[0]['remaining'], $name );
+			}
+		}
+	}
+
+	/** issue #392: 指名なしでも1組が担当を占有する。 */
+	public function test_get_daily_slots_nomination_auto(): void {
+		if ( Pro_Upsell::is_free_edition() ) {
+			$this->markTestSkipped( '指名は Pro 版限定機能のため、無料版ではスキップする。' );
+		}
+		foreach ( array(
+			'別担当が空き'   => array( false, 3 ),
+			'全担当が占有済み' => array( true, 0 ),
+		) as $name => $case ) {
+			$date                 = current_datetime()->modify( '+2 days' )->format( 'Y-m-d' );
+			list( $menu, $staff ) = $this->seed_migration_day( $date, true );
+			$this->seed_migration_booking( $menu, $staff[0], $date, 9, 3 );
+			if ( $case[0] ) {
+				$this->seed_migration_booking( $menu, $staff[1], $date, 9, 1 );
+			}
+			$matches = array_values(
+				array_filter(
+					$this->migration_daily_slots( $menu, $date ),
+					static function ( $slot ) {
+						return '09:00' === substr( $slot['start_at'], 11, 5 );
+					}
+				)
+			);
+			$this->assertNotEmpty( $matches, $name );
+			$this->assertSame( $case[1], $matches[0]['remaining'], $name );
+		}
+	}
 }

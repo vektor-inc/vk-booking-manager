@@ -64,6 +64,9 @@
 			"Number of guests": [
 				"人数"
 			],
+			"Your reservation has been cancelled.": [
+				"予約がキャンセルされました。"
+			],
 			"Loading…": [
 				"読み込み中…"
 			],
@@ -252,6 +255,9 @@
 			],
 			"Not selected": [
 				"未選択"
+			],
+			"Price category": [
+				"料金区分"
 			],
 			"Enter the number of all participants for each category.": [
 				"参加する方全員の人数を、区分ごとに入力してください。"
@@ -508,11 +514,11 @@
 			"%1$s must be %2$d characters or fewer.": [
 				"%1$sは%2$d文字以内で入力してください。"
 			],
-			"No entry": [
-				"記入なし"
-			],
 			"Please select": [
 				"選択してください"
+			],
+			"No entry": [
+				"記入なし"
 			],
 			"Check-in": [
 				"チェックイン"
@@ -772,6 +778,57 @@
 			"Please open the link in the email exactly as it is written.": [
 				"メールに書かれたリンクを、そのまま開いてください。"
 			],
+			"Start date": [
+				"開始日"
+			],
+			"End date": [
+				"終了日"
+			],
+			"Could not load ticket information.": [
+				"チケットの状況を取得できませんでした。"
+			],
+			"Ticket status": [
+				"状態"
+			],
+			"Not started": [
+				"開始前"
+			],
+			"Remaining uses": [
+				"残り回数"
+			],
+			"Expiry date": [
+				"有効期限"
+			],
+			"Unlimited": [
+				"無制限"
+			],
+			"%d uses remaining": [
+				"残り%d回"
+			],
+			"This month (%s)": [
+				"今月（%s月）"
+			],
+			"Next month (%s)": [
+				"来月（%s月）"
+			],
+			"F": [
+				"n"
+			],
+			"Grant date": [
+				"付与日"
+			],
+			"Loading ticket information…": [
+				"チケットの状況を読み込んでいます…"
+			],
+			"0 uses remaining (used up)": [
+				"残り0回（使い切り）"
+			],
+			"My tickets": [
+				"チケット"
+			],
+			"Reload ticket information": [
+				"チケットの状況を再読み込み"
+			],
 			"Close": [
 				"閉じる"
 			],
@@ -807,6 +864,93 @@
 			],
 			"Go to reservation page": [
 				"予約ページへ移動"
+			],
+			"%1$s: %2$s": [
+				"%1$s: %2$s"
+			],
+			"Searching…": [
+				"検索中…"
+			],
+			"Member tickets": [
+				"会員のチケット"
+			],
+			"%d uses remaining after this reservation": [
+				"予約後の残り%d回"
+			],
+			"This member has no ticket for this menu.": [
+				"この会員には、このメニューに使えるチケットがありません。"
+			],
+			"Grant a ticket in Member tickets.": [
+				"会員のチケットで付与してください。"
+			],
+			"This member has no available ticket uses.": [
+				"この会員は使えるチケットの残り回数がありません。"
+			],
+			"Add uses or choose another date.": [
+				"回数を追加するか、別の日を選んでください。"
+			],
+			"Member whose ticket will be used (required)": [
+				"チケットを使う会員（必須）"
+			],
+			"More members match; please refine your search.": [
+				"ほかにも候補があります。検索条件を絞り込んでください。"
+			],
+			"Enter at least two characters to search.": [
+				"2文字以上で検索します。"
+			],
+			"No members found.": [
+				"該当する会員がいません。"
+			],
+			"%d members found; refine your search if needed.": [
+				"%d件の会員が見つかりました。必要に応じて検索条件を絞り込んでください。"
+			],
+			"Register": [
+				"登録する"
+			],
+			"Phone: %s": [
+				"電話: %s"
+			],
+			"F Y": [
+				"Y年n月"
+			],
+			"%s: 0 uses remaining.": [
+				"%sは残り0回です。"
+			],
+			"Choose a date on or before %s.": [
+				"%sまでの日をお選びください。"
+			],
+			"Choose a date on or after %s.": [
+				"%s以降の日をお選びください。"
+			],
+			"%1$s: %2$s uses available.": [
+				"%1$sは残り%2$s回です。"
+			],
+			"Choose a date in another month.": [
+				"別の月の日をお選びください。"
+			],
+			"Please contact us about obtaining a ticket, or choose another menu.": [
+				"チケットのお申し込みについてお問い合わせいただくか、別のメニューをお選びください。"
+			],
+			"Ticket to use": [
+				"使うチケット"
+			],
+			"Uses remaining after reservation": [
+				"予約後の残り回数"
+			],
+			"Already have a ticket?": [
+				"チケットをお持ちの方は、"
+			],
+			"Please log in to book.": [
+				"ログインしてご予約ください。"
+			],
+			"This menu requires a ticket to book.": [
+				"この予約にはチケットを使います"
+			],
+			"New customers should contact us about obtaining a ticket.": [
+				"はじめての方は、チケットのお申し込みについてお問い合わせください。"
+			],
+			"Choose another menu": [
+				"別のメニューを選ぶ"
 			],
 			"%s~": [
 				"%s〜"
@@ -1128,6 +1272,9 @@
 			],
 			"Added to favorites.": [
 				"お気に入りに登録しました。"
+			],
+			"Your reservation could not be completed.": [
+				"予約できませんでした。"
 			],
 			"Free": [
 				"無料"

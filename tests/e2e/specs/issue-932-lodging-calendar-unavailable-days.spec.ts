@@ -9,6 +9,7 @@ import {
 	createShiftForMonth,
 	getTokyoDateParts,
 } from '../utils/helpers';
+import { deleteBookingLinkedFixtures } from '../utils/booking-cleanup';
 import { configureProviderSettings } from '../utils/setup';
 
 const PREFIX = 'E2E932';
@@ -84,13 +85,11 @@ function restoreSettings(): void {
 }
 
 function cleanup(): void {
+	deleteBookingLinkedFixtures( [ menuId ], [ roomId ] );
 	wpEvalPhp( `
 		foreach ( get_posts( array( 'post_type' => 'vkbm_shift', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => '_vkbm_shift_resource_id', 'meta_value' => ${ Number(
 			roomId
 		) } ) ) as $id ) { wp_delete_post( $id, true ); }
-		foreach ( get_posts( array( 'post_type' => array( 'vkbm_booking', 'vkbm_shift', 'vkbm_service_menu', 'vkbm_resource' ), 'post_status' => 'any', 'numberposts' => -1, 's' => '${ PREFIX }' ) ) as $post ) {
-			if ( 0 === strpos( $post->post_title, '${ PREFIX }' ) ) { wp_delete_post( $post->ID, true ); }
-		}
 	` );
 }
 

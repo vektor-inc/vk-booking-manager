@@ -1,4 +1,9 @@
 <?php
+/**
+ * サービスメニュー編集の入力整形と保存のテスト。
+ *
+ * @package VKBookingManager
+ */
 
 declare( strict_types=1 );
 
@@ -223,6 +228,79 @@ class Service_Menu_Editor_Sanitize_Test extends WP_UnitTestCase {
 		foreach ( $test_cases as $case ) {
 			$actual = $this->call_sanitize_price_tiers( $case['raw'] );
 			$this->assertSame( $case['expected'], $actual, $case['test_condition_name'] );
+		}
+	}
+	/**
+	 * PR #311: 最少催行人数の保存時補正とフォームへの復元を検証する。
+	 */
+	public function test_save_post_min_capacity(): void {
+		if ( \VKBookingManager\Admin\Pro_Upsell::is_free_edition() ) {
+			$this->markTestSkipped( '予約枠の定員は Pro 版限定機能のため無料版ではスキップする。' );
+		}
+		$original_settings = get_option( \VKBookingManager\ProviderSettings\Settings_Repository::OPTION_KEY, false );
+		$original_user     = get_current_user_id();
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- テスト後にフォーム入力を復元するための退避。
+		$original_post = $_POST;
+		try {
+			$repository                        = new \VKBookingManager\ProviderSettings\Settings_Repository();
+			$settings                          = $repository->get_settings();
+			$settings['staff_enabled']         = false;
+			$settings['slot_capacity_enabled'] = true;
+			update_option( \VKBookingManager\ProviderSettings\Settings_Repository::OPTION_KEY, $settings );
+			\VKBookingManager\Staff\Staff_Editor::clear_nomination_enabled_cache();
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			$cases = array(
+				'最大5・最小3（PR #311:187）'  => array( 3, 3 ),
+				'最大5・最小10（PR #311:207）' => array( 10, 5 ),
+			);
+			foreach ( $cases as $name => list( $minimum, $expected ) ) {
+				$menu_id = self::factory()->post->create( array( 'post_type' => \VKBookingManager\PostTypes\Service_Menu_Post_Type::POST_TYPE ) );
+				$_POST   = array(
+					'_vkbm_service_menu_nonce' => wp_create_nonce( 'vkbm_service_menu_meta' ),
+					'vkbm_service_menu'        => array(
+						'max_capacity'          => '5',
+						'min_capacity'          => (string) $minimum,
+						'allow_multiple_guests' => '1',
+					),
+				);
+				$editor  = new Service_Menu_Editor();
+				$editor->save_post( $menu_id, get_post( $menu_id ) );
+				$this->assertSame( $expected, (int) get_post_meta( $menu_id, '_vkbm_min_capacity', true ), $name );
+				ob_start();
+				$editor->render_conditions_meta_box( get_post( $menu_id ) );
+				$html = (string) ob_get_clean();
+				$this->assertMatchesRegularExpression( '/id="vkbm_service_menu_min_capacity"[^>]*value="' . $expected . '"/', $html, $name );
+			}
+		} finally {
+			if ( false === $original_settings ) {
+				delete_option( \VKBookingManager\ProviderSettings\Settings_Repository::OPTION_KEY );
+			} else {
+				update_option( \VKBookingManager\ProviderSettings\Settings_Repository::OPTION_KEY, $original_settings );
+			}
+			\VKBookingManager\Staff\Staff_Editor::clear_nomination_enabled_cache();
+			wp_set_current_user( $original_user );
+			$_POST = $original_post;
+		}
+	}
+	/**
+	 * max-advance-booking-days:133: 個別設定7日を実際の保存処理で保持する。
+	 */
+	public function test_save_post_max_advance_booking_days(): void {
+		$original_user = get_current_user_id();
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- フォーム入力の退避。
+		$original_post = $_POST;
+		try {
+			wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+			$menu_id = self::factory()->post->create( array( 'post_type' => \VKBookingManager\PostTypes\Service_Menu_Post_Type::POST_TYPE ) );
+			$_POST   = array(
+				'_vkbm_service_menu_nonce' => wp_create_nonce( 'vkbm_service_menu_meta' ),
+				'vkbm_service_menu'        => array( 'max_advance_booking_days' => '7' ),
+			);
+			( new Service_Menu_Editor() )->save_post( $menu_id, get_post( $menu_id ) );
+			$this->assertSame( '7', (string) get_post_meta( $menu_id, '_vkbm_max_advance_booking_days', true ), '個別設定7日' );
+		} finally {
+			wp_set_current_user( $original_user );
+			$_POST = $original_post;
 		}
 	}
 }

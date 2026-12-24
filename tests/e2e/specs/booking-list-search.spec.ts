@@ -118,7 +118,6 @@ test( '長い日本語名と英数字アカウント名がPCとモバイルで�
 test( '電話番号とユーザー名で予約を探し、予約者名列と件数を確認する', async ( {
 	page,
 }, testInfo ) => {
-	test.setTimeout( 90000 );
 	await page.setViewportSize( { width: 1440, height: 1000 } );
 	// 保存氏名とアカウント名が異なるきょうだい予約を用意する。
 	const fixture = JSON.parse(
@@ -345,7 +344,6 @@ test( '電話番号とユーザー名で予約を探し、予約者名列と件�
 test( 'アカウント一致の上限超過を警告し、保存情報の検索結果を残す', async ( {
 	page,
 } ) => {
-	test.setTimeout( 90000 );
 	// 実際の上限を超える会員と、保存情報だけで一致する予約を用意する。
 	// @step ログイン名が同じ文字列で始まる会員を 101 人と、予約者名がその文字列の予約、その会員の1人が予約した予約者名なしの予約を登録しておく
 	const fixture = JSON.parse(

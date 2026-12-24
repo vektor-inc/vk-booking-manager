@@ -222,6 +222,15 @@ class Service_Menu_Editor_Base_Price_Position_Test extends WP_UnitTestCase {
 			$editor->render_vkbm_meta_box( $post );
 			$output = (string) ob_get_clean();
 
+			// PR #517: 全体の出力で行の重複とキャッチコピー直後への再混入も防ぐ。
+			$this->assertSame( 1, substr_count( $output, 'id="vkbm-base-price-field"' ), $case['test_condition_name'] );
+			$document = new \DOMDocument();
+			$document->loadHTML( '<?xml encoding="UTF-8">' . $output, LIBXML_NOERROR | LIBXML_NOWARNING );
+			$xpath = new \DOMXPath( $document );
+			$next  = $xpath->query( '//*[@id="vkbm_service_menu_catch_copy"]/ancestor::tr[1]/following-sibling::*[1]' );
+			$this->assertSame( 1, $next->length, $case['test_condition_name'] . ': キャッチコピーの次の行が存在する' );
+			$this->assertNotSame( 'vkbm-base-price-field', $next->item( 0 )->getAttribute( 'id' ), $case['test_condition_name'] );
+
 			$this->assertSame(
 				1,
 				substr_count( $output, $name_needle ),

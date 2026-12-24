@@ -56,7 +56,7 @@ if ( skipByEnv ) {
 	process.exit( 0 );
 }
 
-const requiredCommands = [ 'wp', 'msgmerge', 'msgfmt' ];
+const requiredCommands = [ 'wp', 'msgmerge', 'msgfmt', 'msgattrib' ];
 const missingCommands = requiredCommands.filter(
 	( command ) => ! hasCommand( command )
 );

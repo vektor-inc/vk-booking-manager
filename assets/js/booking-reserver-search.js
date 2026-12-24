@@ -156,6 +156,9 @@
 		 */
 		function applyReserver( user ) {
 			valueField.value = user.id;
+			valueField.dispatchEvent(
+				new Event( 'change', { bubbles: true } )
+			);
 			nameEl.textContent = user.label;
 			if ( emailEl ) {
 				emailEl.textContent = user.email;
@@ -180,6 +183,21 @@
 				restoreButton.hidden = ! hasChange;
 			}
 		}
+
+		/** 復元した予約者に表示と操作をそろえる。 */
+		function syncRestoredMember() {
+			const restored = window.vkbmBookingTickets?.restoreMember;
+			const id = window.vkbmBookingTickets?.input?.author_id;
+			if ( restored && id ) {
+				applyReserver( { id: String( id ), ...restored } );
+				setChangedState( String( id ) !== original.id );
+			}
+		}
+		document.addEventListener(
+			'vkbm:booking-restored',
+			syncRestoredMember
+		);
+		syncRestoredMember();
 
 		function selectUser( user ) {
 			closePanel( false );

@@ -304,6 +304,7 @@ class Service_Period_Availability_Test extends WP_UnitTestCase {
 			),
 			array(
 				'test_condition_name' => '一覧に残す終了済みも予約不可',
+				'show_ended_menus'    => true,
 				'meta'                => array(
 					Service_Period::META_END   => $this->date_after( -1 ),
 					'_vkbm_keep_ended_in_list' => '1',
@@ -323,6 +324,10 @@ class Service_Period_Availability_Test extends WP_UnitTestCase {
 		);
 
 		foreach ( $test_cases as $case ) {
+			// 一覧への表示設定にかかわらず、空き枠は提供期間で判定する。
+			$settings = get_option( Settings_Repository::OPTION_KEY, array() );
+			$settings['reservation_show_ended_menus'] = ! empty( $case['show_ended_menus'] );
+			update_option( Settings_Repository::OPTION_KEY, $settings );
 			$menu_id = $this->create_slot_menu( $case['meta'] );
 			$result  = ( new Availability_Service() )->get_calendar_meta(
 				array(

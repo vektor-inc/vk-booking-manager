@@ -451,6 +451,7 @@ class Booking_Confirmation_Slot_Times_Test extends WP_UnitTestCase {
 				'conditions'          => array(
 					'service_period_end' => '2026-10-04',
 					'keep_ended_in_list' => true,
+					'reservation_show_ended_menus' => true,
 					'server_slot'        => self::MONDAY_SLOT,
 					'draft_slot'         => self::MONDAY_SLOT,
 				),
@@ -542,6 +543,10 @@ class Booking_Confirmation_Slot_Times_Test extends WP_UnitTestCase {
 			if ( isset( $case['conditions']['service_period_mode'] ) ) {
 				update_post_meta( $menu_id, '_vkbm_service_period_mode', $case['conditions']['service_period_mode'] );
 			}
+			// 一覧表示を有効にしても、終了済みプランの予約確定は期間判定で断る。
+			$settings = get_option( Settings_Repository::OPTION_KEY, array() );
+			$settings['reservation_show_ended_menus'] = ! empty( $case['conditions']['reservation_show_ended_menus'] );
+			update_option( Settings_Repository::OPTION_KEY, $settings );
 			if ( ! empty( $case['conditions']['keep_ended_in_list'] ) ) {
 				update_post_meta( $menu_id, '_vkbm_keep_ended_in_list', '1' );
 			}

@@ -309,6 +309,8 @@ class Customer_Flag_Booking_Guard_Test extends WP_UnitTestCase {
 	 */
 	public function test_register(): void {
 		$this->guard->register();
+		// キャンセル規約の文言と重ならないメモで、通知への流出だけを検出する。
+		$this->service->set_flag( $this->user_ids['blocked'], 'blacklist', '顧客フラグ専用メモ・外部非公開1357' );
 
 		// ブロック種別のフラグが付いた顧客の予約を作る。
 		$booking_id = (int) $this->factory()->post->create(
@@ -355,7 +357,7 @@ class Customer_Flag_Booking_Guard_Test extends WP_UnitTestCase {
 				$text    = $message['subject'] . "\n" . $message['body'];
 
 				$this->assertSame( $case['expected'], str_contains( $text, 'ブラックリスト' ), $case['test_condition_name'] . ' / 種別名' );
-				$this->assertSame( $case['expected'], str_contains( $text, '無断キャンセル' ), $case['test_condition_name'] . ' / メモ' );
+				$this->assertSame( $case['expected'], str_contains( $text, '顧客フラグ専用メモ・外部非公開1357' ), $case['test_condition_name'] . ' / メモ' );
 			}
 		} finally {
 			// 後続テストへ影響しないよう、登録したフィルターを解除する。

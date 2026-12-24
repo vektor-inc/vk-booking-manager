@@ -1,0 +1,223 @@
+.vkbm-member-tickets {
+	line-break: strict;
+	overflow-wrap: anywhere;
+}
+
+.vkbm-member-tickets section {
+	background: var(--vkbm--admin--color--surface);
+	border: 1px solid var(--vkbm--admin--color--border);
+	padding: 32px;
+	margin-top: 32px;
+}
+
+.vkbm-member-tickets section h3 {
+	margin-top: 0;
+	margin-bottom: 20px;
+}
+
+.vkbm-member-tickets label input:where(:not([type="radio"])) {
+	display: block;
+	margin-top: 8px;
+	max-width: 100%;
+}
+
+.vkbm-member-tickets form > p,
+.vkbm-member-tickets .vkbm-ticket-field {
+	margin-block: 20px;
+}
+
+.vkbm-member-tickets details {
+	margin-block: 12px;
+}
+
+.vkbm-member-tickets summary {
+	cursor: pointer;
+	color: var(--vkbm--admin--color--accent);
+}
+
+.vkbm-member-tickets td {
+	padding: 16px;
+	overflow-wrap: anywhere;
+}
+
+.vkbm-member-tickets input:where(:not([type="radio"])),
+.vkbm-member-tickets select {
+	max-width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	height: 40px;
+	min-height: 40px;
+}
+
+// 長い種類名でも、コアの選択欄の上限と親の幅を超えないようにする。
+.vkbm-member-tickets select {
+	max-width: min(25rem, 100%);
+}
+
+.vkbm-member-tickets label select {
+	display: block;
+	margin-top: 8px;
+}
+
+.vkbm-ticket-dialog {
+	overflow-wrap: anywhere;
+	border: 1px solid var(--vkbm--admin--color--border);
+	padding: 32px;
+	max-width: min(480px, calc(100vw - 48px));
+}
+
+.vkbm-ticket-dialog::backdrop {
+	background: rgb(0 0 0 / 40%);
+}
+
+.vkbm-member-tickets .submit {
+	margin: 20px 0 0;
+	padding: 0;
+}
+
+.vkbm-ticket-dialog .button {
+	width: 100%;
+}
+
+.vkbm-ticket-dialog > .button {
+	margin-top: 20px;
+}
+
+.vkbm-member-tickets td p {
+	margin-block: 4px;
+}
+
+/* 項目内の補足と狭い画面の列ラベル
+   ========================================================================== */
+.vkbm-member-tickets .vkbm-ticket-field .description {
+	margin: 8px 0 0;
+}
+
+.vkbm-ticket-dialog h2 {
+	text-wrap: balance;
+	word-break: auto-phrase;
+	overflow-wrap: anywhere;
+}
+
+.vkbm-ticket-dialog-name {
+	display: inline-block;
+	max-width: 100%;
+	white-space: normal;
+	word-break: normal;
+	overflow-wrap: anywhere;
+}
+
+/* 一覧の絞り込み
+   ========================================================================== */
+.vkbm-ticket-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: 20px;
+	margin-block: 20px;
+}
+
+.vkbm-ticket-filters .vkbm-ticket-field {
+	min-width: 0;
+	max-width: min(25rem, 100%);
+	margin: 0;
+}
+
+/* 画面の入口と会員情報、要約と次の設定を別のまとまりとして区切る。 */
+.vkbm-member-tickets > p:has(+ h2) {
+	margin-bottom: 32px;
+}
+
+div.vkbm-member-tickets:where(:not(.wrap)) {
+	margin-bottom: 40px;
+}
+
+/* ダイアログの先頭・末尾の余白が本文の既定マージンに左右されるのを防ぐ。 */
+.vkbm-ticket-dialog > h2 {
+	margin-top: 0;
+}
+
+// 再確認の理由を、見出しとその選択肢のまとまりから離す。
+.vkbm-ticket-dialog > .notice {
+	margin-bottom: 32px;
+}
+
+.vkbm-ticket-dialog form > p:first-of-type {
+	margin-top: 0;
+}
+
+.vkbm-member-tickets section > p:last-child {
+	margin-bottom: 0;
+}
+
+@media (max-width: 782px) {
+
+	.vkbm-member-tickets table,
+	.vkbm-member-tickets tbody {
+		display: block;
+		width: auto;
+	}
+
+	.vkbm-member-tickets thead {
+		display: none;
+	}
+
+	.vkbm-member-tickets tr {
+		display: block;
+		width: auto;
+		padding-block: 12px 7px;
+	}
+
+	.vkbm-member-tickets tr + tr {
+		padding-top: 11px;
+		border-top: 1px solid var(--vkbm--admin--color--border);
+	}
+
+	/* 段落の既定余白で項目内の行間が項目間より広がるのを防ぐ。 */
+	.vkbm-member-tickets td {
+		display: block;
+		width: auto;
+		padding: 6px 16px;
+	}
+
+	.vkbm-member-tickets td:has(> a) {
+		padding-bottom: 5px;
+	}
+
+	.vkbm-member-tickets td:empty {
+		padding-bottom: 9px;
+	}
+
+	.vkbm-member-tickets td:where(:not([data-label])) {
+		padding-top: 2px;
+	}
+
+	.vkbm-member-tickets td p {
+		margin-block: 0;
+	}
+
+	.vkbm-member-tickets td[data-label]::before {
+		content: attr(data-label);
+		display: block;
+		font-weight: 600;
+		line-height: 1;
+		margin-bottom: 0;
+	}
+
+	.vkbm-member-tickets td > form {
+		margin-top: 4px;
+	}
+
+	.vkbm-member-tickets td > :last-child {
+		margin-bottom: 0;
+	}
+
+	.vkbm-member-tickets td details {
+		margin-block: 5px;
+	}
+}
+
+/* 長い予約者名を含む予約も、行の折り返しと別の予約を区別できる間隔にする。 */
+.vkbm-ticket-dialog li + li {
+	margin-top: 0.5em;
+}

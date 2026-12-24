@@ -22,6 +22,64 @@ use WP_UnitTestCase;
  */
 class Booking_Notification_Service_Test extends WP_UnitTestCase {
 	/**
+	 * init 前は翻訳を読み込まず、init 後は日本語の実行間隔名を登録する。
+	 *
+	 * @return void
+	 */
+	public function test_register_cron_schedules_translation_timing(): void {
+		$domain            = 'vk-booking-manager';
+		$original_action   = $GLOBALS['wp_actions']['init'] ?? null;
+		$original_l10n     = $GLOBALS['l10n'][ $domain ] ?? null;
+		$original_unload   = $GLOBALS['l10n_unloaded'][ $domain ] ?? null;
+		$translations      = 0;
+		$watch_translation = static function ( $translation, $text, $text_domain ) use ( &$translations ) {
+			if ( 'Every 15 Minutes' === $text && 'vk-booking-manager' === $text_domain ) {
+				++$translations;
+			}
+			return $translation;
+		};
+		$switched          = switch_to_locale( 'ja_JP' );
+		$this->assertTrue( $switched, '日本語のロケールを使えること' );
+		add_filter( 'gettext', $watch_translation, 10, 3 );
+
+		try {
+			// 起動前の状態を作り、翻訳関数もテキストドメインも触れないことを確かめる。
+			unset( $GLOBALS['wp_actions']['init'], $GLOBALS['l10n'][ $domain ], $GLOBALS['l10n_unloaded'][ $domain ] );
+			$service = new Booking_Notification_Service( new Settings_Repository() );
+			$before  = $service->register_cron_schedules( array() );
+			$this->assertSame( 'Every 15 Minutes', $before['vkbm_quarter_hour']['display'] );
+			$this->assertSame( 900, $before['vkbm_quarter_hour']['interval'] );
+			$this->assertSame( 0, $translations, 'init 前は翻訳関数を呼ばないこと' );
+			$this->assertFalse( is_textdomain_loaded( $domain ), 'init 前は翻訳を読み込まないこと' );
+
+			// init 後はサイトの日本語訳を表示する。
+			$GLOBALS['wp_actions']['init'] = 1; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- init 前後の動作を検証し、finally で戻す。
+			$this->assertTrue( load_textdomain( $domain, dirname( __DIR__, 3 ) . '/languages/vk-booking-manager-ja.mo' ) );
+			$after = $service->register_cron_schedules( array() );
+			$this->assertSame( '15分ごと', $after['vkbm_quarter_hour']['display'] );
+			$this->assertSame( 900, $after['vkbm_quarter_hour']['interval'] );
+			$this->assertSame( 1, $translations, 'init 後は翻訳関数を呼ぶこと' );
+		} finally {
+			remove_filter( 'gettext', $watch_translation, 10 );
+			if ( null === $original_action ) {
+				unset( $GLOBALS['wp_actions']['init'] );
+			} else {
+				$GLOBALS['wp_actions']['init'] = $original_action; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- テスト前の値へ戻す。
+			}
+			if ( null === $original_l10n ) {
+				unset( $GLOBALS['l10n'][ $domain ] );
+			} else {
+				$GLOBALS['l10n'][ $domain ] = $original_l10n; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- テスト前の翻訳状態へ戻す。
+			}
+			if ( null === $original_unload ) {
+				unset( $GLOBALS['l10n_unloaded'][ $domain ] );
+			} else {
+				$GLOBALS['l10n_unloaded'][ $domain ] = $original_unload; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedVariableFound -- WordPress 本体のグローバル変数を戻す。
+			}
+			restore_previous_locale();
+		}
+	}
+	/**
 	 * お客様向け本文だけに予約言語のポリシーを使う。
 	 *
 	 * @return void

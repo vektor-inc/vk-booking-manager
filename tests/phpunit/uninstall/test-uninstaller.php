@@ -250,6 +250,7 @@ class Uninstaller_Test extends WP_UnitTestCase {
 			'resource_post'                => true,
 			'shift_post'                   => true,
 			'service_menu_post'            => true,
+			'ticket_type_post'             => true,
 			'uploaded_attachment'          => true,
 			'plain_attachment'             => true,
 			'service_menu_term'            => true,
@@ -297,6 +298,7 @@ class Uninstaller_Test extends WP_UnitTestCase {
 					'resource_post'                => false,
 					'shift_post'                   => false,
 					'service_menu_post'            => false,
+					'ticket_type_post'             => false,
 					'uploaded_attachment'          => false,
 					'plain_attachment'             => true,
 					'service_menu_term'            => false,
@@ -643,6 +645,14 @@ class Uninstaller_Test extends WP_UnitTestCase {
 		update_post_meta( $booking_id, '_vkbm_booking_attendee_name', 'テスト太郎' );
 		update_post_meta( $booking_id, '_vkbm_booking_attendee_number', 'A-001' );
 
+		$ticket_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'vkbm_ticket_type',
+				'post_status' => 'draft',
+			)
+		);
+		update_post_meta( $ticket_id, '_vkbm_ticket_type_rules', array( 'uses' => 2 ) );
+
 		// プラグインの投稿タイプ以外の投稿に付いたプラグインのメタ・他のメタ。
 		$plain_post_id = self::factory()->post->create();
 		update_post_meta( $plain_post_id, '_vkbm_use_detail_page', '1' );
@@ -689,6 +699,7 @@ class Uninstaller_Test extends WP_UnitTestCase {
 			'resource_id'            => (int) $resource_id,
 			'shift_id'               => (int) $shift_id,
 			'menu_id'                => (int) $menu_id,
+			'ticket_id'              => (int) $ticket_id,
 			'plain_post_id'          => (int) $plain_post_id,
 			'uploaded_attachment_id' => (int) $uploaded_attachment_id,
 			'plain_attachment_id'    => (int) $plain_attachment_id,
@@ -722,6 +733,7 @@ class Uninstaller_Test extends WP_UnitTestCase {
 			'resource_post'                => null !== get_post( $seeded['resource_id'] ),
 			'shift_post'                   => null !== get_post( $seeded['shift_id'] ),
 			'service_menu_post'            => null !== get_post( $seeded['menu_id'] ),
+			'ticket_type_post'             => null !== get_post( $seeded['ticket_id'] ),
 			'uploaded_attachment'          => null !== get_post( $seeded['uploaded_attachment_id'] ),
 			'plain_attachment'             => null !== get_post( $seeded['plain_attachment_id'] ),
 			'service_menu_term'            => $this->term_exists_in( $seeded['term_id'], 'vkbm_service_menu_tag' ),
@@ -765,7 +777,7 @@ class Uninstaller_Test extends WP_UnitTestCase {
 	 * @return void
 	 */
 	private function purge_seeded_data( array $seeded ): void {
-		foreach ( array( 'booking_id', 'resource_id', 'shift_id', 'menu_id', 'plain_post_id', 'uploaded_attachment_id', 'plain_attachment_id' ) as $key ) {
+		foreach ( array( 'booking_id', 'resource_id', 'shift_id', 'menu_id', 'ticket_id', 'plain_post_id', 'uploaded_attachment_id', 'plain_attachment_id' ) as $key ) {
 			wp_delete_post( $seeded[ $key ], true );
 		}
 		wp_delete_term( $seeded['term_id'], 'vkbm_service_menu_tag' );
@@ -779,5 +791,24 @@ class Uninstaller_Test extends WP_UnitTestCase {
 		wp_unschedule_hook( 'vkbm_send_booking_reminders' );
 		wp_unschedule_hook( 'vkbm_retry_booking_email' );
 		get_role( 'administrator' )->remove_cap( 'vkbm_manage_reservations' );
+	}
+	/** チケットの専用テーブルも保持と全削除を切り替える。 */
+	public function test_cleanup_ticket_tables(): void {
+		global $wpdb;
+		// 専用テーブルは本体のテスト用一時テーブルと区別して検証する。
+		remove_filter( 'query', array( $this, '_create_temporary_tables' ) );
+		remove_filter( 'query', array( $this, '_drop_temporary_tables' ) );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$store = new \VKBookingManager\Tickets\Ticket_Store();
+		delete_option( 'vkbm_ticket_schema' );
+		$this->assertTrue( $store->upgrade() );
+		update_option( Uninstaller::SETTINGS_OPTION, array( 'uninstall_cleanup' => 'keep' ) );
+		Uninstaller::cleanup_current_site();
+		$this->assertSame( $wpdb->prefix . 'vkbm_ticket_grants', $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->prefix . 'vkbm_ticket_grants' ) ) ) );
+		update_option( Uninstaller::SETTINGS_OPTION, array( 'uninstall_cleanup' => 'delete_all' ) );
+		$this->assertSame( 'delete_all', Uninstaller::cleanup_current_site() );
+		$this->assertNull( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->prefix . 'vkbm_ticket_grants' ) ) ) );
+		$this->assertNull( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $wpdb->esc_like( $wpdb->prefix . 'vkbm_ticket_movements' ) ) ) );
+		$this->assertTrue( $store->upgrade() );
 	}
 }

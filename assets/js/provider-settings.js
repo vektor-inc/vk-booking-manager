@@ -360,21 +360,44 @@
 			} );
 	}
 
-	// 詳細ページの表示方法で「予約ブロック内で表示」を選んでいるときだけ、予約ページURLの注意文を見せる。
+	// 詳細ページの表示方法で「予約ブロック内で表示」を選んでいるときだけ、該当する注意文を見せる。
 	function initServiceMenuDetailDisplayModeNotice() {
 		const select = document.getElementById(
 			'vkbm-service-menu-detail-display-mode'
 		);
-		const notice = document.getElementById(
-			'vkbm-service-menu-detail-display-mode-notice'
-		);
+		const notices = [
+			'vkbm-service-menu-detail-display-mode-notice',
+			'vkbm-service-menu-detail-display-mode-block-missing-notice',
+		]
+			.map( ( id ) => document.getElementById( id ) )
+			.filter( Boolean );
 
-		if ( ! select || ! notice ) {
+		if ( ! select || ! notices.length ) {
 			return;
 		}
+		const liveRegion = document.getElementById(
+			'vkbm-service-menu-detail-display-mode-live'
+		);
 
 		select.addEventListener( 'change', function () {
-			notice.hidden = 'block' !== select.value;
+			// 表示中の注意だけを選択欄に関連付け、切り替え直後に読み上げる。
+			const visibleNotice =
+				'block' === select.value ? notices[ 0 ] : null;
+			notices.forEach( ( notice ) => {
+				notice.hidden = 'block' !== select.value;
+			} );
+			const describedBy = [
+				'vkbm-service-menu-detail-display-mode-help',
+			];
+			if ( visibleNotice ) {
+				describedBy.push( visibleNotice.id );
+			}
+			select.setAttribute( 'aria-describedby', describedBy.join( ' ' ) );
+			if ( liveRegion ) {
+				liveRegion.textContent = visibleNotice
+					? visibleNotice.textContent.trim()
+					: '';
+			}
 		} );
 	}
 
@@ -511,6 +534,10 @@
 		const enabled = $checkbox.is( ':checked' );
 
 		$row.prop( 'hidden', ! enabled );
+		$( '#vkbm-reservation-show-ended-menus-row' ).prop(
+			'hidden',
+			! enabled
+		);
 		$(
 			'#vkbm-reservation-menu-list-image-aspect-ratio-text-mode-help'
 		).prop( 'hidden', ! ( enabled && 'text' === $select.val() ) );

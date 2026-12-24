@@ -20,6 +20,104 @@ use WP_UnitTestCase;
  * @group common
  */
 class Reservation_Page_Url_Test extends WP_UnitTestCase {
+	/**
+	 * 使える予約ページだけ投稿 ID を返すことを検証する。
+	 */
+	public function test_get_reservation_page_post_id(): void {
+		// 公開・未公開のページを用意して、設定ごとの解決結果を確かめる。
+		$published_page_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+			)
+		);
+		$draft_page_id     = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'draft',
+			)
+		);
+		$test_cases        = array(
+			array(
+				'test_condition_name' => '公開ページの ID',
+				'settings'            => array( 'reservation_page_id' => $published_page_id ),
+				'expected'            => $published_page_id,
+			),
+			array(
+				'test_condition_name' => '公開ページの URL',
+				'settings'            => array( 'reservation_page_url' => get_permalink( $published_page_id ) ),
+				'expected'            => $published_page_id,
+			),
+			array(
+				'test_condition_name' => '未公開ページと残存 URL',
+				'settings'            => array(
+					'reservation_page_id'  => $draft_page_id,
+					'reservation_page_url' => get_permalink( $published_page_id ),
+				),
+				'expected'            => 0,
+			),
+			array(
+				'test_condition_name' => '投稿のない URL',
+				'settings'            => array( 'reservation_page_url' => home_url( '/nonexistent-booking-page/' ) ),
+				'expected'            => 0,
+			),
+			array(
+				'test_condition_name' => 'URL 未設定',
+				'settings'            => array(),
+				'expected'            => 0,
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$this->assertSame( $case['expected'], Reservation_Page_Url::get_reservation_page_post_id( $case['settings'] ), $case['test_condition_name'] );
+		}
+	}
+
+	/**
+	 * 予約ページ本文のブロック状態を、URL 未設定・投稿不明・有無ごとに検証する。
+	 */
+	public function test_get_reservation_block_status(): void {
+		$with_block_id    = self::factory()->post->create(
+			array(
+				'post_type'    => 'page',
+				'post_status'  => 'publish',
+				'post_content' => '<!-- wp:vk-booking-manager/reservation /-->',
+			)
+		);
+		$without_block_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'page',
+				'post_status' => 'publish',
+			)
+		);
+
+		$test_cases = array(
+			array(
+				'test_condition_name' => '予約ページ URL が空 => 特定できない',
+				'settings'            => array(),
+				'expected'            => Reservation_Page_Url::BLOCK_STATUS_UNKNOWN,
+			),
+			array(
+				'test_condition_name' => 'URL から投稿を特定できない => 特定できない',
+				'settings'            => array( 'reservation_page_url' => home_url( '/nonexistent-booking-page/' ) ),
+				'expected'            => Reservation_Page_Url::BLOCK_STATUS_UNKNOWN,
+			),
+			array(
+				'test_condition_name' => '本文に予約ブロックあり => ある',
+				'settings'            => array( 'reservation_page_id' => $with_block_id ),
+				'expected'            => Reservation_Page_Url::BLOCK_STATUS_PRESENT,
+			),
+			array(
+				'test_condition_name' => '本文に予約ブロックなし => ない',
+				'settings'            => array( 'reservation_page_id' => $without_block_id ),
+				'expected'            => Reservation_Page_Url::BLOCK_STATUS_MISSING,
+			),
+		);
+
+		foreach ( $test_cases as $case ) {
+			$this->assertSame( $case['expected'], Reservation_Page_Url::get_reservation_block_status( $case['settings'] ), $case['test_condition_name'] );
+		}
+	}
 
 	/**
 	 * 文言の検証は英語（原文）で行う。

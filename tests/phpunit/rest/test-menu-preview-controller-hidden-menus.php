@@ -75,6 +75,9 @@ class Menu_Preview_Controller_Hidden_Menus_Test extends WP_UnitTestCase {
 	 * メニューの状態ごとに、menu-preview の HTTP ステータスが決まることを確認する。
 	 */
 	public function test_preview_status_by_menu_state(): void {
+		$settings = get_option( 'vkbm_provider_settings', array() );
+		$settings['reservation_show_ended_menus'] = true;
+		update_option( 'vkbm_provider_settings', $settings );
 		$yesterday = gmdate( 'Y-m-d', strtotime( '-2 days' ) );
 		$tomorrow  = gmdate( 'Y-m-d', strtotime( '+2 days' ) );
 

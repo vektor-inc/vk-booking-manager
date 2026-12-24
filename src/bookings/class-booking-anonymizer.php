@@ -403,14 +403,19 @@ class Booking_Anonymizer {
 		// タイトル・スラッグ（名前入りの自動生成）・投稿者（予約したお客様のユーザー）を作り直す。
 		// post_name を空にすると、WordPress が新しいタイトルから作り直す。
 		$title       = $this->build_title( $booking_id );
-		$update_post = wp_update_post(
-			array(
-				'ID'          => $booking_id,
-				'post_title'  => $title,
-				'post_name'   => '',
-				'post_author' => 0,
-			),
-			true
+		$update_post = \VKBookingManager\Tickets\Ticket_Staff_Booking::maintain(
+			$booking_id,
+			static function () use ( $booking_id, $title ) {
+				return wp_update_post(
+					array(
+						'ID'          => $booking_id,
+						'post_title'  => $title,
+						'post_name'   => '',
+						'post_author' => 0,
+					),
+					true
+				);
+			}
 		);
 
 		// スラッグを変えると、WordPress が古いスラッグ（名前入り）を _wp_old_slug に、

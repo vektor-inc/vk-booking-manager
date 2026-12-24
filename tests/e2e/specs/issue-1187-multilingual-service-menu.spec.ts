@@ -235,7 +235,7 @@ async function proceedToConfirm( page: Page, url: string ): Promise< string > {
 
 	const slots = page.locator( '.vkbm-slot-list__item' );
 	await expect
-		.poll( async () => slots.count(), { timeout: 10000 } )
+		.poll( async () => slots.count(), { timeout: 15000 } )
 		.toBeGreaterThan( 0 );
 	await slots.first().click();
 
@@ -248,7 +248,7 @@ async function proceedToConfirm( page: Page, url: string ): Promise< string > {
 	)?.trim();
 
 	const planAction = page.locator( '.vkbm-plan-summary__action' ).first();
-	await expect( planAction ).toBeEnabled( { timeout: 10000 } );
+	await expect( planAction ).toBeEnabled( { timeout: 15000 } );
 	await planAction.click();
 	await expect(
 		page.locator( '.vkbm-confirm__summary' ).first()
@@ -553,7 +553,7 @@ test.describe
 		// @step 同意欄にチェックを入れて予約を確定する
 		await checkConfirmConsents( page );
 		const confirmButton = page.locator( '.vkbm-confirm__button' );
-		await expect( confirmButton ).toBeEnabled( { timeout: 10000 } );
+		await expect( confirmButton ).toBeEnabled( { timeout: 15000 } );
 		await confirmButton.click();
 		await expect( page.locator( '.vkbm-confirm__button' ) ).toHaveCount(
 			0,

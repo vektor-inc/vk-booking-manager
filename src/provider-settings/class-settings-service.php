@@ -82,6 +82,10 @@ class Settings_Service {
 	public function save_settings( array $raw_settings ) {
 		$defaults = $this->repository->get_default_settings();
 		$current  = $this->repository->get_settings();
+		// 他タブや REST の部分更新では、終了済みプランの表示設定を保持する。
+		if ( ! array_key_exists( 'reservation_show_ended_menus', $raw_settings ) ) {
+			$raw_settings['reservation_show_ended_menus'] = ! empty( $current['reservation_show_ended_menus'] ) ? '1' : '0';
+		}
 		// 別タブや部分更新で背景が未送信なら、現在の保存値を引き継ぐ。
 		if ( ! array_key_exists( 'design_menu_card_background', $raw_settings ) && isset( $current['design_menu_card_background'] ) ) {
 			$raw_settings['design_menu_card_background'] = $current['design_menu_card_background'];

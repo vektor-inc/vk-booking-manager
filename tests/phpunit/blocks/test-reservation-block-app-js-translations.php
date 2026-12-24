@@ -27,9 +27,9 @@ class Reservation_Block_App_Js_Translations_Test extends WP_UnitTestCase {
 	 */
 	public function provide_bundled_messages(): array {
 		return array(
-			'pricing.js の無料表示'                  => array( 'Free' ),
-			'guest-booking.js の名前の入力チェック'  => array( 'Please enter your name.' ),
-			'guest-booking.js のメールの入力チェック' => array( 'Please enter your email address.' ),
+			'pricing.js の無料表示'              => array( 'Free' ),
+			'guest-booking.js の名前の入力チェック'   => array( 'Please enter your name.' ),
+			'guest-booking.js のメールの入力チェック'  => array( 'Please enter your email address.' ),
 			'guest-booking.js の電話番号の入力チェック' => array( 'Please enter your phone number.' ),
 		);
 	}
@@ -57,5 +57,21 @@ class Reservation_Block_App_Js_Translations_Test extends WP_UnitTestCase {
 	public function test_php_translation_catalog_contains_free(): void {
 		$catalog = require dirname( __DIR__, 3 ) . '/languages/vk-booking-manager-ja.l10n.php';
 		$this->assertSame( '無料', $catalog['messages']['Free'] ?? null );
+	}
+	/** 空の訳が原文へのフォールバックや既存メールを消さない。 */
+	public function test_php_translation_catalog_has_no_empty_translations(): void {
+		$catalog = require dirname( __DIR__, 3 ) . '/languages/vk-booking-manager-ja.l10n.php';
+		$this->assertNotEmpty( $catalog['messages'] );
+		foreach ( $catalog['messages'] as $original => $translation ) {
+			$this->assertNotSame( '', $translation, $original );
+		}
+		foreach ( array(
+			'Other'                   => 'その他',
+			'Select at least one %s.' => '%sを1つ以上選んでください。',
+			'Select the starting month when granting the ticket to a member.' => '使い始める月は、会員に付与するときに選びます。',
+		) as $original => $translation ) {
+			$this->assertSame( $translation, $catalog['messages'][ $original ] );
+		}
+		$this->assertSame( '+ 指名料 ¥500', sprintf( $catalog['messages']['+ %1$s %2$s'] ?? '+ %1$s %2$s', '指名料', '¥500' ) );
 	}
 }

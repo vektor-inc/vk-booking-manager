@@ -9,6 +9,11 @@ const SOURCE_DIR = path.join( ROOT, 'assets', 'scss' );
 const OUTPUT_DIR = path.join( ROOT, 'build', 'assets', 'css' );
 
 const BUNDLES = {
+	'vkbm-ticket-types.min.css': [ 'admin-ticket-types.scss' ],
+	'vkbm-ticket-grants.min.css': [
+		'variables-admin.scss',
+		'admin-ticket-grants.scss',
+	],
 	// --vkbm--* カスタムプロパティの既定値（:root ブロック）はここだけに出力する。
 	// 他のバンドルから variables.scss を外し、この1本にまとめることで :root の重複出力を
 	// 防ぐ（issue #420）。Common_Styles::register_styles() が他バンドルの $deps にこの

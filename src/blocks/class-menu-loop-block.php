@@ -797,6 +797,9 @@ class Menu_Loop_Block {
 			$title_markup .= ' ' . $edit_link;
 		}
 
+		if ( \VKBookingManager\Tickets\Ticket_Types::required_types( (int) $post->ID ) ) {
+			$title_markup .= ' <span class="vkbm-menu-loop__ticket">' . esc_html__( 'Ticket required', 'vk-booking-manager' ) . '</span>';
+		}
 		$segments[] = sprintf( '<div class="vkbm-menu-loop__text-title">%s</div>', wp_kses_post( $title_markup ) );
 
 		$price_markup = '';
@@ -906,17 +909,17 @@ class Menu_Loop_Block {
 	}
 
 	/**
-	 * 予約ページのサービスメニュー一覧の HTML と、表示するメニューの投稿IDを返す。
+	 * 予約ページのサービスメニュー一覧の HTML と、予約可能なメニューの投稿IDを返す。
 	 *
 	 * 「メニュー」プルダウンの選択肢を一覧と同じ絞り込み結果にそろえるため、
-	 * HTML と ID を同じ絞り込み（スタッフ・リソースタグ・日付）から1回で求める。
+	 * HTML と ID に同じ絞り込み（スタッフ・リソースタグ・日付）を適用する。
 	 *
 	 * @param int        $staff_id  絞り込み検索で選択されているスタッフの投稿ID。0 は絞り込みなし。
 	 * @param array<int> $tag_ids   絞り込み検索で選択されているリソースタグのターム ID配列。
 	 * @param string     $date      絞り込み検索で選択されている日付（Y-m-d）。空文字は絞り込みなし。宿泊のサイトではチェックイン日。
 	 * @param bool       $with_html false のときは HTML を作らず空文字にする（ID だけが必要なとき）。
 	 * @param string     $check_out_date 絞り込み検索で選択されているチェックアウト日（Y-m-d。宿泊のサイトだけ使う）。
-	 * @return array{html: string, menu_ids: array<int>} 一覧の HTML（表示するメニューが無いときは空文字）と表示するメニューの投稿ID。
+	 * @return array{html: string, menu_ids: array<int>} 一覧の HTML（表示するメニューが無いときは空文字）と予約可能なメニューの投稿ID。
 	 */
 	public function get_selection_list( int $staff_id = 0, array $tag_ids = array(), string $date = '', bool $with_html = true, string $check_out_date = '' ): array {
 		$posts    = $this->get_selection_list_posts( $staff_id, $tag_ids, $date, $check_out_date );
@@ -924,7 +927,14 @@ class Menu_Loop_Block {
 			static function ( WP_Post $post ): int {
 				return (int) $post->ID;
 			},
-			$posts
+			array_values(
+				array_filter(
+					$posts,
+					static function ( WP_Post $post ): bool {
+						return ! Service_Period::is_ended( Service_Period::get_period( $post->ID )['end'], Service_Period::get_today() );
+					}
+				)
+			)
 		);
 
 		if ( empty( $posts ) || ! $with_html ) {
@@ -1009,10 +1019,6 @@ class Menu_Loop_Block {
 			)
 		);
 
-		if ( ! $query->have_posts() ) {
-			return array();
-		}
-
 		$posts = array();
 		while ( $query->have_posts() ) {
 			$query->the_post();
@@ -1030,6 +1036,64 @@ class Menu_Loop_Block {
 			}
 		}
 		wp_reset_postdata();
+
+		// 日付指定時は予約可能日だけを扱うため、終了済みの追加取得は行わない。
+		if ( '' === $date && ! empty( $this->get_provider_settings()['reservation_show_ended_menus'] ) ) {
+			$ended_meta_query    = Service_Menu_Post_Type::build_public_listing_meta_query();
+			$ended_meta_query[1] = array(
+				'key'     => Service_Period::META_END,
+				'value'   => Service_Period::get_today(),
+				'compare' => '<',
+				'type'    => 'DATE',
+			);
+			$ended_meta_query[]  = array(
+				'key'     => '_vkbm_keep_ended_in_list',
+				'value'   => '1',
+				'compare' => '=',
+			);
+			$ended_query         = new WP_Query(
+				Service_Menu_Post_Type::exclude_unassigned_menus_from_query_args(
+					array(
+						'post_type'           => Service_Menu_Post_Type::POST_TYPE,
+						'post_status'         => $this->get_menu_post_statuses(),
+						'posts_per_page'      => -1,
+						'orderby'             => array(
+							'menu_order' => 'ASC',
+							'title'      => 'ASC',
+						),
+						'order'               => 'ASC',
+						'ignore_sticky_posts' => true,
+						'meta_query'          => $ended_meta_query,
+					)
+				)
+			);
+			while ( $ended_query->have_posts() ) {
+				$ended_query->the_post();
+				$post = get_post();
+				if ( $post instanceof WP_Post
+					&& $this->is_menu_visible_for_staff_filter( $post, $staff_id )
+					&& $this->is_menu_visible_for_tag_filter( $post, $resource_ids_for_tags ) ) {
+					$posts[] = $post;
+				}
+			}
+			wp_reset_postdata();
+			// 取得した ID だけを、元の一覧と同じ WordPress の並び順で並べ直す。
+			if ( count( $posts ) > 1 ) {
+				$posts = get_posts(
+					array(
+						'post_type'        => Service_Menu_Post_Type::POST_TYPE,
+						'post_status'      => $this->get_menu_post_statuses(),
+						'post__in'         => wp_list_pluck( $posts, 'ID' ),
+						'posts_per_page'   => -1,
+						'orderby'          => array(
+							'menu_order' => 'ASC',
+							'title'      => 'ASC',
+						),
+						'suppress_filters' => false,
+					)
+				);
+			}
+		}
 
 		// 日付で絞り込む。スタッフ・タグの条件を通ったメニューだけを、日付の判定にかける。
 		if ( '' !== $date && ! empty( $posts ) ) {
@@ -1232,6 +1296,9 @@ class Menu_Loop_Block {
 			$title_markup .= ' ' . $edit_link;
 		}
 
+		if ( \VKBookingManager\Tickets\Ticket_Types::required_types( (int) $post->ID ) ) {
+			$title_markup .= ' <span class="vkbm-menu-loop__ticket">' . esc_html__( 'Ticket required', 'vk-booking-manager' ) . '</span>';
+		}
 		$segments[] = sprintf(
 			'<h3 class="vkbm-menu-loop__card-title">%s</h3>',
 			wp_kses_post( $title_markup )

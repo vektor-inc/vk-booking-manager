@@ -64,12 +64,15 @@ class Availability_Controller_Permissions_Test extends WP_UnitTestCase {
 	 * 起因するため）を返し、汎用文言に差し替えない。アーカイブ済みメニューは従来どおり汎用文言になる。
 	 */
 	public function test_handle_calendar_meta_keeps_service_period_ended_message_for_visitors(): void {
+		$settings = get_option( 'vkbm_provider_settings', array() );
+		$settings['reservation_show_ended_menus'] = true;
+		update_option( 'vkbm_provider_settings', $settings );
 		$yesterday = wp_date( 'Y-m-d', time() - DAY_IN_SECONDS, wp_timezone() );
 
 		$test_cases = array(
 			array(
 				'test_condition_name' => '提供期間が終了済み => 専用の案内がそのまま返る',
-				'meta'                => array( '_vkbm_service_period_end' => $yesterday ),
+				'meta'                => array( '_vkbm_service_period_end' => $yesterday, '_vkbm_keep_ended_in_list' => '1' ),
 				'expected_code'       => 'menu_service_period_ended',
 				'expected_message'    => 'The service period of this menu has ended. Please choose another menu.',
 			),

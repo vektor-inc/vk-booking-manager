@@ -356,12 +356,12 @@ test.describe
 		await page.waitForLoadState( 'networkidle' );
 		await selectAvailableCalendarDay( page, calendarMetaResponse );
 		const slots = page.locator( '.vkbm-slot-list__item' );
-		await slots.first().waitFor( { state: 'visible', timeout: 10000 } );
+		await slots.first().waitFor( { state: 'visible', timeout: 15000 } );
 		await slots.first().click();
 
 		// @check 人数欄の下に「料金は 1ツアーあたり ¥30,000 です。人数を入力しても料金は変わりません。」が出ていて、料金区分と貸切指定の欄は出ない
 		const note = page.locator( '#vkbm-reservation-per-booking-note' );
-		await expect( note ).toBeVisible( { timeout: 10000 } );
+		await expect( note ).toBeVisible( { timeout: 15000 } );
 		await expect( note ).toHaveText(
 			'料金は 1ツアーあたり ¥30,000 です。人数を入力しても料金は変わりません。'
 		);
@@ -398,7 +398,7 @@ test.describe
 		// @step 同意欄にチェックを入れて予約を確定する
 		await checkConfirmConsents( page );
 		const confirmButton = page.locator( '.vkbm-confirm__button' );
-		await expect( confirmButton ).toBeEnabled( { timeout: 10000 } );
+		await expect( confirmButton ).toBeEnabled( { timeout: 15000 } );
 		await confirmButton.click();
 
 		// @check 予約が保存され、人数は 4 名・基本料金合計は ¥30,000・予約時点の料金の単位は 1ツアーあたりになっている

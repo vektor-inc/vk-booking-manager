@@ -158,6 +158,28 @@ class Menu_Loop_Card_Staff_Names_Test extends WP_UnitTestCase {
 		return (string) $method->invoke( $this->block );
 	}
 
+	/** PR #141: 指名設定の切り替えで担当行と名前を確かめる。 */
+	public function test_render_menu_card_staff_enabled(): void {
+		$staff_id = $this->create_resource( '指名テスト担当者', 1 );
+		$menu_id  = $this->create_menu( '指名切替メニュー', array( $staff_id ) );
+		$cases    = array(
+			'指名無効では担当行も名前も出ない'     => array( false, '' ),
+			'指名有効では担当行に名前が出る'       => array( true, '指名テスト担当者' ),
+			'再度無効にすると担当行も名前も消える' => array( false, '' ),
+		);
+		foreach ( $cases as $condition => $case ) {
+			// サイト全体の指名設定だけを切り替えて描画する。
+			$settings                  = ( new Settings_Repository() )->get_settings();
+			$settings['staff_enabled'] = $case[0];
+			update_option( Settings_Repository::OPTION_KEY, $settings );
+			Staff_Editor::clear_nomination_enabled_cache();
+			$html = $this->block->render_menu_card( $menu_id );
+			$this->assertSame( $case[1], $this->extract_staff_names( $html, $this->get_label() ), $condition );
+			$this->assertSame( $case[0], str_contains( $html, '<dt>' . esc_html( $this->get_label() ) . '</dt>' ), $condition );
+			$this->assertSame( $case[0], str_contains( $html, '指名テスト担当者' ), $condition );
+		}
+	}
+
 	/**
 	 * 並び順（menu_order → タイトル）・公開中のみ・空タイトル除外・存在しないIDの除外が従来どおりであることを確認する。
 	 */

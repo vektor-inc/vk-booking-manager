@@ -158,6 +158,17 @@ class ComposerStaticInit026aea604f0c43648f7f83e82eb1ad36
         'VKBookingManager\\Shifts\\Shift_Sale_Days' => __DIR__ . '/../..' . '/src/shifts/class-shift-sale-days.php',
         'VKBookingManager\\Staff\\Staff_Editor' => __DIR__ . '/../..' . '/src/staff/class-staff-editor.php',
         'VKBookingManager\\TermOrder\\Term_Order_Manager' => __DIR__ . '/../..' . '/src/term-order/class-term-order-manager.php',
+        'VKBookingManager\\Tickets\\My_Tickets_Controller' => __DIR__ . '/../..' . '/src/tickets/class-my-tickets-controller.php',
+        'VKBookingManager\\Tickets\\Ticket_Admin' => __DIR__ . '/../..' . '/src/tickets/class-ticket-admin.php',
+        'VKBookingManager\\Tickets\\Ticket_Booking' => __DIR__ . '/../..' . '/src/tickets/class-ticket-booking.php',
+        'VKBookingManager\\Tickets\\Ticket_Deferred_Actions' => __DIR__ . '/../..' . '/src/tickets/class-ticket-deferred-actions.php',
+        'VKBookingManager\\Tickets\\Ticket_Grant_Cancellation' => __DIR__ . '/../..' . '/src/tickets/class-ticket-grant-cancellation.php',
+        'VKBookingManager\\Tickets\\Ticket_Grants' => __DIR__ . '/../..' . '/src/tickets/class-ticket-grants.php',
+        'VKBookingManager\\Tickets\\Ticket_Lifecycle' => __DIR__ . '/../..' . '/src/tickets/class-ticket-lifecycle.php',
+        'VKBookingManager\\Tickets\\Ticket_Staff_Booking' => __DIR__ . '/../..' . '/src/tickets/class-ticket-staff-booking.php',
+        'VKBookingManager\\Tickets\\Ticket_Status_Controller' => __DIR__ . '/../..' . '/src/tickets/class-ticket-status-controller.php',
+        'VKBookingManager\\Tickets\\Ticket_Store' => __DIR__ . '/../..' . '/src/tickets/class-ticket-store.php',
+        'VKBookingManager\\Tickets\\Ticket_Types' => __DIR__ . '/../..' . '/src/tickets/class-ticket-types.php',
         'VKBookingManager\\Uninstall\\Uninstaller' => __DIR__ . '/../..' . '/src/uninstall/class-uninstaller.php',
     );
 

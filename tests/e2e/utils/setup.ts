@@ -136,6 +136,7 @@ export const createBookingPage = () => {
 		// 既存のテストデータをクリーンアップ（蓄積回避）
 		try {
 			const cleanupPostTypes = [
+				'vkbm_booking',
 				'vkbm_resource',
 				'vkbm_service_menu',
 				'vkbm_shift',

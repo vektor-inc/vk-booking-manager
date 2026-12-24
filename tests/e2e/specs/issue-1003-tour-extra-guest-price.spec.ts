@@ -371,13 +371,13 @@ test.describe
 		await page.waitForLoadState( 'networkidle' );
 		await selectAvailableCalendarDay( page, calendarMetaResponse );
 		const slots = page.locator( '.vkbm-slot-list__item' );
-		await slots.first().waitFor( { state: 'visible', timeout: 10000 } );
+		await slots.first().waitFor( { state: 'visible', timeout: 15000 } );
 		await slots.first().click();
 
 		// @check 人数を区分ごとの人数欄で受け取り、区分名の横に追加料金の金額（+¥）は出ない（#1175）
 		const adultInput = page.locator( '#vkbm-reservation-tier-0' );
 		const childInput = page.locator( '#vkbm-reservation-tier-1' );
-		await adultInput.waitFor( { state: 'visible', timeout: 10000 } );
+		await adultInput.waitFor( { state: 'visible', timeout: 15000 } );
 		await expect( page.locator( '#vkbm-reservation-guests' ) ).toHaveCount(
 			0
 		);
@@ -493,7 +493,7 @@ test.describe
 		// @step 同意欄にチェックを入れて予約を確定する
 		await checkConfirmConsents( page );
 		const confirmButton = page.locator( '.vkbm-confirm__button' );
-		await expect( confirmButton ).toBeEnabled( { timeout: 10000 } );
+		await expect( confirmButton ).toBeEnabled( { timeout: 15000 } );
 		await confirmButton.click();
 
 		// @check 予約が保存され、人数は 5 名・基本料金合計は ¥31,500・超過の内訳（子供 1 名・含まれる人数 4）が保存されている

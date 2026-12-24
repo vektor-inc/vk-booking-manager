@@ -87,6 +87,7 @@ class Reservation_Block_Render_Config_Test extends WP_UnitTestCase {
 	 * 予約ブロックの描画時に業種別の isLodging 設定が出力されることを検証する。
 	 */
 	public function test_enqueue_reservation_config_on_render(): void {
+		global $wpdb;
 		$cases = array(
 			array(
 				'test_condition_name' => '宿泊 => isLodging が true',
@@ -125,6 +126,40 @@ class Reservation_Block_Render_Config_Test extends WP_UnitTestCase {
 			$config = json_decode( $matches[1], true );
 			$this->assertIsArray( $config, $case['test_condition_name'] );
 			$this->assertSame( $case['expected'], $config['isLodging'], $case['test_condition_name'] );
+		}
+
+		// 本文外の描画でも種類の有無をアプリより前に出力する（#1343）。
+		$type = self::factory()->post->create(
+			array(
+				'post_type'   => 'vkbm_ticket_type',
+				'post_status' => 'draft',
+			)
+		);
+		foreach ( array(
+			'draft'   => false,
+			'publish' => true,
+			'trash'   => false,
+		) as $status => $expected ) {
+			$wpdb->update( $wpdb->posts, array( 'post_status' => $status ), array( 'ID' => $type ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- 種類の公開状態だけを作る。
+			clean_post_cache( $type );
+			wp_cache_delete( _count_posts_cache_key( 'vkbm_ticket_type' ), 'counts' );
+			$GLOBALS['wp_scripts'] = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- ケース間の設定を分離する。
+			$view                  = generate_block_asset_handle( 'vk-booking-manager/reservation', 'viewScript' );
+			wp_register_script( $view, '/reservation-view.js', array(), '1', true );
+			wp_enqueue_script( $view );
+			$service = new Settings_Service( new Settings_Repository(), new Settings_Sanitizer() );
+			$block   = new Reservation_Block( new Auth_Shortcodes( $service ) );
+			$block->enqueue_reservation_config_on_render( '', array( 'blockName' => 'vk-booking-manager/reservation' ) );
+			$inline = implode( '', wp_scripts()->get_data( 'vkbm-reservation-config', 'before' ) );
+			preg_match( '/window\.vkbmReservationConfig = (.*);/', $inline, $matches );
+			$this->assertSame( $expected, json_decode( $matches[1], true )['hasTicketTypes'], $status );
+			$this->assertFalse( wp_script_is( 'vkbm-current-user-bootstrap', 'enqueued' ) );
+			ob_start();
+			wp_scripts()->do_items( false, 1 );
+			$output = ob_get_clean();
+			$this->assertNotFalse( strpos( $output, 'window.vkbmReservationConfig' ) );
+			$this->assertNotFalse( strpos( $output, '/reservation-view.js' ) );
+			$this->assertLessThan( strpos( $output, '/reservation-view.js' ), strpos( $output, 'window.vkbmReservationConfig' ) );
 		}
 	}
 

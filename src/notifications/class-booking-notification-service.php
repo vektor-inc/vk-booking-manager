@@ -556,7 +556,8 @@ class Booking_Notification_Service {
 		if ( ! isset( $schedules[ self::REMINDER_SCHEDULE ] ) ) {
 			$schedules[ self::REMINDER_SCHEDULE ] = array(
 				'interval' => 900,
-				'display'  => __( 'Every 15 Minutes', 'vk-booking-manager' ),
+				// init 前の翻訳呼び出しによる WordPress の注意を防ぐ。
+				'display'  => did_action( 'init' ) ? __( 'Every 15 Minutes', 'vk-booking-manager' ) : 'Every 15 Minutes',
 			);
 		}
 
@@ -1497,6 +1498,10 @@ class Booking_Notification_Service {
 	private function get_reservation_information_lines( array $payload, string $status_label = '', bool $show_resource_tag = false ): array {
 		$lines   = array();
 		$lines[] = __( '--- Reservation information ---', 'vk-booking-manager' );
+		$ticket  = \VKBookingManager\Tickets\Ticket_Booking::notification_label( (int) $payload['booking_id'] );
+		if ( $ticket ) {
+			$lines[] = $ticket;
+		}
 		// ゲスト予約の確認メールは、まだ予約が無いため予約番号の行を出さない。
 		if ( (int) $payload['booking_id'] > 0 ) {
 			/* translators: %d: Booking ID. */

@@ -289,6 +289,57 @@ class Menu_Loop_Service_Period_Test extends WP_UnitTestCase {
 		}
 		$this->assertNotContains( $ended, $this->block->get_selection_list( 0, array(), '', false )['menu_ids'] );
 	}
+
+	/** BM 設定の既定オフとオンで、表示だけを切り替え、予約フォームの ID は維持する。 */
+	public function test_reservation_list_keeps_only_opted_in_ended_menu_without_selecting_it(): void {
+		$active = $this->create_menu( '予約可能', $this->date_after( -1 ), $this->date_after( 1 ) );
+		$ended  = $this->create_menu( '終了後も表示', $this->date_after( -5 ), $this->date_after( -1 ) );
+		$hidden = $this->create_menu( '終了後は非表示', $this->date_after( -5 ), $this->date_after( -1 ) );
+		wp_update_post( array( 'ID' => $active, 'menu_order' => 2 ) );
+		wp_update_post( array( 'ID' => $ended, 'menu_order' => 1 ) );
+		update_post_meta( $ended, '_vkbm_keep_ended_in_list', '1' );
+		update_post_meta( $ended, '_vkbm_use_detail_page', '1' );
+		$before = $this->block->get_selection_list();
+		$this->assertStringNotContainsString( '終了後も表示', $before['html'] );
+		$this->assertSame( array( $active ), $before['menu_ids'] );
+		$off_settings = get_option( 'vkbm_provider_settings', array() );
+		$off_settings['reservation_show_ended_menus'] = false;
+		update_option( 'vkbm_provider_settings', $off_settings );
+		$this->block = new Menu_Loop_Block();
+		$this->assertSame( $before, $this->block->get_selection_list() );
+
+		$settings = get_option( 'vkbm_provider_settings', array() );
+		$settings['reservation_show_ended_menus'] = true;
+		update_option( 'vkbm_provider_settings', $settings );
+		$this->block = new Menu_Loop_Block();
+		$after = $this->block->get_selection_list();
+		$this->assertStringContainsString( '終了後も表示', $after['html'] );
+		$this->assertStringContainsString( 'vkbm-reservation-ended', $after['html'] );
+		$this->assertStringContainsString( get_permalink( $ended ), $after['html'] );
+		$this->assertLessThan( strpos( $after['html'], '予約可能' ), strpos( $after['html'], '終了後も表示' ) );
+		$this->assertStringNotContainsString( '終了後は非表示', $after['html'] );
+		$this->assertStringNotContainsString( 'href="' . home_url( '/booking/?menu_id=' . $ended ), $after['html'] );
+		$this->assertSame( $before['menu_ids'], $after['menu_ids'] );
+		$this->assertStringNotContainsString( '終了後も表示', $this->block->get_selection_list( 0, array(), $this->date_after( 0 ) )['html'] );
+		$this->assertNotContains( $hidden, $after['menu_ids'] );
+		$settings['menu_loop_ended_label'] = '受付終了です';
+		update_option( 'vkbm_provider_settings', $settings );
+		$this->block = new Menu_Loop_Block();
+		$this->assertStringContainsString( '受付終了です', $this->block->get_selection_list()['html'] );
+	}
+
+	/** 終了済みだけが対象でもカードを描画し、選択肢は空のままにする。 */
+	public function test_reservation_list_with_only_ended_menu_has_html_and_no_menu_ids(): void {
+		$ended = $this->create_menu( '終了済みだけ', $this->date_after( -5 ), $this->date_after( -1 ) );
+		update_post_meta( $ended, '_vkbm_keep_ended_in_list', '1' );
+		$settings = get_option( 'vkbm_provider_settings', array() );
+		$settings['reservation_show_ended_menus'] = true;
+		update_option( 'vkbm_provider_settings', $settings );
+		$this->block = new Menu_Loop_Block();
+		$result = $this->block->get_selection_list();
+		$this->assertStringContainsString( '終了済みだけ', $result['html'] );
+		$this->assertSame( array(), $result['menu_ids'] );
+	}
 	/** 1日のみは開催日を曜日付きで表示する。 */
 	public function test_render_menu_card_single_day(): void {
 		$menu_id = $this->create_menu( 'セミナー', '2027-12-05', '2027-12-05' );
@@ -304,4 +355,62 @@ class Menu_Loop_Service_Period_Test extends WP_UnitTestCase {
 			$this->assertStringNotContainsString( '<dt>' . esc_html__( 'Event date', 'vk-booking-manager' ) . '</dt>', $html, '無効な開始日: ' . $invalid_date );
 		}
 	}
+
+	/**
+	 * issue #1083・#1352: 単日と期間の開催日・予約可能日を出し分ける。
+	 */
+	public function test_single_day_and_range_e2e_labels(): void {
+		$test_cases = array(
+			'1日のみは開催日と曜日を出し予約可能日を隠す' => array( 'mode' => 'single', 'event' => true ),
+			'期間は提供期間と予約可能日を出し開催日を隠す' => array( 'mode' => 'range', 'event' => false ),
+		);
+		$previous_plugin_translations = isset( $GLOBALS['l10n']['vk-booking-manager'] ) ? clone $GLOBALS['l10n']['vk-booking-manager'] : null;
+		$previous_wp_locale = $GLOBALS['wp_locale'];
+		$previous_default_translations = isset( $GLOBALS['l10n']['default'] ) ? clone $GLOBALS['l10n']['default'] : null;
+		$switched_locale = false;
+		try {
+			$switched_locale = switch_to_locale( 'ja' );
+			// wp-env のテスト用コアは別配置のため、サイトに導入済みの翻訳を読む。
+			$this->assertTrue( load_textdomain( 'default', dirname( __DIR__, 5 ) . '/languages/ja.mo', 'ja' ) );
+			load_textdomain( 'vk-booking-manager', dirname( __DIR__, 3 ) . '/languages/vk-booking-manager-ja.mo', 'ja' );
+			$GLOBALS['wp_locale'] = new \WP_Locale();
+			foreach ( $test_cases as $name => $case ) {
+				$menu_id = $this->create_menu( '表示確認' );
+				update_post_meta( $menu_id, Service_Period::META_MODE, $case['mode'] );
+				update_post_meta( $menu_id, Service_Period::META_START, '2027-12-05' );
+				update_post_meta( $menu_id, Service_Period::META_END, '2027-12-05' );
+				update_post_meta( $menu_id, '_vkbm_reservation_day_type', 'weekday' );
+				$html = $this->block->render_menu_card( $menu_id );
+				if ( $case['event'] ) {
+					$this->assertStringContainsString( '開催日', $html, $name );
+					$this->assertStringContainsString( '2027年12月5日（日）', $html, $name );
+					$this->assertStringNotContainsString( '提供期間', $html, $name );
+					$this->assertStringNotContainsString( '予約可能日', $html, $name );
+					$this->assertStringNotContainsString( '平日', $html, $name );
+
+				} else {
+					$this->assertStringNotContainsString( '開催日', $html, $name );
+					$this->assertStringContainsString( '提供期間', $html, $name );
+					$this->assertStringContainsString( '予約可能日', $html, $name );
+					$this->assertStringContainsString( '平日', $html, $name );
+				}
+			}
+		} finally {
+			if ( $switched_locale ) {
+				restore_previous_locale();
+			}
+			$GLOBALS['wp_locale'] = $previous_wp_locale;
+			if ( null === $previous_plugin_translations ) {
+				unset( $GLOBALS['l10n']['vk-booking-manager'] );
+			} else {
+				$GLOBALS['l10n']['vk-booking-manager'] = $previous_plugin_translations;
+			}
+			if ( null === $previous_default_translations ) {
+				unset( $GLOBALS['l10n']['default'] );
+			} else {
+				$GLOBALS['l10n']['default'] = $previous_default_translations;
+			}
+		}
+	}
+
 }

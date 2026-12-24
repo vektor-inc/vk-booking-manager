@@ -31,16 +31,16 @@ class Min_Capacity_Status_Test extends WP_UnitTestCase {
 			array(
 				'test_condition_name' => '最小催行人数0（未設定）の場合 => 制約なし state=none（後方互換）',
 				'min_capacity'        => 0,
-				'booked_guests'       => 3,
+				'booked_guests'       => 2,
 				'expected'            => array(
 					'state'         => 'none',
 					'min_capacity'  => 0,
-					'booked_guests' => 3,
+					'booked_guests' => 2,
 					'shortfall'     => 0,
 				),
 			),
 			array(
-				'test_condition_name' => '最小3・予約1の場合 => 未達 state=pending shortfall=2（正常系）',
+				'test_condition_name' => 'PR #1353・issue #1352 最小3・予約1の場合 => 未達で不足2名',
 				'min_capacity'        => 3,
 				'booked_guests'       => 1,
 				'expected'            => array(
@@ -48,6 +48,17 @@ class Min_Capacity_Status_Test extends WP_UnitTestCase {
 					'min_capacity'  => 3,
 					'booked_guests' => 1,
 					'shortfall'     => 2,
+				),
+			),
+			array(
+				'test_condition_name' => 'PR #311 最小3・予約2の場合 => 未達 state=pending shortfall=1（正常系）',
+				'min_capacity'        => 3,
+				'booked_guests'       => 2,
+				'expected'            => array(
+					'state'         => 'pending',
+					'min_capacity'  => 3,
+					'booked_guests' => 2,
+					'shortfall'     => 1,
 				),
 			),
 			array(

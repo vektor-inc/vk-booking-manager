@@ -258,7 +258,8 @@ class Booking_Draft_Controller {
 
 		// #971: ログイン中の会員が予約数の上限に達していれば、日時や備考の入力を終えてから断られないよう、下書きの段階で知らせる。
 		// 最終判定は予約の確定（Booking_Confirmation_Controller::create_booking_from_draft()）で必ず行う。
-		$limit_error = $this->check_member_booking_limit();
+		$ticket_required = (bool) \VKBookingManager\Tickets\Ticket_Types::required_types( $menu_id );
+		$limit_error     = $ticket_required ? null : $this->check_member_booking_limit();
 		if ( null !== $limit_error ) {
 			return $limit_error;
 		}
@@ -483,6 +484,11 @@ class Booking_Draft_Controller {
 						array( 'status' => 403 )
 					);
 				}
+				if ( \VKBookingManager\Tickets\Ticket_Booking::previous( get_current_user_id(), $token ) ) {
+					$token = $this->generate_token();
+				}
+			} else {
+				$token = $this->generate_token();
 			}
 		}
 
@@ -548,6 +554,16 @@ class Booking_Draft_Controller {
 				__( 'Please select at least one guest.', 'vk-booking-manager' ),
 				array( 'status' => 400 )
 			);
+		}
+
+		if ( $ticket_required && 1 !== $requested_guests ) {
+			return \VKBookingManager\Tickets\Ticket_Booking::error( 'guests' );
+		}
+		if ( $ticket_required && is_user_logged_in() && ! current_user_can( \VKBookingManager\Capabilities\Capabilities::MANAGE_RESERVATIONS ) ) {
+			$ticket_check = \VKBookingManager\Tickets\Ticket_Booking::select( get_current_user_id(), $menu_id, ( new \DateTimeImmutable( $start_at, wp_timezone() ) )->setTimezone( wp_timezone() )->format( 'Y-m-d' ), 1 );
+			if ( is_wp_error( $ticket_check ) ) {
+				return $ticket_check;
+			}
 		}
 
 		// 安全網として 1〜最大人数の範囲にクランプする（上限超過は上で弾いている）。
@@ -981,6 +997,7 @@ class Booking_Draft_Controller {
 		$payload['total_price']           = $total_price;
 		$payload['total_price_formatted'] = $this->format_currency_label( $total_price, $tax_enabled );
 
+		$payload['ticket_required'] = (bool) \VKBookingManager\Tickets\Ticket_Types::required_types( (int) ( $payload['menu_id'] ?? 0 ) );
 		return new WP_REST_Response( $payload );
 	}
 

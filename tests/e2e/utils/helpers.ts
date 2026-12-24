@@ -378,31 +378,29 @@ export const setAdminBlockEditorPreferences = (): void => {
 
 /**
  * スタッフ（リソース）の post ID を取得するヘルパー。
- * Helper to get the first published staff (resource) post ID.
+ * global-setup が作成した「Staff 1」をタイトルで特定する。
  *
  * 戻り値は `/^\d+$/` で数値検証済みの文字列のみ返す。これにより
  * 呼び出し側で wpEvalPhp に埋め込んでも PHP リテラル外への脱出を防げる。
  * The return value is validated against `/^\d+$/` so it is safe to
  * interpolate into PHP code via wpEvalPhp (no literal-escape risk).
  *
- * @return 最初の公開済みスタッフの post ID（数値文字列のみ）
+ * @return 共通スタッフ「Staff 1」の post ID（数値文字列のみ）
  */
 export const getStaffId = (): string => {
-	const result = wpCliArgs( [
-		'post',
-		'list',
-		'--post_type=vkbm_resource',
-		'--post_status=publish',
-		'--field=ID',
-		'--format=ids',
-	] )
-		.trim()
-		.split( /\s+/ )[ 0 ];
+	const result = wpEvalPhp( `
+		$ids = get_posts( array(
+			'post_type' => 'vkbm_resource', 'post_status' => 'publish',
+			'title' => 'Staff 1', 'numberposts' => 1, 'fields' => 'ids',
+			'orderby' => 'ID', 'order' => 'ASC',
+		) );
+		echo $ids ? (int) $ids[0] : '';
+	` ).trim();
 	// 空文字または非数値は不正値として扱う（wpEvalPhp 埋め込みを堅牢化）
 	// Reject empty or non-numeric IDs to harden downstream wpEvalPhp interpolation
 	if ( ! result || ! /^\d+$/.test( result ) ) {
 		throw new Error(
-			`No published vkbm_resource found, or invalid ID returned: "${ result }". Ensure global setup has run.`
+			`Staff "Staff 1" not found, or invalid ID returned: "${ result }". Ensure global setup has run.`
 		);
 	}
 	return result;

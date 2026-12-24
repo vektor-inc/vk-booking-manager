@@ -26,6 +26,7 @@ const OWN_ERROR_CODE_PREFIX = 'vkbm_';
  * （__tests__/rest-access-denied.test.js が PHP のソースと突き合わせて確かめる）。
  */
 export const OWN_ACCESS_ERROR_CODES = [
+	'ticket_no_show',
 	'attendee_roster_forbidden',
 	'cancel_deadline_passed',
 	'cancel_disabled',

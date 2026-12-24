@@ -122,13 +122,18 @@ test.describe( 'Issue #548: tentative reservation completion message', () => {
 		if ( await reserveButton.count() ) {
 			await reserveButton.first().click();
 		} else {
-			await page.locator( '.vkbm-service-menu-card' ).first().click();
+			await page
+				.locator(
+					`.vkbm-service-menu-card[data-menu-id="${ menuId }"]`
+				)
+				.first()
+				.click();
 		}
 
 		// 空き枠ロード完了後にのみ付与される「空きあり」日を選ぶ。
 		await page.waitForSelector( '.vkbm-calendar', {
 			state: 'visible',
-			timeout: 10000,
+			timeout: 15000,
 		} );
 		const availableDays = page.locator(
 			'.vkbm-calendar__day--available:not(:disabled)'
@@ -141,11 +146,11 @@ test.describe( 'Issue #548: tentative reservation completion message', () => {
 		// 時間枠を選んで予約確認画面へ進む。
 		const slots = page.locator( '.vkbm-slot-list__item' );
 		await expect
-			.poll( async () => slots.count(), { timeout: 10000 } )
+			.poll( async () => slots.count(), { timeout: 15000 } )
 			.toBeGreaterThan( 0 );
 		await slots.first().click();
 		const planAction = page.locator( '.vkbm-plan-summary__action' ).first();
-		await expect( planAction ).toBeEnabled( { timeout: 10000 } );
+		await expect( planAction ).toBeEnabled( { timeout: 15000 } );
 		await planAction.click();
 		await expect(
 			page.locator( '.vkbm-confirm__summary' ).first()
@@ -156,7 +161,7 @@ test.describe( 'Issue #548: tentative reservation completion message', () => {
 
 		// 予約を確定する。
 		const confirmButton = page.locator( '.vkbm-confirm__button' );
-		await expect( confirmButton ).toBeEnabled( { timeout: 10000 } );
+		await expect( confirmButton ).toBeEnabled( { timeout: 15000 } );
 		await confirmButton.click();
 	};
 

@@ -26,6 +26,7 @@ use VKBookingManager\ProviderSettings\Industry_Presets;
 use VKBookingManager\ProviderSettings\Settings_Repository;
 use WP_HTML_Tag_Processor;
 use WP_Post;
+use function absint;
 use function add_filter;
 use function add_query_arg;
 use function admin_url;
@@ -35,11 +36,14 @@ use function esc_html;
 use function esc_html__;
 use function esc_url;
 use function esc_url_raw;
+use function generate_block_asset_handle;
 use function get_option;
 use function get_queried_object;
-use function generate_block_asset_handle;
 use function get_rest_url;
+use function has_block;
 use function home_url;
+use function is_admin;
+use function is_singular;
 use function is_user_logged_in;
 use function sanitize_key;
 use function sanitize_text_field;
@@ -144,6 +148,38 @@ class Reservation_Block {
 		add_filter( 'render_block', array( $this, 'inject_service_menu_detail_markup' ), 10, 2 );
 		// #643: 確認画面の URL（?draft=<token>）が Referer 経由で外部サイトへ渡らないようにする。
 		add_filter( 'wp_headers', array( $this, 'filter_confirmation_referrer_policy' ) );
+		add_filter( 'body_class', array( $this, 'filter_body_view_class' ) );
+	}
+
+	/**
+	 * 投稿本文の予約ブロックと URL から分かる初期画面の body クラスを追加する。
+	 *
+	 * @param string[] $classes 既存の body クラス。
+	 * @return string[] 初期画面のクラスを含む body クラス。
+	 */
+	public function filter_body_view_class( array $classes ): array {
+		// テンプレートや同期パターン内の予約ブロックは JS 側で判定する。
+		if ( is_admin() || ! is_singular() ) {
+			return $classes;
+		}
+
+		$post = get_queried_object();
+		if ( ! $post instanceof WP_Post || ! has_block( self::BLOCK_NAME, $post ) ) {
+			return $classes;
+		}
+
+		// 読み取り専用の URL パラメータなので nonce は不要。
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 読み取り専用の URL パラメータ。
+		$raw_menu_id = isset( $_GET['menu_id'] ) && is_scalar( $_GET['menu_id'] ) ? sanitize_text_field( wp_unslash( (string) $_GET['menu_id'] ) ) : '';
+		if ( ! ctype_digit( $raw_menu_id ) || 0 === absint( $raw_menu_id ) ) {
+			return $classes;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- 読み取り専用の URL パラメータ。
+		$view = isset( $_GET['vkbm_view'] ) && is_string( $_GET['vkbm_view'] ) ? sanitize_key( wp_unslash( $_GET['vkbm_view'] ) ) : '';
+		// 詳細表示の設定が無効なら、初回表示も予約画面として扱う。
+		$classes[] = 'detail' === $view && $this->detail_renderer->is_detail_request() ? 'vkbm-view-detail' : 'vkbm-view-booking';
+		return $classes;
 	}
 
 	/**
@@ -351,6 +387,7 @@ class Reservation_Block {
 		}
 
 		$config = array(
+			'hasTicketTypes'        => (int) wp_count_posts( \VKBookingManager\Tickets\Ticket_Types::POST_TYPE )->publish > 0,
 			// REST が届く前も、サイトの言語で決めた通貨記号を表示する。
 			'defaultCurrencySymbol' => VKBM_Helper::get_currency_symbol(),
 			'isLodging'             => Industry_Presets::supports( 'lodging' ),
@@ -410,6 +447,11 @@ class Reservation_Block {
 		$inline = 'window.vkbmReservationConfig = ' . wp_json_encode( $config ) . ';';
 		wp_add_inline_script( self::RESERVATION_CONFIG_HANDLE, $inline, 'before' );
 		wp_enqueue_script( self::RESERVATION_CONFIG_HANDLE );
+		// 本文外の描画でも、アプリが設定を読む前に出力する。
+		$view_handle = generate_block_asset_handle( self::BLOCK_NAME, 'viewScript' );
+		if ( wp_script_is( $view_handle, 'registered' ) && ! in_array( self::RESERVATION_CONFIG_HANDLE, wp_scripts()->registered[ $view_handle ]->deps, true ) ) {
+			wp_scripts()->registered[ $view_handle ]->deps[] = self::RESERVATION_CONFIG_HANDLE;
+		}
 	}
 
 	/**

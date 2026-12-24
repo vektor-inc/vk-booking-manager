@@ -200,7 +200,7 @@ async function submitLoginAndGetError(
 	await page.waitForSelector( '.vkbm-auth-card--login', { timeout: 15000 } );
 
 	const alert = page.locator( '.vkbm-auth-card--login .vkbm-alert__danger' );
-	await expect( alert ).toBeVisible( { timeout: 10000 } );
+	await expect( alert ).toBeVisible( { timeout: 15000 } );
 
 	const text = ( await alert.textContent() ) || '';
 	return text.replace( /\s+/g, ' ' ).trim();

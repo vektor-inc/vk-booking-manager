@@ -454,6 +454,13 @@ class Plugin {
 		$this->staff_editor->register();
 		$this->service_menu_editor->register();
 		$this->service_menu_post_type->register();
+		( new \VKBookingManager\Tickets\Ticket_Types() )->register();
+		( new \VKBookingManager\Tickets\Ticket_Store() )->register();
+		( new \VKBookingManager\Tickets\Ticket_Status_Controller() )->register();
+		( new \VKBookingManager\Tickets\My_Tickets_Controller() )->register();
+		( new \VKBookingManager\Tickets\Ticket_Staff_Booking() )->register();
+		( new \VKBookingManager\Tickets\Ticket_Lifecycle() )->register();
+		( new \VKBookingManager\Tickets\Ticket_Admin() )->register();
 		$this->service_menu_front_redirect->register();
 		$this->booking_post_type->register();
 		$this->booking_admin->register();
@@ -699,6 +706,7 @@ class Plugin {
 	 */
 	public function activate(): void {
 		$this->roles_manager->activate();
+		( new \VKBookingManager\Tickets\Ticket_Store() )->upgrade();
 		$this->shift_editor->ensure_auto_register_schedule();
 	}
 

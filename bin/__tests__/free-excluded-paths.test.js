@@ -102,7 +102,7 @@ describe( 'FREE_EXCLUDED_PATHS', () => {
 			'assets/js/external-calendar.js'
 		);
 		expect( FREE_EXCLUDED_PATHS ).toContain(
-			'tests/e2e/specs/issue-947-ical-import-admin.spec.ts'
+			'tests/e2e/specs/external-calendar-admin.spec.ts'
 		);
 	} );
 } );

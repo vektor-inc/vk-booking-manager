@@ -662,7 +662,7 @@ test.describe
 		// @step カレンダーで空きのある日を選び、最初の時間枠を選んで「予約に進む」を押す
 		await selectAvailableCalendarDay( page, calendarMetaResponse );
 		const slots = page.locator( '.vkbm-slot-list__item' );
-		await slots.first().waitFor( { state: 'visible', timeout: 10000 } );
+		await slots.first().waitFor( { state: 'visible', timeout: 15000 } );
 		await slots.first().click();
 
 		await page.locator( '.vkbm-plan-summary__action' ).first().click();
@@ -770,7 +770,7 @@ test.describe
 		await selectAvailableCalendarDay( page, calendarMetaResponse );
 		// @check 切り替えた日に時間枠が1つ以上出る
 		const slots = page.locator( '.vkbm-slot-list__item' );
-		await slots.first().waitFor( { state: 'visible', timeout: 10000 } );
+		await slots.first().waitFor( { state: 'visible', timeout: 15000 } );
 		expect( await slots.count() ).toBeGreaterThan( 0 );
 	} );
 
@@ -813,7 +813,7 @@ test.describe
 		await expect( page.locator( '.vkbm-lodging' ) ).toHaveCount( 0 );
 		await selectAvailableCalendarDay( page, calendarMetaResponse );
 		const slots = page.locator( '.vkbm-slot-list__item' );
-		await slots.first().waitFor( { state: 'visible', timeout: 10000 } );
+		await slots.first().waitFor( { state: 'visible', timeout: 15000 } );
 		await slots.first().click();
 		await page.locator( '.vkbm-plan-summary__action' ).first().click();
 		await waitForConfirm( page );

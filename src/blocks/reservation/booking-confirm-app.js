@@ -1,3 +1,12 @@
+import { MyTickets } from './components/my-tickets';
+import { ticketMenuUrl } from './ticket-navigation';
+import {
+	useTicketStatus,
+	TicketStatus,
+	TicketSummary,
+	TicketLoginPrompt,
+} from './components/ticket-status';
+import { TicketMemberPicker } from './components/ticket-member-picker';
 import { __, sprintf } from '@wordpress/i18n';
 import {
 	lazy,
@@ -239,8 +248,10 @@ export const BookingConfirmApp = ( {
 		useState( false );
 	const [ agreeTermsOfService, setAgreeTermsOfService ] = useState( false );
 	const [ submitting, setSubmitting ] = useState( false );
+	const [ ticketSubmitFailure, setTicketSubmitFailure ] = useState( null );
 	const [ submitError, setSubmitError ] = useState( '' );
 	const [ success, setSuccess ] = useState( false );
+	const [ consumedTicket, setConsumedTicket ] = useState( null );
 	// お気に入り（いつもの）登録の状態。確認画面のチェックボックスで希望を受け取り、
 	// 予約確定後に登録する。
 	const [ favoriteOptIn, setFavoriteOptIn ] = useState( false );
@@ -253,6 +264,7 @@ export const BookingConfirmApp = ( {
 	const [ customerNameFocusRequest, setCustomerNameFocusRequest ] =
 		useState( 0 );
 	const [ customerPhone, setCustomerPhone ] = useState( '' );
+	const [ ticketMember, setTicketMember ] = useState( null );
 	const [ currentUser, setCurrentUser ] = useState( null );
 	const currentUserRequest = useRef( null );
 	const {
@@ -1256,6 +1268,7 @@ export const BookingConfirmApp = ( {
 				method: 'POST',
 			} )
 				.then( () => {
+					window.dispatchEvent( new Event( 'vkbm-ticket-refresh' ) );
 					setBookings( ( current ) =>
 						Array.isArray( current )
 							? current.filter(
@@ -1395,7 +1408,9 @@ export const BookingConfirmApp = ( {
 	// 未ログインで、受付方法が「ゲストのみ」または「どちらでも」のとき、会員登録せずに予約するための「お客様情報」欄を出す。
 	// 「どちらでも」では、ログイン・新規登録の欄へ切り替えている間だけ出さない。
 	const isGuestBookingAvailable =
-		! isLoggedIn && bookingCustomerMode !== BOOKING_CUSTOMER_MODE.MEMBER;
+		! draft?.ticket_required &&
+		! isLoggedIn &&
+		bookingCustomerMode !== BOOKING_CUSTOMER_MODE.MEMBER;
 	// 未ログインのお客様に出す [新規登録]（「どちらでも」の案内・ログイン／新規登録の切り替え）は、
 	// ユーザー登録を受け付けているときだけ出す（#1121。ヘッダーナビと同じ値を見る）。
 	const guestCanRegister = readGuestAuthSettings().usersCanRegister;
@@ -1465,6 +1480,7 @@ export const BookingConfirmApp = ( {
 			setAddressError( error );
 			if ( error ) {
 				setSubmitError( '' );
+				setTicketSubmitFailure( null );
 				addressRef.current?.focus();
 				return false;
 			}
@@ -1525,6 +1541,7 @@ export const BookingConfirmApp = ( {
 		} );
 		setCustomFieldErrors( nextErrors );
 		setSubmitError( '' );
+		setTicketSubmitFailure( null );
 		const first = definitions.find(
 			( definition ) => nextErrors[ definition.id ]
 		);
@@ -1537,6 +1554,7 @@ export const BookingConfirmApp = ( {
 	const handleGuestSubmit = async ( agreement ) => {
 		setSubmitting( true );
 		setSubmitError( '' );
+		setTicketSubmitFailure( null );
 
 		try {
 			const response = await postGuestBooking(
@@ -1607,6 +1625,7 @@ export const BookingConfirmApp = ( {
 	const handleGuestResend = () => {
 		setGuestSent( null );
 		setSubmitError( '' );
+		setTicketSubmitFailure( null );
 		setGuestEmailFocusRequest( ( request ) => request + 1 );
 	};
 
@@ -1743,6 +1762,7 @@ export const BookingConfirmApp = ( {
 
 		setSubmitting( true );
 		setSubmitError( '' );
+		setTicketSubmitFailure( null );
 		const payload = {
 			token: draftToken,
 			memo,
@@ -1772,6 +1792,7 @@ export const BookingConfirmApp = ( {
 		if ( canManageReservations ) {
 			payload.customer_name = customerName;
 			payload.customer_phone = customerPhone;
+			payload.member_id = ticketMember?.id || 0;
 			payload.internal_note = providerNote;
 		}
 		if ( window.vkbmPaymentConfig?.payment_enabled ) {
@@ -1854,9 +1875,11 @@ export const BookingConfirmApp = ( {
 					failureError.code =
 						typeof parsed?.code === 'string' ? parsed.code : '';
 					failureError.status = response.status;
+					failureError.data = parsed?.data;
 					throw failureError;
 				}
 
+				setConsumedTicket( parsed?.ticket_summary || null );
 				setCreatedStatus( parsed?.status || '' );
 				setSuccess( true );
 				try {
@@ -1907,6 +1930,13 @@ export const BookingConfirmApp = ( {
 				// エラー表示を遅らせないよう、フックの完了は待たない（notifyBookingFailed() の説明を参照）。
 				if ( paymentHookMerged && ! bookingCreated ) {
 					notifyBookingFailed( payload, failure );
+				}
+				if ( failure.code?.startsWith( 'ticket_' ) ) {
+					setTicketSubmitFailure( failure );
+					ticketState.retry();
+					window.dispatchEvent( new Event( 'vkbm-ticket-refresh' ) );
+					setSubmitError( '' );
+					return;
 				}
 
 				// 予約時の入力項目のエラー（確認画面を開いている間に設定が変わった場合など）は、該当の欄の直下に出す。
@@ -2091,6 +2121,15 @@ export const BookingConfirmApp = ( {
 
 	// 未ログインのお客様には、受付方法（基本設定）が決まるまで読み込み中の表示を続ける。
 	// 決まる前に会員向けの画面を見せてから、お客様情報欄へ切り替わるのを避けるため。
+	const ticketState = useTicketStatus(
+		Boolean( draft?.ticket_required ),
+		draft?.menu_id,
+		draft?.slot?.start_at?.slice( 0, 10 ),
+		ticketMember?.id,
+		! success &&
+			isLoggedIn &&
+			( ! canManageReservations || Boolean( ticketMember ) )
+	);
 	if ( loading || ( ! isLoggedIn && ! providerSettingsSettled ) ) {
 		return (
 			<div className="vkbm-confirm">
@@ -2366,6 +2405,23 @@ export const BookingConfirmApp = ( {
 			{ /* 1. 予約者の連絡先（代理予約。お客様の選択を含む） */ }
 			{ canManageReservations && (
 				<div className="vkbm-confirm__admin-fields">
+					{ draft?.ticket_required && ! success && (
+						<TicketMemberPicker
+							menuId={ draft.menu_id }
+							date={ (
+								draft.slot?.start_at ||
+								draft.start_at ||
+								''
+							).slice( 0, 10 ) }
+							onSelect={ ( member ) => {
+								setTicketMember( member );
+								if ( member ) {
+									setCustomerName( member.label );
+									setCustomerPhone( member.phone );
+								}
+							} }
+						/>
+					) }
 					<div className="vkbm-confirm__admin-field">
 						<label htmlFor="vkbm-confirm-customer-name">
 							{ __(
@@ -2765,7 +2821,12 @@ export const BookingConfirmApp = ( {
 		providerPaymentMethod.trim() !== ''
 			? providerPaymentMethod
 			: '';
+
 	const canSubmit =
+		( ! draft?.ticket_required ||
+			( ! ticketState.loading &&
+				! ticketState.error &&
+				( ! canManageReservations || ticketMember ) ) ) &&
 		( ! draft?.lodging || providerSettingsSettled ) &&
 		( isLoggedIn || showGuestForm ) &&
 		! guestSent &&
@@ -2856,7 +2917,15 @@ export const BookingConfirmApp = ( {
 				</div>
 			) }
 			{ isLoggedIn && authMode === 'bookings' && (
-				<div className="vkbm-confirm__auth-panel">
+				<div className="vkbm-confirm__auth-panel" tabIndex={ -1 }>
+					<MyTickets
+						enabled={
+							! canManageReservations &&
+							Boolean(
+								window.vkbmReservationConfig?.hasTicketTypes
+							)
+						}
+					/>
 					{ bookingsLoading && (
 						<p
 							className="vkbm-alert vkbm-alert__info vkbm-confirm__auth-loading"
@@ -3307,6 +3376,11 @@ export const BookingConfirmApp = ( {
 										valueClassName="vkbm-confirm__summary-item-value--price"
 									/>
 								) }
+								{ draft?.ticket_required && success && (
+									<TicketSummary
+										{ ...( consumedTicket || {} ) }
+									/>
+								) }
 							</>
 						) }
 					</div>
@@ -3314,15 +3388,19 @@ export const BookingConfirmApp = ( {
 					{ ! isLoggedIn && ! showGuestForm && (
 						<div className="vkbm-confirm__auth">
 							<p className="vkbm-confirm__auth-label">
-								{ isGuestBookingAvailable
-									? __(
-											'Members can log in to make a reservation.',
-											'vk-booking-manager'
-									  )
-									: __(
-											'You must log in to confirm your reservation.',
-											'vk-booking-manager'
-									  ) }
+								{ draft?.ticket_required ? (
+									<TicketLoginPrompt />
+								) : isGuestBookingAvailable ? (
+									__(
+										'Members can log in to make a reservation.',
+										'vk-booking-manager'
+									)
+								) : (
+									__(
+										'You must log in to confirm your reservation.',
+										'vk-booking-manager'
+									)
+								) }
 							</p>
 							<div className="vkbm-buttons vkbm-buttons__center">
 								<button
@@ -3460,6 +3538,20 @@ export const BookingConfirmApp = ( {
 									  ) }
 							</p>
 						) }
+						{ ! success &&
+							draft?.ticket_required &&
+							isLoggedIn &&
+							! canManageReservations && (
+								<TicketStatus
+									state={ ticketState }
+									menuUrl={ ticketMenuUrl() }
+									phone={ providerPhone }
+									isLoggedIn={ isLoggedIn }
+									loginUrl={ `?draft=${ encodeURIComponent(
+										draftToken
+									) }&vkbm_auth=login` }
+								/>
+							) }
 						{ ! success && ! guestSent && (
 							<button
 								type="button"
@@ -3602,6 +3694,23 @@ export const BookingConfirmApp = ( {
 								role="alert"
 							>
 								{ favoriteError }
+							</p>
+						) }
+						{ ticketSubmitFailure && (
+							<p
+								className="vkbm-alert vkbm-alert__danger"
+								role="alert"
+							>
+								{ __(
+									'Your reservation could not be completed.',
+									'vk-booking-manager'
+								) }
+								{ ticketState.error?.code !==
+									ticketSubmitFailure.code &&
+								ticketState.error?.message !==
+									ticketSubmitFailure.message
+									? ' ' + ticketSubmitFailure.message
+									: '' }
 							</p>
 						) }
 						{ submitError && (

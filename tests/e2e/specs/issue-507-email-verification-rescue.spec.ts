@@ -178,8 +178,7 @@ function ensureJapaneseLocale(): void {
  * 指定の認証状態でユーザーを作り直す（既存の同名ユーザーは削除する）。
  *
  * 削除・作成・メタ更新を WP-CLI 1 回（wp eval）にまとめる。1 回の WP-CLI 実行は
- * wp-env 経由で数秒かかり、以前は 3 回に分けていたため 1 件あたり十数秒を消費して
- * 制限時間（45 秒）に近づいていた（#897）。
+ * wp-env 経由で数秒かかるため、まとめて呼び出し回数を抑える（#897）。
  *
  * @param login    ユーザー名。
  * @param email    メールアドレス。
@@ -324,7 +323,7 @@ test.describe( 'issue #507: メール認証の再送・手動承認', () => {
 		const warningBox = page.locator(
 			'.vkbm-auth-card--login .vkbm-alert__warning'
 		);
-		await expect( warningBox ).toBeVisible( { timeout: 10000 } );
+		await expect( warningBox ).toBeVisible( { timeout: 15000 } );
 		await expect(
 			page.locator(
 				'.vkbm-auth-card--login .vkbm-auth-form__resend button[type="submit"]'
@@ -389,7 +388,7 @@ test.describe( 'issue #507: メール認証の再送・手動承認', () => {
 			page.locator(
 				'.vkbm-auth-card--login .vkbm-auth-form__resend button[type="submit"]'
 			)
-		).toBeVisible( { timeout: 10000 } );
+		).toBeVisible( { timeout: 15000 } );
 	} );
 
 	test( '手動承認済みユーザーは、管理画面のユーザー一覧にバッジが表示される', async ( {
@@ -417,6 +416,6 @@ test.describe( 'issue #507: メール認証の再送・手動承認', () => {
 		const badge = userRow.locator(
 			'.vkbm-email-verification-badge--manual'
 		);
-		await expect( badge ).toBeVisible( { timeout: 10000 } );
+		await expect( badge ).toBeVisible( { timeout: 15000 } );
 	} );
 } );

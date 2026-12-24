@@ -1210,10 +1210,20 @@ class Service_Menu_Editor {
 	 * @param bool    $is_night_unit 予約の単位が「泊」か。
 	 */
 	private function render_service_period_field( WP_Post $post, bool $is_night_unit ): void {
-		$period      = Service_Period::get_period( $post->ID );
-		$mode        = $is_night_unit ? 'range' : Service_Period::get_mode( $post->ID );
-		$is_ended    = Service_Period::is_ended( $period['end'], Service_Period::get_today() );
-		$keep_ended  = '1' === (string) get_post_meta( $post->ID, '_vkbm_keep_ended_in_list', true );
+		$period                    = Service_Period::get_period( $post->ID );
+		$mode                      = $is_night_unit ? 'range' : Service_Period::get_mode( $post->ID );
+		$is_ended                  = Service_Period::is_ended( $period['end'], Service_Period::get_today() );
+		$keep_ended                = '1' === (string) get_post_meta( $post->ID, '_vkbm_keep_ended_in_list', true );
+		$settings                  = ( new \VKBookingManager\ProviderSettings\Settings_Repository() )->get_settings();
+		$show_ended_in_reservation = ! empty( $settings['reservation_show_menu_list'] ) && ! empty( $settings['reservation_show_ended_menus'] );
+		$kept_notice               = $show_ended_in_reservation
+			? __( 'This plan also remains in the reservation block list as “Reservations have ended”, but cannot be selected in the reservation form.', 'vk-booking-manager' )
+			: vkbm_get_admin_menu_label_text(
+				__( 'The menu is not shown in the reservation page menu selection, but remains in the menu list as “Reservations have ended”.', 'vk-booking-manager' ),
+				/* translators: %1$s: 設定したメニューの呼び方。 */
+				__( 'This %1$s cannot be selected on the reservation page, but remains listed as “Reservations have ended”.', 'vk-booking-manager' )
+			);
+
 		$label_id    = 'vkbm-service-period-label';
 		$error_id    = 'vkbm-service-period-error';
 		$end_id      = 'vkbm-service-period-ended';
@@ -1254,7 +1264,11 @@ class Service_Menu_Editor {
 					?>
 					</label>
 					<p class="description">
-						<?php esc_html_e( 'The reservation button will instead say “Reservations have ended”. Reservations will not be accepted. The order follows the manual order or other sorting settings.', 'vk-booking-manager' ); ?>
+						<?php if ( $show_ended_in_reservation ) : ?>
+							<?php esc_html_e( 'This plan also remains in the reservation block list as “Reservations have ended”. Reservations are not accepted.', 'vk-booking-manager' ); ?>
+						<?php else : ?>
+							<?php esc_html_e( 'The reservation button will instead say “Reservations have ended”. Reservations will not be accepted. The order follows the manual order or other sorting settings.', 'vk-booking-manager' ); ?>
+						<?php endif; ?>
 						<a href="<?php echo esc_url( admin_url( 'admin.php?page=vkbm-provider-settings&tab=notation#vkbm-menu-loop-ended-label' ) ); ?>"><?php esc_html_e( 'Display text settings', 'vk-booking-manager' ); ?></a>
 					</p>
 				</div>
@@ -1269,13 +1283,7 @@ class Service_Menu_Editor {
 							__( 'This %1$s is not listed on the reservation page.', 'vk-booking-manager' )
 						)
 					) . '</span>';
-					echo '<span id="vkbm-service-period-ended-kept"' . ( $keep_ended ? '' : ' hidden' ) . '>' . esc_html(
-						vkbm_get_admin_menu_label_text(
-							__( 'The menu is not shown in the reservation page menu selection, but remains in the menu list as “Reservations have ended”.', 'vk-booking-manager' ),
-							/* translators: %1$s: 設定したメニューの呼び方。 */
-							__( 'This %1$s cannot be selected on the reservation page, but remains listed as “Reservations have ended”.', 'vk-booking-manager' )
-						)
-					) . '</span>';
+					echo '<span id="vkbm-service-period-ended-kept"' . ( $keep_ended ? '' : ' hidden' ) . '>' . esc_html( $kept_notice ) . '</span>';
 					?>
 				</p>
 				<p id="vkbm-service-period-range-help" class="description" <?php echo 'single' === $mode ? 'hidden' : ''; ?>>

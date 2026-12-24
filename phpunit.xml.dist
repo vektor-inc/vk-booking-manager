@@ -9,7 +9,4 @@
 			<directory prefix="test-" suffix=".php">tests/phpunit</directory>
 		</testsuite>
 	</testsuites>
-	<php>
-		<const name="WP_PHP_BINARY" value="php" />
-	</php>
 </phpunit>

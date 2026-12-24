@@ -2563,7 +2563,7 @@ class Shift_Dashboard_Page {
 		}
 
 		$current_status = (string) get_post_meta( $booking_id, self::META_BOOKING_STATUS, true );
-		if ( self::BOOKING_STATUS_CONFIRMED === $current_status ) {
+		if ( self::BOOKING_STATUS_CONFIRMED === $current_status && ! get_post_meta( $booking_id, \VKBookingManager\Tickets\Ticket_Booking::META_USED, true ) ) {
 			wp_send_json_success( array( 'status' => self::BOOKING_STATUS_CONFIRMED ) );
 		}
 
@@ -2609,11 +2609,28 @@ class Shift_Dashboard_Page {
 		// ディスパッチャーへ「変更前の内容」として渡す）。
 		$event_before = $this->event_dispatcher->capture_snapshot( $booking_id );
 
-		$updated = update_post_meta( $booking_id, self::META_BOOKING_STATUS, self::BOOKING_STATUS_CONFIRMED );
-		if ( ! $updated ) {
+		$ticket_result = \VKBookingManager\Tickets\Ticket_Staff_Booking::save(
+			$booking_id,
+			(int) get_post_field( 'post_author', $booking_id ),
+			(int) get_post_meta( $booking_id, '_vkbm_booking_service_id', true ),
+			substr( (string) get_post_meta( $booking_id, '_vkbm_booking_service_start', true ), 0, 10 ),
+			max( 1, (int) get_post_meta( $booking_id, '_vkbm_booking_guests', true ) ),
+			self::BOOKING_STATUS_CONFIRMED,
+			static function () use ( $booking_id ) {
+				if ( ! update_post_meta( $booking_id, '_vkbm_booking_status', self::BOOKING_STATUS_CONFIRMED ) ) {
+					return new \WP_Error( 'booking_update_failed', __( 'Your reservation could not be updated.', 'vk-booking-manager' ), array( 'status' => 500 ) );
+				}
+				return $booking_id;
+			},
+			array( 'expected_status' => 'pending' )
+		);
+		if ( is_wp_error( $ticket_result ) ) {
 			wp_send_json_error(
-				array( 'message' => __( 'Your reservation could not be updated.', 'vk-booking-manager' ) ),
-				500
+				array(
+					'code'    => $ticket_result->get_error_code(),
+					'message' => $ticket_result->get_error_message(),
+				),
+				(int) ( $ticket_result->get_error_data()['status'] ?? 400 )
 			);
 		}
 

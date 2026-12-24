@@ -42,7 +42,7 @@ test.describe( 'リソースタグ追加テスト（PR #119 追加確認項目�
 			wpCliArgs( [ 'plugin', 'activate', pluginSlug ] );
 		}
 
-		// 前のテスト（staff-nomination-toggle 等）で staff_enabled が無効にされている可能性があるため、
+		// 前のテスト（指名設定の切り替え等）で staff_enabled が無効にされている可能性があるため、
 		// 明示的に有効化する（リソースタグ表示設定は Staff_Editor::is_enabled() が true の場合のみ表示）
 		// Ensure staff_enabled is true — the resource tag settings section requires Staff_Editor::is_enabled()
 		setStaffEnabled( true );
@@ -84,7 +84,7 @@ test.describe( 'リソースタグ追加テスト（PR #119 追加確認項目�
 		const resourceTagCheckbox = page.locator(
 			'#vkbm-resource-tag-display-enabled'
 		);
-		await expect( resourceTagCheckbox ).toBeVisible( { timeout: 10000 } );
+		await expect( resourceTagCheckbox ).toBeVisible( { timeout: 15000 } );
 
 		// 「Resource tag display」または日本語翻訳「リソースタグ表示」ラベルが表示されていることを確認
 		// （CI環境では wp site switch-language ja により日本語ロケールで動作するため両方を許容する）
@@ -115,7 +115,7 @@ test.describe( 'リソースタグ追加テスト（PR #119 追加確認項目�
 		// @check リソースタグ表示の設定欄（チェックボックス）が表示されている
 		await expect(
 			page.locator( '#vkbm-resource-tag-display-enabled' )
-		).toBeVisible( { timeout: 10000 } );
+		).toBeVisible( { timeout: 15000 } );
 
 		// 説明文にプレビュー例が表示されていることを確認
 		// 英語: "Hanako Yamada ( Female, Veteran )" / 日本語: "山田花子 ( 女性, ベテラン )"
@@ -217,7 +217,7 @@ test.describe( 'リソースタグ追加テスト（PR #119 追加確認項目�
  * タグを持たないリソースが一切含まれないことを検証する。
  *
  * ブラウザ経由の実予約確定（ログイン＋登録フロー）は、同種の検証を行う
- * issue-392-nomination-slot-capacity.spec.ts と同じ理由でこの spec のスコープ外とする
+ * nomination-booking.spec.ts と同じ理由でこの spec のスコープ外とする
  * （認証済み REST 呼び出しの構築は本体機能とは別の複雑さを持ち込むため）。
  * 予約確定時の最終チェック（409）・予約メタ保存はサーバー側 PHPUnit
  * （tests/phpunit/bookings/test-booking-resource-tag-confirmation.php）で検証済み。
@@ -314,8 +314,9 @@ test.describe( 'issue #431: リソースタグでの絞り込み（指名なし�
 
 	/**
 	 * availability REST（/vkbm/v1/availabilities）を叩き、指定日・タグ条件の
-	 * slots 配列を返すヘルパー（issue-392-nomination-slot-capacity.spec.ts の
-	 * getDailySlots() と同じ手法。resource_id は指定せず「指名なし」で取得する）。
+	 * slots 配列を返すヘルパー。指名担当の空き枠は
+	 * tests/phpunit/availability/test-time-slot-strategy.php でも検証する。
+	 * resource_id は指定せず「指名なし」で取得する。
 	 *
 	 * @param request Playwright の APIRequestContext。
 	 * @param dateStr 対象日（YYYY-MM-DD）。

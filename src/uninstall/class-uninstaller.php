@@ -100,6 +100,7 @@ class Uninstaller {
 		'vkbm_shift',
 		'vkbm_service_menu',
 		'vkbm_guest_request',
+		'vkbm_ticket_type',
 	);
 
 	/**
@@ -294,6 +295,10 @@ class Uninstaller {
 		self::delete_guest_requests();
 
 		if ( self::MODE_DELETE_ALL === $mode ) {
+			// 種類の削除ガードより先に専用データを取り除く。
+			delete_option( 'vkbm_ticket_schema' );
+			global $wpdb;
+			$wpdb->query( "DROP TABLE IF EXISTS {$wpdb->prefix}vkbm_ticket_movements, {$wpdb->prefix}vkbm_ticket_grants" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- 全削除指定時の専用テーブルの除去。
 			self::delete_posts();
 			self::delete_terms();
 			self::delete_post_meta();

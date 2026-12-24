@@ -1017,8 +1017,18 @@ class Provider_Settings_Page {
 
 		// 「予約ブロック内で表示」は、使える予約ページ（公開中の固定ページ、または自サイトの URL）が設定されているときだけ働く。
 		$is_reservation_page_usable = '' !== Reservation_Page_Url::get_url( $settings );
+		$reservation_block_status   = $is_reservation_page_usable ? Reservation_Page_Url::get_reservation_block_status( $settings ) : Reservation_Page_Url::BLOCK_STATUS_UNKNOWN;
+		$reservation_page_edit_url  = Reservation_Page_Url::BLOCK_STATUS_MISSING === $reservation_block_status ? get_edit_post_link( Reservation_Page_Url::get_reservation_page_post_id( $settings ) ) : '';
+
+		$detail_display_mode_describedby = array( 'vkbm-service-menu-detail-display-mode-help' );
+		if ( 'block' === $service_menu_detail_display_mode && ! $is_reservation_page_usable ) {
+			$detail_display_mode_describedby[] = 'vkbm-service-menu-detail-display-mode-notice';
+		} elseif ( 'block' === $service_menu_detail_display_mode && Reservation_Page_Url::BLOCK_STATUS_MISSING === $reservation_block_status ) {
+			$detail_display_mode_describedby[] = 'vkbm-service-menu-detail-display-mode-block-missing-notice';
+		}
 
 		$reservation_menu_list_image_aspect_ratio = Settings_Sanitizer::resolve_reservation_menu_list_image_aspect_ratio( $settings );
+		$reservation_show_ended_menus             = ! empty( $settings['reservation_show_ended_menus'] );
 		$reservation_menu_list_display_mode       = isset( $settings['reservation_menu_list_display_mode'] ) ? sanitize_key( (string) $settings['reservation_menu_list_display_mode'] ) : 'card';
 		$shift_alert_months                       = isset( $settings['shift_alert_months'] ) ? (int) $settings['shift_alert_months'] : 1;
 		$shift_auto_register_months               = isset( $settings['shift_auto_register_months'] ) ? (int) $settings['shift_auto_register_months'] : 0;
@@ -1833,6 +1843,29 @@ class Provider_Settings_Page {
 											</div>
 										</td>
 									</tr>
+									<tr class="vkbm-provider-settings__tab-system" id="vkbm-reservation-show-ended-menus-row" <?php echo ! empty( $settings['reservation_show_menu_list'] ) ? '' : 'hidden'; ?>>
+										<th scope="row"><?php esc_html_e( 'Show ended plans', 'vk-booking-manager' ); ?></th>
+										<td>
+											<input type="hidden" name="vkbm_provider_settings[reservation_show_ended_menus]" value="0" />
+											<label><input type="checkbox" name="vkbm_provider_settings[reservation_show_ended_menus]" value="1" <?php checked( $reservation_show_ended_menus ); ?> /><?php esc_html_e( 'Show plans whose service period has ended in the reservation block list too', 'vk-booking-manager' ); ?></label>
+											<p class="description"><?php esc_html_e( 'Only plans with “Keep showing in the list after the service period ends” enabled are included.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'The reservation button is replaced with “Reservations have ended”, and reservations are not accepted.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'Ended plans are hidden when filtering by date.', 'vk-booking-manager' ); ?></p>
+											<p class="description">
+												<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=' . \VKBookingManager\PostTypes\Service_Menu_Post_Type::POST_TYPE ) ); ?>">
+													<?php
+													echo esc_html(
+														vkbm_get_admin_menu_label_text(
+															__( 'Open service menus', 'vk-booking-manager' ),
+															/* translators: %s: 設定したメニューの呼び方（複数形）。 */
+															__( 'Open %s', 'vk-booking-manager' ),
+															array(),
+															true
+														)
+													);
+													?>
+												</a>
+											</p>
+										</td>
+									</tr>
 								<?php endif; ?>
 
 								<?php if ( 'system' === $active_tab ) : ?>
@@ -1854,7 +1887,7 @@ class Provider_Settings_Page {
 											<select
 												id="vkbm-service-menu-detail-display-mode"
 												name="vkbm_provider_settings[service_menu_detail_display_mode]"
-												aria-describedby="vkbm-service-menu-detail-display-mode-help"
+												aria-describedby="<?php echo esc_attr( implode( ' ', $detail_display_mode_describedby ) ); ?>"
 											>
 												<option value="block" <?php selected( $service_menu_detail_display_mode, 'block' ); ?>>
 													<?php esc_html_e( 'Display within the reservation block', 'vk-booking-manager' ); ?>
@@ -1863,6 +1896,7 @@ class Provider_Settings_Page {
 													<?php esc_html_e( 'Display as a WordPress individual post', 'vk-booking-manager' ); ?>
 												</option>
 											</select>
+											<span id="vkbm-service-menu-detail-display-mode-live" class="screen-reader-text" aria-live="polite" aria-atomic="true"></span>
 											<dl class="vkbm-detail-display-mode-help" id="vkbm-service-menu-detail-display-mode-help">
 												<dt><?php esc_html_e( 'Display within the reservation block', 'vk-booking-manager' ); ?></dt>
 												<dd>
@@ -1921,6 +1955,26 @@ class Provider_Settings_Page {
 													);
 													?>
 													<a class="vkbm-link-nowrap" href="#vkbm-reservation-page-url"><?php esc_html_e( 'Set the reservation page', 'vk-booking-manager' ); ?></a>
+												</p>
+											<?php endif; ?>
+											<?php if ( $is_reservation_page_usable && Reservation_Page_Url::BLOCK_STATUS_MISSING === $reservation_block_status ) : ?>
+												<?php // 本文だけの検査なので、テンプレートやパターンに置いた場合は注意文を無視できるよう案内する。 ?>
+												<p class="description vkbm-detail-display-mode-notice" id="vkbm-service-menu-detail-display-mode-block-missing-notice" <?php echo 'block' === $service_menu_detail_display_mode ? '' : 'hidden'; ?>>
+													<?php esc_html_e( 'The reservation block was not found in the reservation page.', 'vk-booking-manager' ); ?>
+													<?php
+													echo esc_html(
+														vkbm_get_admin_menu_label_text(
+															__( 'Without the reservation block, "View details" in the service menu list cannot display the details.', 'vk-booking-manager' ),
+															/* translators: %1$s: 設定したメニューの呼び方。 */
+															__( 'Without the reservation block, "View details" in the %1$s list cannot display the details.', 'vk-booking-manager' )
+														)
+													);
+													?>
+													<?php esc_html_e( 'Place the reservation block on the reservation page.', 'vk-booking-manager' ); ?>
+													<?php if ( $reservation_page_edit_url ) : ?>
+														<a href="<?php echo esc_url( $reservation_page_edit_url ); ?>"><?php esc_html_e( 'Edit the reservation page', 'vk-booking-manager' ); ?></a>
+													<?php endif; ?>
+													<?php esc_html_e( 'If the reservation block is placed in a template or pattern, you can leave this setting as it is.', 'vk-booking-manager' ); ?>
 												</p>
 											<?php endif; ?>
 										</td>
@@ -5059,6 +5113,9 @@ class Provider_Settings_Page {
 		$output['provider_privacy_policy_page_id']          = $this->restore_selected_page_id( $input, 'provider_privacy_policy_page_id' );
 		$output['reservation_show_menu_search']             = ! empty( $input['reservation_show_menu_search'] );
 		$output['reservation_show_menu_list']               = ! empty( $input['reservation_show_menu_list'] );
+		$output['reservation_show_ended_menus']             = array_key_exists( 'reservation_show_ended_menus', $input )
+			? '1' === (string) $input['reservation_show_ended_menus']
+			: ! empty( $data['reservation_show_ended_menus'] );
 		$output['reservation_menu_list_image_aspect_ratio'] = Settings_Sanitizer::resolve_reservation_menu_list_image_aspect_ratio( $input );
 		$output['reservation_menu_list_display_mode']       = sanitize_key( (string) ( $input['reservation_menu_list_display_mode'] ?? 'card' ) );
 		$output['reservation_show_provider_logo']           = ! empty( $input['reservation_show_provider_logo'] );

@@ -9,9 +9,15 @@
 
 		if ( serviceToggle && serviceSelect ) {
 			const updateServiceSelect = function () {
-				serviceSelect.disabled = ! serviceToggle.checked;
+				serviceSelect.disabled =
+					Boolean( window.vkbmBookingTickets?.locked ) ||
+					! serviceToggle.checked;
 			};
 			serviceToggle.addEventListener( 'change', updateServiceSelect );
+			document.addEventListener(
+				'vkbm:booking-restored',
+				updateServiceSelect
+			);
 			updateServiceSelect();
 		}
 
@@ -259,6 +265,14 @@
 				);
 				body.set( 'nonce', ajaxConfig.nonce || '' );
 				body.set( 'post_id', String( ajaxConfig.postId || 0 ) );
+				body.set(
+					'service_id',
+					serviceToggle?.checked
+						? serviceSelect?.value || '0'
+						: document.querySelector(
+								'[name="vkbm_booking[service_id]"]'
+						  )?.value || '0'
+				);
 				body.set( 'date', dateField ? dateField.value : '' );
 				body.set( 'start_time', startField ? startField.value : '' );
 				body.set( 'end_time', endField ? endField.value : '' );
@@ -329,17 +343,30 @@
 
 			// #394 レビュー対応: 指名OFF・定員2以上のメニューでは人数が候補判定に効くため、
 			// 人数欄の変更も再判定のトリガーに含める（指名ONを前提にした当初の判断を撤回）。
-			[ dateField, startField, endField, guestsField ].forEach(
-				function ( field ) {
-					if ( field ) {
-						field.addEventListener(
-							'change',
-							debouncedRefreshConflicts
-						);
-					}
+			[
+				dateField,
+				startField,
+				endField,
+				guestsField,
+				serviceToggle,
+				serviceSelect,
+			].forEach( function ( field ) {
+				if ( field ) {
+					field.addEventListener(
+						'change',
+						debouncedRefreshConflicts
+					);
 				}
-			);
+			} );
 
+			document.addEventListener( 'vkbm:booking-restored', function () {
+				updateStaffOptions();
+				updateResourceTagWarning();
+				debouncedRefreshConflicts();
+			} );
+			if ( window.vkbmBookingTickets?.input ) {
+				debouncedRefreshConflicts();
+			}
 			updateStaffOptions();
 			// #431: 初期表示時点でも、既に希望タグと不一致な担当が保存されている場合に備えて判定する。
 			updateResourceTagWarning();
@@ -421,6 +448,23 @@
 					listItem.appendChild( removeButton );
 					list.appendChild( listItem );
 				};
+
+				// 復元した添付IDと、画面の画像一覧を一致させる。
+				const restoreAttachments = function () {
+					const restored =
+						window.vkbmBookingTickets?.restoreAttachments;
+					if ( ! Array.isArray( restored ) ) {
+						return;
+					}
+					input.value = '';
+					list.replaceChildren();
+					restored.forEach( appendItem );
+				};
+				document.addEventListener(
+					'vkbm:booking-restored',
+					restoreAttachments
+				);
+				restoreAttachments();
 
 				let frame = null;
 				if ( window.wp && window.wp.media ) {

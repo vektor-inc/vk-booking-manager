@@ -119,13 +119,18 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 		if ( await reserveButton.count() ) {
 			await reserveButton.first().click();
 		} else {
-			await page.locator( '.vkbm-service-menu-card' ).first().click();
+			await page
+				.locator(
+					`.vkbm-service-menu-card[data-menu-id="${ menuId }"]`
+				)
+				.first()
+				.click();
 		}
 
 		// カレンダー表示を待つ。
 		await page.waitForSelector( '.vkbm-calendar', {
 			state: 'visible',
-			timeout: 10000,
+			timeout: 15000,
 		} );
 		// 空き枠ロード完了後にのみ付与される「空きあり」日（--available）を対象にする。
 		// ロード前は全日が未 disabled になりレースで掴んでしまうため、available を待つ。
@@ -140,7 +145,7 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 		// 日付選択後、時間枠リストが表示される（非空になる）のを待つ。
 		const slots = page.locator( '.vkbm-slot-list__item' );
 		await expect
-			.poll( async () => slots.count(), { timeout: 10000 } )
+			.poll( async () => slots.count(), { timeout: 15000 } )
 			.toBeGreaterThan( 0 );
 		await slots.first().click();
 
@@ -157,7 +162,7 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 
 		// 枠選択後、「予約内容を確認」ボタンが操作可能になるのを待つ。
 		const planAction = page.locator( '.vkbm-plan-summary__action' ).first();
-		await expect( planAction ).toBeEnabled( { timeout: 10000 } );
+		await expect( planAction ).toBeEnabled( { timeout: 15000 } );
 		await planAction.click();
 
 		// 予約確認画面（予約内容サマリー）が表示されるのを待つ。
@@ -193,7 +198,7 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 		// 予約を確定。
 		// @step 予約を確定するボタンを押す
 		const confirmButton = page.locator( '.vkbm-confirm__button' );
-		await expect( confirmButton ).toBeEnabled( { timeout: 10000 } );
+		await expect( confirmButton ).toBeEnabled( { timeout: 15000 } );
 		await confirmButton.click();
 
 		// 完了メッセージと、お気に入り登録結果が表示されること。
@@ -224,7 +229,7 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 			page
 				.getByText( 'お気に入りに登録しました', { exact: false } )
 				.or( page.getByText( 'Added to favorites', { exact: false } ) )
-		).toBeVisible( { timeout: 10000 } );
+		).toBeVisible( { timeout: 15000 } );
 
 		// 予約フォームを開き直すと「いつもの」クイック選択が表示されること。
 		// @step 予約ページを開き直す
@@ -234,7 +239,7 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 		// 1件だけになる。件数を厳密に確認することで .first() の順序依存を排除する。
 		// @check フォーム上部の「いつもの」に、登録したお気に入りが1件だけ表示される
 		const favoriteChips = page.locator( '.vkbm-favorites__apply' );
-		await expect( favoriteChips ).toHaveCount( 1, { timeout: 10000 } );
+		await expect( favoriteChips ).toHaveCount( 1, { timeout: 15000 } );
 		const favoriteApply = favoriteChips.first();
 		await expect( favoriteApply ).toBeVisible();
 
@@ -245,9 +250,9 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 		// @check 料金の概要とカレンダーが表示され、予約したときと同じメニュー・指名スタッフが選ばれた状態になる
 		await expect(
 			page.locator( '.vkbm-plan-summary' ).first()
-		).toBeVisible( { timeout: 10000 } );
+		).toBeVisible( { timeout: 15000 } );
 		await expect( page.locator( '.vkbm-calendar' ) ).toBeVisible( {
-			timeout: 10000,
+			timeout: 15000,
 		} );
 		// 保存したお気に入りと「同じメニュー」が同じコントロールに復元されること（厳密一致）。
 		const applySelectors = page.locator(
@@ -255,14 +260,14 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 		);
 		await expect
 			.poll( async () => applySelectors.nth( 0 ).inputValue(), {
-				timeout: 10000,
+				timeout: 15000,
 			} )
 			.toBe( savedMenuId );
 		// 指名スタッフも同じ値で復元されること（指名ありの予約のみ）。
 		if ( Number( savedStaffId ) > 0 ) {
 			await expect
 				.poll( async () => applySelectors.nth( 1 ).inputValue(), {
-					timeout: 10000,
+					timeout: 15000,
 				} )
 				.toBe( savedStaffId );
 		}
@@ -275,7 +280,7 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 		const rebookButton = page
 			.locator( '.vkbm-confirm__rebook-button' )
 			.first();
-		await expect( rebookButton ).toBeVisible( { timeout: 10000 } );
+		await expect( rebookButton ).toBeVisible( { timeout: 15000 } );
 
 		// 再予約リンクの href（同じメニュー・指名を復元するクエリ）を控えておく。
 		const rebookHref = await rebookButton.getAttribute( 'href' );
@@ -288,12 +293,12 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 		await page.waitForLoadState( 'networkidle' );
 		// @check メニュー一覧に戻らず、予約と同じメニュー・指名が選ばれた状態でカレンダーと料金の概要が表示される
 		await expect( page.locator( '.vkbm-calendar' ) ).toBeVisible( {
-			timeout: 10000,
+			timeout: 15000,
 		} );
 		// メニュー選択済みビューが表示され、メニュー一覧へ戻っていないこと。
 		await expect(
 			page.locator( '.vkbm-plan-summary' ).first()
-		).toBeVisible( { timeout: 10000 } );
+		).toBeVisible( { timeout: 15000 } );
 
 		// 遷移後 URL が再予約リンクと同じ初期選択（メニュー・指名）を保持していること。
 		// menu_id は必須。resource_id は予約に指名があった場合のみ含まれるため、
@@ -324,11 +329,16 @@ test.describe( 'Issue #90: favorites (いつもの) and rebook flow', () => {
 		if ( await reserveButton.count() ) {
 			await reserveButton.first().click();
 		} else {
-			await page.locator( '.vkbm-service-menu-card' ).first().click();
+			await page
+				.locator(
+					`.vkbm-service-menu-card[data-menu-id="${ menuId }"]`
+				)
+				.first()
+				.click();
 		}
 		await page.waitForSelector( '.vkbm-calendar', {
 			state: 'visible',
-			timeout: 10000,
+			timeout: 15000,
 		} );
 
 		// @check カレンダーが表示されたフォームに「お気に入りに登録」ボタンが無い
@@ -541,7 +551,7 @@ test.describe( 'Issue #90: no-nomination is reflected on the form', () => {
 		// シード済みの 2 件のお気に入りチップが表示されることを確認する。
 		await expect( page.locator( '.vkbm-favorites__apply' ) ).toHaveCount(
 			2,
-			{ timeout: 10000 }
+			{ timeout: 15000 }
 		);
 
 		// スタッフ選択 <select>（プランサマリー内の 2 番目の select）を取得するロケータ。
@@ -556,10 +566,10 @@ test.describe( 'Issue #90: no-nomination is reflected on the form', () => {
 			.click();
 		await expect(
 			page.locator( '.vkbm-plan-summary' ).first()
-		).toBeVisible( { timeout: 10000 } );
+		).toBeVisible( { timeout: 15000 } );
 		// @check スタッフ選択がスタッフ1になる
 		await expect
-			.poll( async () => staffSelect.inputValue(), { timeout: 10000 } )
+			.poll( async () => staffSelect.inputValue(), { timeout: 15000 } )
 			.toBe( staff1Id );
 
 		// @step 続けて「NONOM-FREE」のお気に入りを押す
@@ -570,7 +580,7 @@ test.describe( 'Issue #90: no-nomination is reflected on the form', () => {
 			.click();
 		// @check スタッフ選択が「指名なし」に切り替わる
 		await expect
-			.poll( async () => staffSelect.inputValue(), { timeout: 10000 } )
+			.poll( async () => staffSelect.inputValue(), { timeout: 15000 } )
 			.toBe( '' );
 	} );
 
@@ -589,7 +599,7 @@ test.describe( 'Issue #90: no-nomination is reflected on the form', () => {
 		// メニュー選択済みビュー（プランサマリー）が表示されること。
 		await expect(
 			page.locator( '.vkbm-plan-summary' ).first()
-		).toBeVisible( { timeout: 10000 } );
+		).toBeVisible( { timeout: 15000 } );
 
 		// @check スタッフ選択が初期スタッフ（スタッフ1）ではなく「指名なし」になっている
 		// スタッフ選択が「指名なし」(値="")であること。
@@ -598,7 +608,7 @@ test.describe( 'Issue #90: no-nomination is reflected on the form', () => {
 			.locator( '.vkbm-plan-summary__selectors select' )
 			.nth( 1 );
 		await expect
-			.poll( async () => staffSelect.inputValue(), { timeout: 10000 } )
+			.poll( async () => staffSelect.inputValue(), { timeout: 15000 } )
 			.toBe( '' );
 	} );
 } );

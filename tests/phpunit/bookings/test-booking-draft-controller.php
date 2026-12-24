@@ -84,6 +84,25 @@ class Booking_Draft_Controller_Test extends WP_UnitTestCase {
 		$this->assertSame( array( 'cf_age' => '' ), get_transient( self::TRANSIENT_PREFIX . $empty_token )['custom_fields'] );
 	}
 
+	/** チケットの下書きは上限を免除し、会員の残数と人数を確かめる。 */
+	public function test_ticket_draft_eligibility(): void {
+		$this->disable_nomination();
+		$menu = $this->create_menu();
+		$member = self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$type = self::factory()->post->create( array( 'post_type' => 'vkbm_ticket_type', 'post_status' => 'draft', 'post_title' => 'Course' ) );
+		update_post_meta( $type, '_vkbm_ticket_type_rules', array( 'menu_ids' => array( $menu ), 'grant_mode' => 'monthly', 'uses' => 2, 'validity_value' => null, 'validity_unit' => null ) );
+		wp_update_post( array( 'ID' => $type, 'post_status' => 'publish' ) );
+		wp_set_current_user( $member );
+		$controller = new Booking_Draft_Controller();
+		$payload = $this->build_payload( $menu, '2027-06-01T10:00:00+09:00' );
+		$this->assertSame( 'ticket_no_ticket', $this->save_draft_raw( $controller, $payload )->get_error_code() );
+		global $wpdb;
+		$wpdb->insert( $wpdb->prefix . 'vkbm_ticket_grants', array( 'user_id' => $member, 'type_id' => $type, 'name' => 'Course', 'uses' => 2, 'grant_mode' => 'monthly', 'starts_on' => '2026-01-01', 'actor_id' => $member, 'created_at' => '2026-01-01 00:00:00' ) );
+		$this->assertNotWPError( $this->save_draft_raw( $controller, $payload ) );
+		$payload['guests'] = 2;
+		$this->assertSame( 'ticket_guests', $this->save_draft_raw( $controller, $payload )->get_error_code() );
+	}
+
 	protected function setUp(): void {
 		parent::setUp();
 		$this->cookie_backup = $_COOKIE;
@@ -234,7 +253,7 @@ class Booking_Draft_Controller_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * #643: 存在しないトークンを指定した場合は、従来どおりそのトークンで新規保存できる。
+	 * #643: 存在しないトークンでも、新しいトークンで保存できる。
 	 */
 	public function test_save_draft_accepts_unknown_token(): void {
 		$menu_id = $this->create_menu();
@@ -251,7 +270,10 @@ class Booking_Draft_Controller_Test extends WP_UnitTestCase {
 		);
 
 		$this->assertInstanceOf( WP_REST_Response::class, $result );
-		$this->assertSame( $unknown_token, $result->get_data()['token'] );
+		$next = $result->get_data()['token'];
+		$this->tokens[] = $next;
+		$this->assertNotSame( $unknown_token, $next );
+		$this->assertSame( '2024-08-09', get_transient( self::TRANSIENT_PREFIX . $next )['date'] );
 	}
 
 	public function test_logged_in_owner_can_access_and_others_cannot(): void {
@@ -1611,15 +1633,15 @@ class Booking_Draft_Controller_Test extends WP_UnitTestCase {
 			$request->set_header( 'content-type', 'application/json' );
 			$request->set_body( wp_json_encode( $payload ) );
 
-			$controller = new Booking_Draft_Controller();
-			$response   = $controller->save_draft( $request );
-
+			// #393: 下書き REST のステータス・エラーコード・トークンを確認する。
+			$response = rest_do_request( $request );
+			$this->assertInstanceOf( WP_REST_Response::class, $response, $case['test_condition_name'] );
+			$this->assertSame( '' !== $case['expected_error'] ? 400 : 200, $response->get_status(), $case['test_condition_name'] );
 			if ( '' !== $case['expected_error'] ) {
-				$this->assertInstanceOf( WP_Error::class, $response, $case['test_condition_name'] );
-				$this->assertSame( $case['expected_error'], $response->get_error_code(), $case['test_condition_name'] );
+				$this->assertSame( $case['expected_error'], $response->get_data()['code'], $case['test_condition_name'] );
 			} else {
-				$this->assertInstanceOf( WP_REST_Response::class, $response, $case['test_condition_name'] );
 				$data  = $response->get_data();
+				$this->assertIsString( $data['token'], $case['test_condition_name'] );
 				$token = isset( $data['token'] ) ? (string) $data['token'] : '';
 				$this->assertNotSame( '', $token, $case['test_condition_name'] );
 				$this->tokens[] = $token;

@@ -114,7 +114,7 @@ test.describe( 'Booking Flow with New User Registration (No Email Verification)'
 	// テストデータの存在を確認（グローバルセットアップで作成済み）
 	// Verify test data exists (created by global setup)
 	// 先頭カードではなく data-menu-id で「Service Menu 1」を指定する（#566）。
-	// WP-CLI 経由の取得は 1 回数秒かかるため、テスト本体の制限時間（45 秒）を
+	// WP-CLI 経由の取得は 1 回数秒かかるため、テスト本体の制限時間を
 	// 消費しないよう beforeAll で 1 度だけ取得する（#897）。
 	// 見つからないエラーを握りつぶさないよう、取得失敗は beforeAll の失敗として表に出す。
 	let menuId = '';
@@ -165,11 +165,6 @@ test.describe( 'Booking Flow with New User Registration (No Email Verification)'
 	test( 'should allow a new user to register and complete a booking', async ( {
 		page,
 	} ) => {
-		// 手順の固定待ちを条件待ちに置き換えた後（#897）も、画面遷移 8 回前後と
-		// beforeEach の WP-CLI（約 5 秒）が残り、遅い環境では 30〜40 秒かかる。
-		// 既定の 45 秒では余裕が薄いため、この 1 件だけ 60 秒にする。
-		test.setTimeout( 60000 );
-
 		const username = `user-${ Date.now() }-${ Math.random()
 			.toString( 36 )
 			.substring( 7 ) }`;
@@ -228,7 +223,7 @@ test.describe( 'Booking Flow with New User Registration (No Email Verification)'
 			const reserveSelector = `.vkbm-menu-loop__item[data-menu-id="${ menuId }"] .vkbm-menu-loop__button--reserve`;
 			await page.waitForSelector( reserveSelector, {
 				state: 'visible',
-				timeout: 10000,
+				timeout: 15000,
 			} );
 			console.log(
 				'Service menu button found (.vkbm-menu-loop__button--reserve). Clicking...'
@@ -239,12 +234,20 @@ test.describe( 'Booking Flow with New User Registration (No Email Verification)'
 				'New style button not found, trying old style (.vkbm-service-menu-card)...'
 			);
 			try {
-				await page.waitForSelector( '.vkbm-service-menu-card', {
-					state: 'visible',
-					timeout: 10000,
-				} );
+				await page.waitForSelector(
+					`.vkbm-service-menu-card[data-menu-id="${ menuId }"]`,
+					{
+						state: 'visible',
+						timeout: 15000,
+					}
+				);
 				console.log( 'Found .vkbm-service-menu-card. Clicking...' );
-				await page.locator( '.vkbm-service-menu-card' ).first().click();
+				await page
+					.locator(
+						`.vkbm-service-menu-card[data-menu-id="${ menuId }"]`
+					)
+					.first()
+					.click();
 			} catch ( e2 ) {
 				console.log(
 					'No service menu buttons found. Dumping debug information...'
@@ -276,7 +279,7 @@ test.describe( 'Booking Flow with New User Registration (No Email Verification)'
 		console.log( 'Waiting for calendar view...' );
 		await page.waitForSelector( '.vkbm-calendar', {
 			state: 'visible',
-			timeout: 10000,
+			timeout: 15000,
 		} );
 
 		// 4. 空き枠データの読み込みを待ち、空きのある日付を選択する。
@@ -288,7 +291,7 @@ test.describe( 'Booking Flow with New User Registration (No Email Verification)'
 		// 日付クリック後にスロット一覧が描画されるまで待つ（固定待ちの代わり）。
 		// @step 表示された時間枠から1つ選ぶ
 		const slots = page.locator( '.vkbm-slot-list__item' );
-		await slots.first().waitFor( { state: 'visible', timeout: 10000 } );
+		await slots.first().waitFor( { state: 'visible', timeout: 15000 } );
 		const count = await slots.count();
 		if ( count > 0 ) {
 			const randomIndex = Math.floor( Math.random() * count );
@@ -323,7 +326,7 @@ test.describe( 'Booking Flow with New User Registration (No Email Verification)'
 		const authSelect = page.locator( '.vkbm-confirm__auth' );
 		// 確認画面の描画（未ログイン時の認証欄）を待つ。出ない場合は下のフォールバックに任せる。
 		await authSelect
-			.waitFor( { state: 'visible', timeout: 10000 } )
+			.waitFor( { state: 'visible', timeout: 15000 } )
 			.catch( () => {} );
 		const authSelectVisible = await authSelect
 			.isVisible()
@@ -735,7 +738,7 @@ test.describe( 'Booking Flow with New User Registration (No Email Verification)'
 
 				// goto 直後は描画前のことがあるため、表示を待ってから判定する。
 				const loginButtonVisible = await loginButton
-					.waitFor( { state: 'visible', timeout: 10000 } )
+					.waitFor( { state: 'visible', timeout: 15000 } )
 					.then( () => true )
 					.catch( () => false );
 				if ( loginButtonVisible ) {
@@ -747,7 +750,7 @@ test.describe( 'Booking Flow with New User Registration (No Email Verification)'
 			// ログインフォームに入力
 			// （ボタンから開いた場合は表示まで待つ。表示されなければ入力をスキップする従来動作のまま）
 			await loginUsernameInput
-				.waitFor( { state: 'visible', timeout: 10000 } )
+				.waitFor( { state: 'visible', timeout: 15000 } )
 				.catch( () => {} );
 
 			if ( await loginUsernameInput.isVisible().catch( () => false ) ) {
@@ -836,13 +839,13 @@ test.describe( 'Booking Flow with New User Registration (No Email Verification)'
 
 		// 10. 予約を確定
 		// @check 「予約を確定する」ボタンが押せる状態になる
-		await expect( finalConfirmButton ).toBeEnabled( { timeout: 10000 } );
+		await expect( finalConfirmButton ).toBeEnabled( { timeout: 15000 } );
 		// @step 「予約を確定する」ボタンを押す
 		await finalConfirmButton.click();
 
 		// 11. 完了を確認
 		// 「予約が完了しました」メッセージ
-		// 予約作成は REST（/vkbm/v1/bookings）の応答後に表示されるため、既定の 5 秒では足りない環境がある。
+		// 予約作成の REST 応答後に完了画面が表示されるまで待つ。
 		// @check 「予約が完了しました」と表示される
 		await expect(
 			page

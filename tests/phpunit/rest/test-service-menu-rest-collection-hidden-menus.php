@@ -107,6 +107,9 @@ class Service_Menu_Rest_Collection_Hidden_Menus_Test extends WP_UnitTestCase {
 	 */
 	public function test_anonymous_collection_hides_archived_and_ended_menus(): void {
 		wp_set_current_user( 0 );
+		$settings = get_option( 'vkbm_provider_settings', array() );
+		$settings['reservation_show_ended_menus'] = true;
+		update_option( 'vkbm_provider_settings', $settings );
 
 		$yesterday = gmdate( 'Y-m-d', strtotime( '-2 days' ) );
 		$tomorrow  = gmdate( 'Y-m-d', strtotime( '+2 days' ) );

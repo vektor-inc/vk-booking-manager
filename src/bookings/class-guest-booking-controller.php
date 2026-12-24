@@ -549,6 +549,10 @@ class Guest_Booking_Controller {
 			return $draft;
 		}
 
+		if ( \VKBookingManager\Tickets\Ticket_Types::required_types( (int) ( $draft['menu_id'] ?? 0 ) ) ) {
+			return \VKBookingManager\Tickets\Ticket_Booking::error( 'login_required' );
+		}
+
 		// 下書きの予約メニューと担当が、今も予約できる投稿を指していることを確かめる。
 		$reference_error = Draft_Reference_Validator::validate_draft( new Availability_Service( $this->settings_repository ), $draft );
 		if ( null !== $reference_error ) {

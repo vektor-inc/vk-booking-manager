@@ -34,6 +34,40 @@ class Reserver_Matcher {
 	}
 
 	/**
+	 * 姓名・表示名・ふりがな・連絡先の共通照合条件を返す。
+	 *
+	 * @param string $keyword 検索語。
+	 * @param string $users 固定のユーザーテーブル名または別名。
+	 * @return string 準備済みのSQL条件。
+	 */
+	public static function matching_sql( string $keyword, string $users = 'users' ): string {
+		global $wpdb;
+		$like    = '%' . $wpdb->esc_like( self::normalize_keyword( $keyword ) ) . '%';
+		$last    = self::strip_spaces_sql( "COALESCE(ln.meta_value, '')" );
+		$first   = self::strip_spaces_sql( "COALESCE(fn.meta_value, '')" );
+		$display = self::strip_spaces_sql( $users . '.display_name' );
+		$kana    = self::strip_spaces_sql( "COALESCE(kn.meta_value, '')" );
+		// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- 呼び出し元の固定テーブル名と列式だけを使う。
+		return $wpdb->prepare(
+			"({$users}.user_login LIKE %s OR {$users}.user_email LIKE %s OR {$display} LIKE %s OR EXISTS (
+			SELECT 1 FROM {$wpdb->users} matched
+			LEFT JOIN {$wpdb->usermeta} ln ON ln.user_id = matched.ID AND ln.meta_key = 'last_name'
+			LEFT JOIN {$wpdb->usermeta} fn ON fn.user_id = matched.ID AND fn.meta_key = 'first_name'
+			LEFT JOIN {$wpdb->usermeta} kn ON kn.user_id = matched.ID AND kn.meta_key = 'vkbm_kana_name'
+			WHERE matched.ID = {$users}.ID AND ({$last} LIKE %s OR {$first} LIKE %s OR {$kana} LIKE %s OR CONCAT({$last}, {$first}) LIKE %s OR CONCAT({$first}, {$last}) LIKE %s)))",
+			$like,
+			$like,
+			$like,
+			$like,
+			$like,
+			$like,
+			$like,
+			$like
+		);
+		// phpcs:enable WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
 	 * 現在のサイトでロールを持つ会員かを判定する。
 	 *
 	 * @param \WP_User $user 予約者。
@@ -68,13 +102,7 @@ class Reserver_Matcher {
 		}
 		global $wpdb;
 
-		$like = '%' . $wpdb->esc_like( $needle ) . '%';
-
-		// 空白（半角・全角）を除いた状態で比較するための列の式。固定の列名だけを渡しており、入力値は含まない。
-		$last_name  = self::strip_spaces_sql( 'last_name.meta_value' );
-		$first_name = self::strip_spaces_sql( 'first_name.meta_value' );
-		$kana_name  = self::strip_spaces_sql( 'kana_name.meta_value' );
-		$display    = self::strip_spaces_sql( 'users.display_name' );
+		$condition = self::matching_sql( $needle );
 
 		// このサイトで権限（ロール）を持つユーザーだけを対象にする（旧プルダウンの「全ロール」と同じ範囲。マルチサイトではこのサイトの所属ユーザーに絞られる）。
 		$site_join   = "INNER JOIN {$wpdb->usermeta} AS site_caps ON site_caps.user_id = users.ID AND site_caps.meta_key = %s AND site_caps.meta_value <> 'a:0:{}'";
@@ -82,20 +110,8 @@ class Reserver_Matcher {
 
 		// 姓名は「姓+名」「名+姓」のどちらの並びでも、空白の有無を問わず一致させる。
 		$sql = "SELECT users.ID FROM {$wpdb->users} AS users
-			LEFT JOIN {$wpdb->usermeta} AS last_name ON last_name.user_id = users.ID AND last_name.meta_key = 'last_name'
-			LEFT JOIN {$wpdb->usermeta} AS first_name ON first_name.user_id = users.ID AND first_name.meta_key = 'first_name'
-			LEFT JOIN {$wpdb->usermeta} AS kana_name ON kana_name.user_id = users.ID AND kana_name.meta_key = %s
 			{$site_join}
-			WHERE (
-				users.user_login LIKE %s
-				OR users.user_email LIKE %s
-				OR {$display} LIKE %s
-				OR {$last_name} LIKE %s
-				OR {$first_name} LIKE %s
-				OR {$kana_name} LIKE %s
-				OR CONCAT( {$last_name}, {$first_name} ) LIKE %s
-				OR CONCAT( {$first_name}, {$last_name} ) LIKE %s
-			)
+			WHERE __MATCHING__
 			GROUP BY users.ID, users.display_name
 			ORDER BY users.display_name ASC, users.ID ASC
 			LIMIT %d OFFSET %d";
@@ -104,9 +120,9 @@ class Reserver_Matcher {
 		$matched = array();
 		$offset  = 0;
 		do {
-			$params = array_merge( array( self::META_KANA_NAME ), $site_params, array_fill( 0, 8, $like ), array( $limit, $offset ) );
+			$params = array_merge( $site_params, array( $limit, $offset ) );
 			// phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- 固定のSQL式とプレースホルダーで照合する。
-			$ids   = $wpdb->get_col( $wpdb->prepare( $sql, $params ) );
+			$ids   = $wpdb->get_col( str_replace( '__MATCHING__', $condition, $wpdb->prepare( $sql, $params ) ) );
 			$users = empty( $ids ) ? array() : get_users(
 				array(
 					'include'     => $ids,

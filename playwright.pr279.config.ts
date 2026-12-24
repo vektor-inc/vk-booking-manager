@@ -8,7 +8,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 export default defineConfig( {
 	testDir: './tests/e2e/specs',
-	testMatch: /pr-279-(price-tiers|legacy)\.spec\.ts/,
+	testMatch: /booking-pricing\.spec\.ts/,
 	fullyParallel: false,
 	workers: 1,
 	reporter: 'list',

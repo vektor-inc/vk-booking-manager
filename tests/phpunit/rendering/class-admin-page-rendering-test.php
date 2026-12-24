@@ -88,6 +88,40 @@ class Admin_Page_Rendering_Test extends WP_UnitTestCase {
 		$this->assertNoFatalOutput( $output );
 	}
 
+	/** システム設定に終了済みプランのチェック欄と説明を表示する。 */
+	public function test_provider_settings_renders_ended_menu_checkbox(): void {
+		$_GET['tab']                              = 'system';
+		$settings                                 = ( new Settings_Repository() )->get_settings();
+		$settings['reservation_show_ended_menus'] = true;
+		update_option( Settings_Repository::OPTION_KEY, $settings );
+		$page   = new Provider_Settings_Page( new Settings_Service( new Settings_Repository(), new Settings_Sanitizer() ) );
+		$output = $this->capture_render_output(
+			static function () use ( $page ): void {
+				$page->render_page();
+			}
+		);
+		unset( $_GET['tab'] );
+		$this->assertStringContainsString( 'vkbm-reservation-show-ended-menus-row', $output );
+		$this->assertStringContainsString( 'name="vkbm_provider_settings[reservation_show_ended_menus]" value="1" checked', $output );
+	}
+
+	/** システム以外のタブは終了済みプランの設定値を送信しない。 */
+	public function test_provider_settings_omits_ended_menu_setting_on_other_tabs(): void {
+		$page = new Provider_Settings_Page( new Settings_Service( new Settings_Repository(), new Settings_Sanitizer() ) );
+
+		// 別タブのフォームが古い設定値を送らないことを確認する。
+		foreach ( array( 'store', 'notation', 'email' ) as $tab ) {
+			$_GET['tab'] = $tab;
+			$output      = $this->capture_render_output(
+				static function () use ( $page ): void {
+					$page->render_page();
+				}
+			);
+			$this->assertStringNotContainsString( 'name="vkbm_provider_settings[reservation_show_ended_menus]"', $output, $tab );
+		}
+		unset( $_GET['tab'] );
+	}
+
 	/**
 	 * Echo を伴う描画処理の出力をバッファで捕捉する。
 	 *

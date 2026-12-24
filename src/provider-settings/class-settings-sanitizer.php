@@ -327,8 +327,12 @@ class Settings_Sanitizer {
 		}
 		// 「日付で絞り込む」チェックボックス。「絞り込み検索」の子項目のため、
 		// 親（reservation_show_menu_search）がOFFなら送信値に関わらず強制的にOFFにする（リソースタグ検索と同じ扱い）。
-		$data['reservation_date_search_enabled']          = ! empty( $input['reservation_date_search_enabled'] ) && $data['reservation_show_menu_search'];
-		$data['reservation_show_menu_list']               = ! empty( $input['reservation_show_menu_list'] );
+		$data['reservation_date_search_enabled'] = ! empty( $input['reservation_date_search_enabled'] ) && $data['reservation_show_menu_search'];
+		$data['reservation_show_menu_list']      = ! empty( $input['reservation_show_menu_list'] );
+		// 別タブや部分更新では、送られていない設定の現在値を維持する。
+		$data['reservation_show_ended_menus']             = array_key_exists( 'reservation_show_ended_menus', $input )
+			? '1' === (string) $input['reservation_show_ended_menus']
+			: ! empty( $data['reservation_show_ended_menus'] );
 		$menu_list_display_mode                           = sanitize_key( (string) ( $input['reservation_menu_list_display_mode'] ?? ( $data['reservation_menu_list_display_mode'] ?? 'card' ) ) );
 		$data['reservation_menu_list_display_mode']       = in_array( $menu_list_display_mode, array( 'card', 'text' ), true ) ? $menu_list_display_mode : 'card';
 		$data['reservation_menu_list_image_aspect_ratio'] = self::resolve_reservation_menu_list_image_aspect_ratio( array_merge( $data, $input ) );

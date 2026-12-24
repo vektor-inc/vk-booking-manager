@@ -155,12 +155,17 @@ class Booking_User_Deletion {
 	 */
 	private function clear_post_author( int $id ): void {
 		global $wpdb;
-		$result = wp_update_post(
-			array(
-				'ID'          => $id,
-				'post_author' => 0,
-			),
-			true
+		$result = \VKBookingManager\Tickets\Ticket_Staff_Booking::maintain(
+			$id,
+			static function () use ( $id ) {
+				return wp_update_post(
+					array(
+						'ID'          => $id,
+						'post_author' => 0,
+					),
+					true
+				);
+			}
 		);
 		if ( is_wp_error( $result ) || ! $result ) {
 			// 保存フィルターなどが拒否しても、本体による削除・再割り当ての対象から外す。

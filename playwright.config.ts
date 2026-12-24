@@ -31,5 +31,7 @@ export default defineConfig( {
 			use: { ...devices[ 'Desktop Chrome' ] },
 		},
 	],
-	timeout: 45000,
+	// 高負荷時は応答に10秒前後かかるため、全体と表示待ちに余裕を持たせる。
+	timeout: 120000,
+	expect: { timeout: 15000 },
 } );

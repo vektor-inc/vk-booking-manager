@@ -27,10 +27,10 @@
  *    指名を使うメニューは引き続きスタッフの指名欄が表示されること。
  *
  * 指名ONメニューの1枠1組（貸切）としての実際の予約可否・排他制御（3名予約・4名拒否・
- * 予約後に他の予約者から選べなくなる等）は issue-392-nomination-slot-capacity.spec.ts で
+ * 予約後に他の予約者から選べなくなる等）は nomination-booking.spec.ts で
  * 別途検証する。本ファイルは #391 のメニュー単位トグル自体の検証に主眼を置く。
  *
- * 管理画面の表示制御（1〜3）は、pr-311-min-capacity.spec.ts に倣い
+ * 管理画面の表示制御（1〜3）は、group-session-capacity.spec.ts に倣い
  * Service_Menu_Editor::render_conditions_meta_box() の実際の出力を wpEvalPhp 経由で
  * 直接検証する（ブロックエディタのメタボックス折りたたみに依存せず安定させるため）。
  * 空き枠の capacity（4）は REST を直接叩いて検証し、指名UIの有無（5）のみ実ブラウザで確認する。
@@ -60,7 +60,7 @@ let usesNominationMenuId = '';
 
 /**
  * Service_Menu_Editor::render_basic_meta_box() + render_conditions_meta_box() の
- * HTML 出力を WP-CLI eval 経由で直接取得するヘルパー（pr-311-min-capacity.spec.ts と同じ手法）。
+ * HTML 出力を WP-CLI eval 経由で直接取得するヘルパー（group-session-capacity.spec.ts と同じ手法）。
  *
  * render_vkbm_meta_box() が実際にこの2つを同じ順序で連結して描画するため、それを模す。
  * 「このメニューで指名を使う」チェックボックスは render_basic_meta_box() 側にある
@@ -311,7 +311,7 @@ test.describe( 'メニュー単位の指名機能設定（#391）', () => {
 		// 申し込める最大人数として使われるため、指名を使わないメニューと同じ capacity=3 になる
 		// （#392より前は常に1対1・capacity=1に固定されていた）。1枠1組（貸切）の排他制御は
 		// capacity の値ではなく remaining/予約確定時のスタッフ競合判定で担保される
-		// （issue-392-nomination-slot-capacity.spec.ts を参照）。
+		// （nomination-booking.spec.ts を参照）。
 		// @step サービス「Menu Level Uses Nomination Menu」の来月15日の空き枠を確かめる
 		const usesNominationResponse = await page.request.get(
 			`/wp-json/vkbm/v1/availabilities?menu_id=${ usesNominationMenuId }&date=${ dateStr }&timezone=Asia/Tokyo`
@@ -348,7 +348,7 @@ test.describe( 'メニュー単位の指名機能設定（#391）', () => {
 			'.vkbm-plan-summary__selectors select'
 		);
 		await expect
-			.poll( async () => selectors.count(), { timeout: 10000 } )
+			.poll( async () => selectors.count(), { timeout: 15000 } )
 			.toBe( 1 );
 	} );
 
@@ -373,7 +373,7 @@ test.describe( 'メニュー単位の指名機能設定（#391）', () => {
 			'.vkbm-plan-summary__selectors select'
 		);
 		await expect
-			.poll( async () => selectors.count(), { timeout: 10000 } )
+			.poll( async () => selectors.count(), { timeout: 15000 } )
 			.toBe( 2 );
 	} );
 } );

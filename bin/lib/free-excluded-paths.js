@@ -32,7 +32,7 @@ const FREE_EXCLUDED_PATHS = [
 	// 上記を対象にしたテスト（無料版の dist の tests/ に残すと、削除済みのクラスを読んで失敗する）。
 	'tests/phpunit/integrations/google-calendar',
 	'tests/phpunit/integrations/ical-import',
-	'tests/e2e/specs/issue-947-ical-import-admin.spec.ts',
+	'tests/e2e/specs/external-calendar-admin.spec.ts',
 	'tests/phpunit/admin/test-setup-notices-google-calendar.php',
 	'tests/phpunit/admin/test-provider-settings-page-integration-tab.php',
 	'tests/phpunit/resources/test-resource-delete-guard.php',

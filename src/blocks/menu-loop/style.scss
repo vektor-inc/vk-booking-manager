@@ -622,3 +622,14 @@
 .vkbm-menu-loop__card-item--has-surface .vkbm-menu-loop__card-excerpt a {
 	color: var(--vkbm--color--link);
 }
+
+.vkbm-menu-loop__ticket {
+	display: table;
+	font-size: 0.75em;
+	font-weight: 400;
+	white-space: nowrap;
+	border: 1px solid var(--vkbm--color--border);
+	border-radius: var(--vkbm--radius--xs);
+	padding: var(--vkbm--spacing--xs);
+	margin-top: var(--vkbm--spacing--xs);
+}

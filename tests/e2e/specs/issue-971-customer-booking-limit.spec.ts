@@ -133,12 +133,17 @@ test.describe( 'Issue #971: customer booking limit', () => {
 		if ( await reserveButton.count() ) {
 			await reserveButton.first().click();
 		} else {
-			await page.locator( '.vkbm-service-menu-card' ).first().click();
+			await page
+				.locator(
+					`.vkbm-service-menu-card[data-menu-id="${ menuId }"]`
+				)
+				.first()
+				.click();
 		}
 
 		await page.waitForSelector( '.vkbm-calendar', {
 			state: 'visible',
-			timeout: 10000,
+			timeout: 15000,
 		} );
 		const availableDays = page.locator(
 			'.vkbm-calendar__day--available:not(:disabled)'
@@ -154,7 +159,7 @@ test.describe( 'Issue #971: customer booking limit', () => {
 				return false;
 			}
 		};
-		if ( ! ( await hasAvailableDay( 8000 ) ) ) {
+		if ( ! ( await hasAvailableDay( 15000 ) ) ) {
 			await page.locator( '.vkbm-calendar__nav' ).nth( 1 ).click();
 		}
 		await expect
@@ -164,7 +169,7 @@ test.describe( 'Issue #971: customer booking limit', () => {
 
 		const slots = page.locator( '.vkbm-slot-list__item' );
 		await expect
-			.poll( async () => slots.count(), { timeout: 10000 } )
+			.poll( async () => slots.count(), { timeout: 15000 } )
 			.toBeGreaterThan( 0 );
 		await slots.first().click();
 	};
@@ -188,7 +193,7 @@ test.describe( 'Issue #971: customer booking limit', () => {
 
 		// @check 「お客様1人あたりの予約数の上限」の欄が表示され、初期値は 3
 		const input = page.locator( '#vkbm-provider-customer-booking-limit' );
-		await expect( input ).toBeVisible( { timeout: 10000 } );
+		await expect( input ).toBeVisible( { timeout: 15000 } );
 		await expect( input ).toHaveValue( '3' );
 		await expect(
 			page.locator( 'label[for="vkbm-provider-customer-booking-limit"]' )
@@ -242,12 +247,12 @@ test.describe( 'Issue #971: customer booking limit', () => {
 		await loginAsMember( page );
 		await selectFirstSlot( page );
 		const planAction = page.locator( '.vkbm-plan-summary__action' ).first();
-		await expect( planAction ).toBeEnabled( { timeout: 10000 } );
+		await expect( planAction ).toBeEnabled( { timeout: 15000 } );
 		await planAction.click();
 
 		// @check 確認画面へ進まず、ボタンの下に上限の文言と「予約内容確認」へのリンクが出る
 		const error = page.locator( '.vkbm-plan-summary__error' );
-		await expect( error ).toBeVisible( { timeout: 10000 } );
+		await expect( error ).toBeVisible( { timeout: 15000 } );
 		await expect( error ).toContainText( LIMIT_MESSAGE );
 		await expect( error.locator( 'a' ) ).toHaveAttribute(
 			'href',
@@ -274,7 +279,7 @@ test.describe( 'Issue #971: customer booking limit', () => {
 		await loginAsMember( page );
 		await selectFirstSlot( page );
 		const planAction = page.locator( '.vkbm-plan-summary__action' ).first();
-		await expect( planAction ).toBeEnabled( { timeout: 10000 } );
+		await expect( planAction ).toBeEnabled( { timeout: 15000 } );
 		await planAction.click();
 		await expect(
 			page.locator( '.vkbm-confirm__summary' ).first()
@@ -290,14 +295,14 @@ test.describe( 'Issue #971: customer booking limit', () => {
 
 		// @step 「この内容で予約する」を押す
 		const confirmButton = page.locator( '.vkbm-confirm__button' );
-		await expect( confirmButton ).toBeEnabled( { timeout: 10000 } );
+		await expect( confirmButton ).toBeEnabled( { timeout: 15000 } );
 		await confirmButton.click();
 
 		// @check 確定ボタンの付近に上限の文言と「予約内容確認」へのリンクが出る
 		const error = page.locator(
 			'.vkbm-confirm__actions .vkbm-alert__danger'
 		);
-		await expect( error ).toBeVisible( { timeout: 10000 } );
+		await expect( error ).toBeVisible( { timeout: 15000 } );
 		await expect( error ).toContainText( LIMIT_MESSAGE );
 		await expect( error.locator( 'a' ) ).toHaveAttribute(
 			'href',

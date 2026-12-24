@@ -224,4 +224,125 @@ class Shift_Dashboard_Min_Capacity_Test extends WP_UnitTestCase {
 			$this->assertSame( $case['expected_state'], $first['min_capacity_state'], $case['test_condition_name'] );
 		}
 	}
+
+	/**
+	 * 指定日だけ営業する実データを用意する（PR #311・issue #392）。
+	 *
+	 * @param string $date 営業日。
+	 * @param bool   $nomination 指名の有無。
+	 * @return array メニューと担当ID。
+	 */
+	private function seed_migration_day( string $date, bool $nomination = false ): array {
+		update_option(
+			\VKBookingManager\ProviderSettings\Settings_Repository::OPTION_KEY,
+			array(
+				'staff_enabled'                     => $nomination,
+				'slot_capacity_enabled'             => true,
+				'provider_max_advance_booking_days' => 0,
+			)
+		);
+		\VKBookingManager\Staff\Staff_Editor::clear_nomination_enabled_cache();
+		$staff = array();
+		foreach ( $nomination ? array( 0, 1 ) : array( 0 ) as $index ) {
+			$id      = self::factory()->post->create(
+				array(
+					'post_type'   => 'vkbm_resource',
+					'post_status' => 'publish',
+				)
+			);
+			$staff[] = $id;
+			self::factory()->post->create(
+				array(
+					'post_type'   => 'vkbm_shift',
+					'post_status' => 'publish',
+					'meta_input'  => array(
+						'_vkbm_shift_resource_id' => $id,
+						'_vkbm_shift_year'        => (int) substr( $date, 0, 4 ),
+						'_vkbm_shift_month'       => (int) substr( $date, 5, 2 ),
+						'_vkbm_shift_days'        => array(
+							(int) substr( $date, 8, 2 ) => array(
+								'status' => 'open',
+								'slots'  => array(
+									array(
+										'start' => '09:00',
+										'end'   => '12:00',
+									),
+								),
+							),
+						),
+					),
+				)
+			);
+		}
+		$menu = self::factory()->post->create(
+			array(
+				'post_type'   => 'vkbm_service_menu',
+				'post_status' => 'publish',
+				'meta_input'  => array(
+					'_vkbm_staff_ids'             => $staff,
+					'_vkbm_duration_minutes'      => 60,
+					'_vkbm_max_capacity'          => $nomination ? 3 : 5,
+					'_vkbm_min_capacity'          => 3,
+					'_vkbm_allow_multiple_guests' => true,
+				),
+			)
+		);
+		return array( $menu, $staff );
+	}
+
+	/**
+	 * 予約を実データとして保存する。
+	 *
+	 * @param int    $menu メニュー。
+	 * @param int    $staff 担当。
+	 * @param string $date 日付。
+	 * @param int    $hour 開始時刻。
+	 * @param int    $guests 人数。
+	 * @param string $status 状態。
+	 */
+	private function seed_migration_booking( int $menu, int $staff, string $date, int $hour, int $guests, string $status = 'confirmed' ): void {
+		$start = new \DateTimeImmutable( $date . sprintf( ' %02d:00:00', $hour ), wp_timezone() );
+		self::factory()->post->create(
+			array(
+				'post_type'   => 'vkbm_booking',
+				'post_status' => 'publish',
+				'meta_input'  => array(
+					'_vkbm_booking_service_id'    => $menu,
+					'_vkbm_booking_resource_id'   => $staff,
+					'_vkbm_booking_service_start' => $start->format( 'Y-m-d H:i:s' ),
+					'_vkbm_booking_service_end'   => $start->modify( '+1 hour' )->format( 'Y-m-d H:i:s' ),
+					'_vkbm_booking_total_end'     => $start->modify( '+1 hour' )->format( 'Y-m-d H:i:s' ),
+					'_vkbm_booking_guests'        => $guests,
+					'_vkbm_booking_status'        => $status,
+				),
+			)
+		);
+	}
+
+	/** PR #311: 日別取得から注記集計まで開始時刻の異なる人数を分離する。 */
+	public function test_get_bookings_for_day(): void {
+		if ( \VKBookingManager\Admin\Pro_Upsell::is_free_edition() ) {
+			$this->markTestSkipped( '複数人予約は Pro 版限定機能のため、無料版ではスキップする。' );
+		}
+		$date                 = current_datetime()->modify( '+2 days' )->format( 'Y-m-d' );
+		list( $menu, $staff ) = $this->seed_migration_day( $date );
+		$this->seed_migration_booking( $menu, $staff[0], $date, 9, 2 );
+		$this->seed_migration_booking( $menu, $staff[0], $date, 11, 1 );
+		$method = new \ReflectionMethod( Shift_Dashboard_Page::class, 'get_bookings_for_day' );
+		$method->setAccessible( true );
+		$map    = $method->invoke( new Shift_Dashboard_Page(), new \DateTimeImmutable( $date, wp_timezone() ) );
+		$actual = array();
+		foreach ( $map as $rows ) {
+			foreach ( $rows as $row ) {
+				$actual[ (int) $row['start_decimal'] ] = $row['group_guests'];
+			}
+		}
+		$this->assertSame(
+			array(
+				9  => 2,
+				11 => 1,
+			),
+			$actual
+		);
+	}
 }

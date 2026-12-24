@@ -7,6 +7,31 @@
 @use "breakpoints" as *;
 
 /* ==========================================================================
+   予約編集のチケット案内
+   ========================================================================== */
+
+.post-type-vkbm_booking .vkbm-ticket-booking-notice {
+	overflow-wrap: anywhere;
+	margin: 8px 0 0;
+}
+
+// コアの .form-table td p より優先し、リンクを案内箱のまとまりにする。
+.post-type-vkbm_booking p.vkbm-ticket-booking-link {
+	margin: 8px 0 0;
+}
+
+// チケットを扱う予約の予約者欄で、長いメールアドレスが表全体を押し広げるのを防ぐ。
+.post-type-vkbm_booking:has(.vkbm-ticket-booking-notice) .vkbm-reserver__name,
+.post-type-vkbm_booking:has(.vkbm-ticket-booking-notice) .vkbm-reserver__email {
+	overflow-wrap: anywhere;
+}
+
+// 使用済みチケット名には専用クラスがないため、チケット案内の直前の段落に絞る。
+.post-type-vkbm_booking p:has(+ .vkbm-ticket-booking-notice) {
+	overflow-wrap: anywhere;
+}
+
+/* ==========================================================================
    サービスメニューの数量表記
    ========================================================================== */
 

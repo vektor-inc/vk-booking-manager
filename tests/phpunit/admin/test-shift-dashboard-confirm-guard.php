@@ -21,6 +21,22 @@ use WPDieException;
  * ajax_confirm_booking() が、編集画面と同じガードを通ることを検証する。
  */
 class Shift_Dashboard_Confirm_Guard_Test extends WP_UnitTestCase {
+	/** 保存失敗では成功通知も確定メールも返さない。 */
+	public function test_confirm_rejects_failed_status_write(): void {
+		$id = $this->create_booking( $this->create_staff(), 'pending' );
+		$fail = static function ( $check, $object_id, $key ) use ( $id ) {
+			return $id === $object_id && '_vkbm_booking_status' === $key ? false : $check;
+		};
+		add_filter( 'update_post_metadata', $fail, 10, 3 );
+		try {
+			$response = $this->call_confirm( $id );
+			$this->assertFalse( $response['success'] );
+			$this->assertSame( 'booking_update_failed', $response['data']['code'] );
+			$this->assertSame( 'pending', get_post_meta( $id, '_vkbm_booking_status', true ) );
+			$this->assertSame( 0, $this->notification->status_transition_calls );
+		} finally { remove_filter( 'update_post_metadata', $fail, 10 ); }
+	}
+
 	/**
 	 * 通知サービスのテストダブル（ステータス変更通知の呼び出し回数を数える）。
 	 *

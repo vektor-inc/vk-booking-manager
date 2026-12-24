@@ -116,6 +116,29 @@ class Menu_Loop_Selection_List_Staff_Filter_Test extends WP_UnitTestCase {
 		return $menu_id;
 	}
 
+	/** BM 設定で戻した終了済みメニューにもスタッフの条件を適用する。 */
+	public function test_ended_menu_respects_staff_filter(): void {
+		if ( Pro_Upsell::is_free_edition() ) {
+			$this->markTestSkipped( '指名機能は Pro 版限定。' );
+		}
+		$this->set_site_wide_nomination( true );
+		$staff = (int) $this->factory()->post->create( array( 'post_type' => Resource_Post_Type::POST_TYPE, 'post_status' => 'publish' ) );
+		$other = (int) $this->factory()->post->create( array( 'post_type' => Resource_Post_Type::POST_TYPE, 'post_status' => 'publish' ) );
+		$matches  = $this->create_menu( '対象の終了済み', array( $staff ) );
+		$excluded = $this->create_menu( '対象外の終了済み', array( $other ) );
+		foreach ( array( $matches, $excluded ) as $menu_id ) {
+			update_post_meta( $menu_id, '_vkbm_service_period_end', ( new \DateTimeImmutable( 'yesterday', wp_timezone() ) )->format( 'Y-m-d' ) );
+			update_post_meta( $menu_id, '_vkbm_keep_ended_in_list', '1' );
+		}
+		$settings = ( new Settings_Repository() )->get_settings();
+		$settings['reservation_show_ended_menus'] = true;
+		update_option( Settings_Repository::OPTION_KEY, $settings );
+		$this->block = new Menu_Loop_Block();
+		$html = $this->block->get_selection_list( $staff )['html'];
+		$this->assertStringContainsString( '対象の終了済み', $html );
+		$this->assertStringNotContainsString( '対象外の終了済み', $html );
+	}
+
 	/**
 	 * render_menu_selection_list( $staff_id ) が、スタッフ絞り込みの各条件を
 	 * 正しく組み合わせて一覧の表示・非表示を判定することを検証する。

@@ -21,6 +21,21 @@ use WP_UnitTestCase;
  * @group provider-settings
  */
 class Settings_Sanitizer_Test extends WP_UnitTestCase {
+	/** 終了済みプランの予約一覧表示は既定オフで、別タブ保存でも値を維持する。 */
+	public function test_reservation_show_ended_menus_preserves_value_when_absent(): void {
+		$sanitizer = new Settings_Sanitizer();
+		$defaults  = ( new Settings_Repository() )->get_default_settings();
+		$this->assertFalse( $defaults['reservation_show_ended_menus'] );
+		$enabled = $sanitizer->sanitize( array( 'reservation_show_ended_menus' => '1' ), $defaults );
+		$this->assertTrue( $enabled['reservation_show_ended_menus'] );
+		$this->assertTrue( $sanitizer->sanitize( array( 'provider_name' => '別タブ' ), $enabled )['reservation_show_ended_menus'] );
+		$this->assertFalse( $sanitizer->sanitize( array( 'reservation_show_ended_menus' => '0' ), $enabled )['reservation_show_ended_menus'] );
+		$service = new Settings_Service( new Settings_Repository(), new Settings_Sanitizer() );
+		$this->assertTrue( $service->save_settings( array( 'reservation_show_ended_menus' => '1' ) ) );
+		$this->assertTrue( $service->save_settings( array( 'provider_name' => '別タブ' ) ) );
+		$this->assertTrue( $service->get_settings()['reservation_show_ended_menus'] );
+	}
+
 	/** 表記設定はサニタイズし、他タブの送信では保存済み値を保つ。 */
 	public function test_menu_loop_ended_label(): void {
 		$sanitizer = new Settings_Sanitizer();

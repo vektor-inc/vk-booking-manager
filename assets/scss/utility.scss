@@ -1,3 +1,5 @@
+@use "mixins" as *;
+
 .text-center {
 	text-align: center;
 }
@@ -8,4 +10,12 @@
 
 .text-nowrap {
 	white-space: nowrap;
+}
+
+/* 読み上げ専用
+   ========================================================================== */
+
+.visually-hidden {
+	// 親の gap による空白を作らず、通知領域を常設する。
+	@include vkbm-visually-hidden;
 }

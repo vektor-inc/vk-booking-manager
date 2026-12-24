@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace VKBookingManager\Tests\Availability;
 
 use VKBookingManager\Availability\Availability_Service;
+use VKBookingManager\Admin\Pro_Upsell;
 use VKBookingManager\Capabilities\Capabilities;
 use VKBookingManager\PostTypes\Resource_Post_Type;
 use VKBookingManager\PostTypes\Service_Menu_Post_Type;
@@ -201,5 +202,135 @@ class Availability_Request_Limits_Test extends WP_UnitTestCase {
 		);
 		$this->assertTrue( $month['booking_range']['in_range'] );
 		$this->assertNotEmpty( $month['days'] );
+	}
+
+	/**
+	 * 指定日だけ営業する実データを用意する（PR #311・issue #392）。
+	 *
+	 * @param string $date 営業日。
+	 * @param bool   $nomination 指名の有無。
+	 * @return array メニューと担当ID。
+	 */
+	private function seed_migration_day( string $date, bool $nomination = false ): array {
+		update_option(
+			\VKBookingManager\ProviderSettings\Settings_Repository::OPTION_KEY,
+			array(
+				'staff_enabled'                     => $nomination,
+				'slot_capacity_enabled'             => true,
+				'provider_max_advance_booking_days' => 0,
+			)
+		);
+		\VKBookingManager\Staff\Staff_Editor::clear_nomination_enabled_cache();
+		$staff = array();
+		foreach ( $nomination ? array( 0, 1 ) : array( 0 ) as $index ) {
+			// 無料版は基本スタッフを1名だけ使うため、前ケースのスタッフを非公開にする。
+			if ( Pro_Upsell::is_free_edition() ) {
+				$published_staff = get_posts(
+					array(
+						'post_type'      => Resource_Post_Type::POST_TYPE,
+						'post_status'    => 'publish',
+						'posts_per_page' => -1,
+						'fields'         => 'ids',
+					)
+				);
+				foreach ( $published_staff as $staff_id ) {
+					wp_update_post(
+						array(
+							'ID'          => $staff_id,
+							'post_status' => 'draft',
+						)
+					);
+				}
+			}
+			$id      = self::factory()->post->create(
+				array(
+					'post_type'   => 'vkbm_resource',
+					'post_status' => 'publish',
+				)
+			);
+			$staff[] = $id;
+			self::factory()->post->create(
+				array(
+					'post_type'   => 'vkbm_shift',
+					'post_status' => 'publish',
+					'meta_input'  => array(
+						'_vkbm_shift_resource_id' => $id,
+						'_vkbm_shift_year'        => (int) substr( $date, 0, 4 ),
+						'_vkbm_shift_month'       => (int) substr( $date, 5, 2 ),
+						'_vkbm_shift_days'        => array(
+							(int) substr( $date, 8, 2 ) => array(
+								'status' => 'open',
+								'slots'  => array(
+									array(
+										'start' => '09:00',
+										'end'   => '12:00',
+									),
+								),
+							),
+						),
+					),
+				)
+			);
+		}
+		$menu = self::factory()->post->create(
+			array(
+				'post_type'   => 'vkbm_service_menu',
+				'post_status' => 'publish',
+				'meta_input'  => array(
+					'_vkbm_staff_ids'             => $staff,
+					'_vkbm_duration_minutes'      => 60,
+					'_vkbm_max_capacity'          => $nomination ? 3 : 5,
+					'_vkbm_min_capacity'          => 3,
+					'_vkbm_allow_multiple_guests' => true,
+				),
+			)
+		);
+		return array( $menu, $staff );
+	}
+
+	/**
+	 * 日別RESTの成功応答を取得する。
+	 *
+	 * @param int    $menu メニュー。
+	 * @param string $date 日付。
+	 * @param int    $staff 指名担当。
+	 * @return array スロット。
+	 */
+	private function migration_daily_slots( int $menu, string $date, int $staff = 0 ): array {
+		$request = new \WP_REST_Request( 'GET' );
+		$request->set_param( 'menu_id', $menu );
+		$request->set_param( 'date', $date );
+		$request->set_param( 'resource_id', $staff );
+		$response = ( new \VKBookingManager\REST\Availability_Controller( new \VKBookingManager\Availability\Availability_Service() ) )->handle_daily_slots( $request );
+		$this->assertInstanceOf( \WP_REST_Response::class, $response );
+		$this->assertSame( 200, $response->get_status() );
+		return $response->get_data()['slots'];
+	}
+
+	/** 受付上限E2Eから移行: 共通7日、無制限、個別3日のREST応答。 */
+	public function test_get_daily_slots_advance_limits(): void {
+		$cases = array(
+			'共通7日の範囲外'               => array( 7, null, 8, false ),
+			'共通7日の範囲内'               => array( 7, null, 2, true ),
+			'共通0は30日後も受付'            => array( 0, null, 30, true ),
+			'個別3日は共通30日より優先して5日後を拒否' => array( 30, 3, 5, false ),
+			'個別3日の2日後は受付'            => array( 30, 3, 2, true ),
+		);
+		foreach ( $cases as $name => $case ) {
+			$date         = current_datetime()->modify( '+' . $case[2] . ' days' )->format( 'Y-m-d' );
+			list( $menu ) = $this->seed_migration_day( $date );
+			update_option(
+				Settings_Repository::OPTION_KEY,
+				array(
+					'staff_enabled'                     => false,
+					'provider_max_advance_booking_days' => $case[0],
+				)
+			);
+			if ( null !== $case[1] ) {
+				update_post_meta( $menu, '_vkbm_max_advance_booking_days', $case[1] );
+			}
+			$slots = $this->migration_daily_slots( $menu, $date );
+			$this->assertSame( $case[3], count( $slots ) > 0, $name );
+		}
 	}
 }

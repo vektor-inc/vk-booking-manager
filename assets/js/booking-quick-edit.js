@@ -55,6 +55,28 @@
 
 		const $select = $editRow.find( 'select.vkbm-qe-booking-status' );
 		$select.val( status );
+		// 選択後や pageshow では書き換えず、一覧を取得した時点の状態を送る。
+		$editRow.find( 'input[name="vkbm_booking[expected_status]"]' ).remove();
+		$( '<input>', {
+			type: 'hidden',
+			name: 'vkbm_booking[expected_status]',
+			value: status,
+		} ).appendTo( $editRow );
+
+		const $ticketNotice = $(
+			'<p role="status" aria-live="polite" class="description vkbm-qe-ticket-notice"></p>'
+		);
+		$editRow.find( '.vkbm-qe-ticket-notice' ).remove();
+		$select.closest( '.inline-edit-group' ).append( $ticketNotice );
+		const refreshTicket = () => {
+			$ticketNotice.text( data.ticketMessages?.[ $select.val() ] || '' );
+			$ticketNotice.prop( 'hidden', ! $ticketNotice.text() );
+		};
+		$select.on( 'change', refreshTicket );
+		$( window )
+			.off( 'pageshow.vkbmTicket' )
+			.on( 'pageshow.vkbmTicket', refreshTicket );
+		refreshTicket();
 
 		// #477 安藤さんレビュー対応（LOW・6件目）: このコメントはかつて「WordPress コアが
 		// 1つの隠しテンプレート行を使い回す」という誤った前提を書いていたが、実際には

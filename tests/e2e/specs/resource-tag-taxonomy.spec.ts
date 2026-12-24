@@ -100,7 +100,7 @@ test.describe( 'リソースタグタクソノミー機能', () => {
 		// WordPress default tag UI (metabox title contains "Resource Tag").
 		// @check リソースタグを付けるボックスが表示されている
 		const metabox = page.locator( '#tagsdiv-vkbm_resource_tag' );
-		await expect( metabox ).toBeVisible( { timeout: 10000 } );
+		await expect( metabox ).toBeVisible( { timeout: 15000 } );
 	} );
 
 	test( '3. タグ付き表示名が正しく生成される（単一タグ）', async () => {

@@ -410,10 +410,8 @@ class Booking_Admin {
 		$start = ( '' !== $date && '' !== $start_time ) ? $this->combine_datetime( $date, $start_time ) : '';
 		$end   = ( '' !== $date && '' !== $end_time ) ? $this->combine_datetime( $date, $end_time ) : '';
 
-		// メニューはこの編集画面上でまだ未保存の変更（メニュー変更トグル等）を反映できないため、
-		// 保存済みのメニューIDを使う（日時・人数の変更は再判定のトリガーになっているが、
-		// メニュー変更はトリガーになっていないための制約）。
-		$service_id = (int) get_post_meta( $post_id, self::META_SERVICE_ID, true );
+		// 復元したメニューも担当候補の再判定に使う。
+		$service_id = isset( $_POST['service_id'] ) ? $this->sanitize_service_id( absint( wp_unslash( $_POST['service_id'] ) ) ) : (int) get_post_meta( $post_id, self::META_SERVICE_ID, true );
 
 		// #394: 定員2以上・指名OFFのメニューで残数判定に使う人数。
 		// #394 レビュー対応: 料金区分が定義済みの予約は人数入力欄が無いため、JS は常に guests=1 を
@@ -808,6 +806,7 @@ class Booking_Admin {
 					<tr>
 						<th scope="row"><label for="vkbm-booking-status"><?php esc_html_e( 'Reservation status', 'vk-booking-manager' ); ?></label></th>
 						<td>
+							<input type="hidden" name="vkbm_booking[expected_status]" value="<?php echo esc_attr( (string) get_post_meta( $post->ID, self::META_STATUS, true ) ); ?>">
 							<select id="vkbm-booking-status" name="vkbm_booking[status]">
 								<?php foreach ( $this->get_status_options() as $key => $label ) : ?>
 									<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $status, $key ); ?>>
@@ -1588,19 +1587,25 @@ class Booking_Admin {
 		$service_id_locked    = $data['service_id'];
 		$service_id_select    = $data['service_id_select'];
 		$allow_service_change = $data['allow_service_change'];
-		$service_id           = $allow_service_change ? $service_id_select : $service_id_locked;
-		$customer             = $data['customer'];
-		$attendee_name        = $data['attendee_name'];
-		$has_attendee_name    = $data['has_attendee_name'];
-		$customer_tel         = $data['customer_tel'];
-		$customer_mail        = $data['customer_email'];
-		$billed_total_price   = $data['billed_total_price'];
-		$status               = $data['status'];
-		$note                 = $data['note'];
-		$internal_note        = $data['internal_note'];
-		$is_preferred         = $data['is_staff_preferred'];
-		$author_id            = $this->sanitize_author_id( $data['author_id'] );
-		$attachment_ids       = $data['attachment_ids'];
+		$service_id           = $allow_service_change ? ( array_key_exists( 'service_id_select', $raw ) ? $service_id_select : (int) get_post_meta( $post_id, self::META_SERVICE_ID, true ) ) : $service_id_locked;
+		// 人数・担当の検証で早く中断する場合も、編集した値を復元できるようにする。
+		$ticket_input_key = 'vkbm_ticket_input_' . get_current_user_id() . '_' . $post_id;
+		if ( \VKBookingManager\Tickets\Ticket_Staff_Booking::is_ticket_booking( $post_id, $service_id ) ) {
+			set_transient( $ticket_input_key, $raw, 5 * MINUTE_IN_SECONDS );
+		}
+
+		$customer           = $data['customer'];
+		$attendee_name      = $data['attendee_name'];
+		$has_attendee_name  = $data['has_attendee_name'];
+		$customer_tel       = $data['customer_tel'];
+		$customer_mail      = $data['customer_email'];
+		$billed_total_price = $data['billed_total_price'];
+		$status             = $data['status'];
+		$note               = $data['note'];
+		$internal_note      = $data['internal_note'];
+		$is_preferred       = $data['is_staff_preferred'];
+		$author_id          = \VKBookingManager\Tickets\Ticket_Staff_Booking::effective_author( $post_id, $this->sanitize_author_id( $data['author_id'] ) );
+		$attachment_ids     = $data['attachment_ids'];
 
 		// 担当スタッフと人数を確定する。1予約は分割せず単一スタッフに割り当てる。
 		// #394: 指名を使うメニューでも、メニューの定員（1組の最大人数）まで複数人を申し込めるように
@@ -1682,130 +1687,171 @@ class Booking_Admin {
 			$service_base_price = ( '' !== $raw_price && is_numeric( $raw_price ) ) ? max( 0, (int) $raw_price ) : '';
 		}
 
-		// issue #870: 匿名化済みの予約は、個人情報の欄と投稿者（予約者）を書き換えない。
-		// 編集画面は表示のみにしているが、送信された値で入れ直されないよう保存処理でも止める。
-		$is_anonymized = Booking_Anonymizer::is_anonymized( $post_id );
-		if ( ! $is_anonymized && $has_attendee_name ) {
-			$this->update_meta_value( $post_id, self::META_ATTENDEE_NAME, $attendee_name );
-		}
-
-		// 予約者の変更は、検索 API と同じ list_users 権限を持つユーザーだけに許可する。
-		if ( ! $is_anonymized && $author_id > 0 && (int) $post->post_author !== $author_id && current_user_can( 'list_users' ) ) {
-			// Update booking author when a valid user is selected.
-			// 有効なユーザーが選択された場合に予約投稿者を更新する.
-			// 投稿者 0 の予約（ゲスト予約など）でも付け替えられるよう、許可の印を立てて保存する。
-			Booking_Source::allow_author_change(
-				$post_id,
-				static function () use ( $post_id, $author_id ) {
-					return wp_update_post(
-						array(
-							'ID'          => $post_id,
-							'post_author' => $author_id,
-						)
-					);
+		$total_end = $end;
+		if ( \VKBookingManager\Tickets\Ticket_Staff_Booking::is_ticket_booking( $post_id, $service_id ) ) {
+			// 保存済みのバッファを新しい終了日時へ移し、古い日時で復帰を拒否しない。
+			$saved_end       = (string) get_post_meta( $post_id, self::META_DATE_END, true );
+			$saved_total_end = (string) get_post_meta( $post_id, self::META_TOTAL_END, true );
+			if ( '' !== $end && $service_id === $saved_service_id && $saved_end && $saved_total_end > $saved_end ) {
+				try {
+					$buffer    = ( new DateTimeImmutable( $saved_end, wp_timezone() ) )->diff( new DateTimeImmutable( $saved_total_end, wp_timezone() ) );
+					$total_end = ( new DateTimeImmutable( $end, wp_timezone() ) )->add( $buffer )->format( 'Y-m-d H:i:s' );
+				} catch ( \Exception $exception ) {
+					// 保存済み日時が不正でも保存を止めず、バッファの移送を見送る。
+					$total_end = $end;
 				}
-			);
-			if ( (int) get_post_field( 'post_author', $post_id ) === $author_id ) {
-				delete_post_meta( $post_id, Booking_User_Deletion::META_AUTHOR_DELETED_AT );
-			}
-			// 付け替え先の会員の名簿とは無関係になるため、ID は手入力扱いへ置き換える。名前・番号の写しは残す。
-			update_post_meta( $post_id, Booking_Attendee_Resolver::META_ID, Booking_Attendee_Resolver::ID_MANUAL );
-		}
-
-		$this->update_meta_value( $post_id, self::META_DATE_START, $start );
-		$this->update_meta_value( $post_id, self::META_DATE_END, $end );
-		$this->update_meta_value( $post_id, self::META_TOTAL_END, $end );
-		$this->update_meta_value( $post_id, self::META_RESOURCE_ID, $resource_id );
-		$this->update_meta_value( $post_id, self::META_SERVICE_ID, $service_id );
-		// 新規作成・メニュー変更のときだけ表記を固定し、人数だけの編集では保持する。
-		if ( $service_id > 0 && $service_id !== $saved_service_id ) {
-			Service_Menu_Post_Type::save_booking_guests_labels( $post_id, $service_id );
-		}
-		if ( $should_fill_base_price_snapshot ) {
-			$this->update_meta_value_allow_zero( $post_id, self::META_SERVICE_BASE_PRICE, $service_base_price );
-			// 料金の単位も同じタイミングで予約に固定する（1ツアーあたりのときだけ保存）。保存しないと、管理画面で新規に作った予約の合計が人数倍になる。
-			if ( $service_id > 0 && Service_Menu_Post_Type::is_price_per_booking( $service_id ) ) {
-				update_post_meta( $post_id, Booking_Price::META_BOOKING_PRICE_UNIT, Booking_Price::UNIT_PER_BOOKING );
 			}
 		}
 
-		// 予約人数を保存する。
-		$this->update_meta_value( $post_id, self::META_GUESTS, (string) $guests );
+		$ticket_save   = function () use ( $post_id, $post, $has_attendee_name, $attendee_name, $author_id, $start, $end, $total_end, $resource_id, $service_id, $saved_service_id, $should_fill_base_price_snapshot, $service_base_price, $guests, $is_stay_booking, $billed_total_price, $customer, $customer_tel, $customer_mail, $raw, $attachment_ids, $status, $note, $internal_note, $is_preferred ) {
+			// issue #870: 匿名化済みの予約は、個人情報の欄と投稿者（予約者）を書き換えない。
+			// 編集画面は表示のみにしているが、送信された値で入れ直されないよう保存処理でも止める。
+			$is_anonymized = Booking_Anonymizer::is_anonymized( $post_id );
+			if ( ! $is_anonymized && $has_attendee_name ) {
+				$this->update_meta_value( $post_id, self::META_ATTENDEE_NAME, $attendee_name );
+			}
 
-		// 基本料金合計は「基本料金スナップショット × 人数（＋指名料）」で常に再計算する。
-		// 人数を編集した場合に合計へ反映させるため、スナップショット有無に関わらず更新する
-		// （単価のスナップショットは保持されるため、予約時点の価格は維持される）。
-		$base_price_for_total = metadata_exists( 'post', $post_id, self::META_SERVICE_BASE_PRICE )
+			// 予約者の変更は、検索 API と同じ list_users 権限を持つユーザーだけに許可する。
+			if ( ! $is_anonymized && $author_id > 0 && (int) $post->post_author !== $author_id && current_user_can( 'list_users' ) ) {
+				// Update booking author when a valid user is selected.
+				// 有効なユーザーが選択された場合に予約投稿者を更新する.
+				// 投稿者 0 の予約（ゲスト予約など）でも付け替えられるよう、許可の印を立てて保存する。
+				Booking_Source::allow_author_change(
+					$post_id,
+					static function () use ( $post_id, $author_id ) {
+						return wp_update_post(
+							array(
+								'ID'          => $post_id,
+								'post_author' => $author_id,
+							)
+						);
+					}
+				);
+				if ( (int) get_post_field( 'post_author', $post_id ) === $author_id ) {
+					delete_post_meta( $post_id, Booking_User_Deletion::META_AUTHOR_DELETED_AT );
+				}
+				// 付け替え先の会員の名簿とは無関係になるため、ID は手入力扱いへ置き換える。名前・番号の写しは残す。
+				update_post_meta( $post_id, Booking_Attendee_Resolver::META_ID, Booking_Attendee_Resolver::ID_MANUAL );
+			}
+
+			$this->update_meta_value( $post_id, self::META_DATE_START, $start );
+			$this->update_meta_value( $post_id, self::META_DATE_END, $end );
+			$this->update_meta_value( $post_id, self::META_TOTAL_END, $total_end );
+			$this->update_meta_value( $post_id, self::META_RESOURCE_ID, $resource_id );
+			$this->update_meta_value( $post_id, self::META_SERVICE_ID, $service_id );
+			// 新規作成・メニュー変更のときだけ表記を固定し、人数だけの編集では保持する。
+			if ( $service_id > 0 && $service_id !== $saved_service_id ) {
+				Service_Menu_Post_Type::save_booking_guests_labels( $post_id, $service_id );
+			}
+			if ( $should_fill_base_price_snapshot ) {
+				$this->update_meta_value_allow_zero( $post_id, self::META_SERVICE_BASE_PRICE, $service_base_price );
+				// 料金の単位も同じタイミングで予約に固定する（1ツアーあたりのときだけ保存）。保存しないと、管理画面で新規に作った予約の合計が人数倍になる。
+				if ( $service_id > 0 && Service_Menu_Post_Type::is_price_per_booking( $service_id ) ) {
+					update_post_meta( $post_id, Booking_Price::META_BOOKING_PRICE_UNIT, Booking_Price::UNIT_PER_BOOKING );
+				}
+			}
+
+			// 予約人数を保存する。
+			$this->update_meta_value( $post_id, self::META_GUESTS, (string) $guests );
+
+			// 基本料金合計は「基本料金スナップショット × 人数（＋指名料）」で常に再計算する。
+			// 人数を編集した場合に合計へ反映させるため、スナップショット有無に関わらず更新する
+			// （単価のスナップショットは保持されるため、予約時点の価格は維持される）。
+			$base_price_for_total = metadata_exists( 'post', $post_id, self::META_SERVICE_BASE_PRICE )
 			? (int) get_post_meta( $post_id, self::META_SERVICE_BASE_PRICE, true )
 			: ( '' === $service_base_price ? 0 : (int) $service_base_price );
-		// 指名料は予約時点で保存したスナップショット（META_NOMINATION_FEE）を基本そのまま使用する。
-		// 合計が既に保存済みの予約は、指名機能を後から無効化しても請求済みの料金履歴を保つためゼロにしない。
-		// ただし「合計未保存（旧データ）かつ 指名OFF」のときは、表示側（一覧列・編集画面）が指名料を
-		// 除外して再計算するのに合わせ、保存側でも指名料を含めない（表示と保存の整合）。
-		$nomination_fee_for_total = max( 0, (int) get_post_meta( $post_id, self::META_NOMINATION_FEE, true ) );
-		// #391: サイト全体の判定からメニュー単位の判定へ置き換え。
-		if ( ! metadata_exists( 'post', $post_id, self::META_BASE_TOTAL_PRICE ) && ! Staff_Editor::is_nomination_enabled_for_menu( $service_id ) ) {
-			$nomination_fee_for_total = 0;
-		}
-		// 料金区分が定義されている予約は、人数編集UIが無く内訳が確定しているため、
-		// 保存済みの区分内訳（Σ 区分料金 × 区分人数）＋指名料で合計を再計算する。
-		// 区分未定義は従来どおり 基本料金スナップショット × 人数 ＋指名料。
-		$saved_guest_tiers       = $this->get_saved_guest_tiers( $post_id );
-		$saved_extra_guests      = Booking_Price::normalize_extra_guests( get_post_meta( $post_id, Booking_Price::META_BOOKING_EXTRA_GUESTS, true ) );
-		$saved_extra_guest_tiers = $saved_extra_guests['tiers'] ?? array();
-		if ( $is_stay_booking && metadata_exists( 'post', $post_id, self::META_BASE_TOTAL_PRICE ) ) {
-			// 泊の予約の合計は予約確定時に「（プラン料金＋客室の追加料金）× 泊数」で保存済み。ここでは作り直さず保持する。
-			$base_total_price = max( 0, (int) get_post_meta( $post_id, self::META_BASE_TOTAL_PRICE, true ) );
-		} else {
-			// 計算は Booking_Price に集約している。1ツアーあたりの予約は、人数を編集しても合計が変わらない。
-			$base_total_price = Booking_Price::calculate_total(
-				array(
-					'price_unit'        => get_post_meta( $post_id, Booking_Price::META_BOOKING_PRICE_UNIT, true ),
-					'base_price'        => $base_price_for_total,
-					'guests'            => $guests,
-					'guest_tiers'       => $saved_guest_tiers,
-					// 1ツアーあたりは、予約時点に保存した追加料金の内訳を使う（人数編集UIが無く、内訳は確定している。#1003）。
-					'extra_guest_tiers' => $saved_extra_guest_tiers,
-					'nomination_fee'    => $nomination_fee_for_total,
-				)
-			);
-		}
-		$this->update_meta_value_allow_zero( $post_id, self::META_BASE_TOTAL_PRICE, $base_total_price );
-		$this->update_meta_value_allow_zero( $post_id, self::META_BILLED_TOTAL_PRICE, $billed_total_price );
-		if ( ! $is_anonymized ) {
-			$this->update_meta_value( $post_id, self::META_CUSTOMER, $customer );
-			$this->update_meta_value( $post_id, self::META_CUSTOMER_TEL, $customer_tel );
-			$this->update_meta_value( $post_id, self::META_CUSTOMER_MAIL, $customer_mail );
-			if ( $is_stay_booking && array_key_exists( 'customer_address_full', $raw ) ) {
-				$address = Customer_Address::sanitize_and_validate( $raw['customer_address_full'] );
-				if ( is_wp_error( $address ) ) {
-					set_transient( Customer_Address::booking_input_key( $post_id ), Customer_Address::sanitize_for_redisplay( $raw['customer_address_full'] ), 5 * MINUTE_IN_SECONDS );
-					$this->push_admin_notice( $post_id, $address->get_error_message(), self::ADMIN_NOTICE_TYPE_ERROR );
-				} else {
-					delete_transient( Customer_Address::booking_input_key( $post_id ) );
-					$this->update_meta_value( $post_id, Customer_Address::BOOKING_META, wp_slash( $address ) );
+			// 指名料は予約時点で保存したスナップショット（META_NOMINATION_FEE）を基本そのまま使用する。
+			// 合計が既に保存済みの予約は、指名機能を後から無効化しても請求済みの料金履歴を保つためゼロにしない。
+			// ただし「合計未保存（旧データ）かつ 指名OFF」のときは、表示側（一覧列・編集画面）が指名料を
+			// 除外して再計算するのに合わせ、保存側でも指名料を含めない（表示と保存の整合）。
+			$nomination_fee_for_total = max( 0, (int) get_post_meta( $post_id, self::META_NOMINATION_FEE, true ) );
+			// #391: サイト全体の判定からメニュー単位の判定へ置き換え。
+			if ( ! metadata_exists( 'post', $post_id, self::META_BASE_TOTAL_PRICE ) && ! Staff_Editor::is_nomination_enabled_for_menu( $service_id ) ) {
+				$nomination_fee_for_total = 0;
+			}
+			// 料金区分が定義されている予約は、人数編集UIが無く内訳が確定しているため、
+			// 保存済みの区分内訳（Σ 区分料金 × 区分人数）＋指名料で合計を再計算する。
+			// 区分未定義は従来どおり 基本料金スナップショット × 人数 ＋指名料。
+			$saved_guest_tiers       = $this->get_saved_guest_tiers( $post_id );
+			$saved_extra_guests      = Booking_Price::normalize_extra_guests( get_post_meta( $post_id, Booking_Price::META_BOOKING_EXTRA_GUESTS, true ) );
+			$saved_extra_guest_tiers = $saved_extra_guests['tiers'] ?? array();
+			if ( $is_stay_booking && metadata_exists( 'post', $post_id, self::META_BASE_TOTAL_PRICE ) ) {
+				// 泊の予約の合計は予約確定時に「（プラン料金＋客室の追加料金）× 泊数」で保存済み。ここでは作り直さず保持する。
+				$base_total_price = max( 0, (int) get_post_meta( $post_id, self::META_BASE_TOTAL_PRICE, true ) );
+			} else {
+				// 計算は Booking_Price に集約している。1ツアーあたりの予約は、人数を編集しても合計が変わらない。
+				$base_total_price = Booking_Price::calculate_total(
+					array(
+						'price_unit'        => get_post_meta( $post_id, Booking_Price::META_BOOKING_PRICE_UNIT, true ),
+						'base_price'        => $base_price_for_total,
+						'guests'            => $guests,
+						'guest_tiers'       => $saved_guest_tiers,
+						// 1ツアーあたりは、予約時点に保存した追加料金の内訳を使う（人数編集UIが無く、内訳は確定している。#1003）。
+						'extra_guest_tiers' => $saved_extra_guest_tiers,
+						'nomination_fee'    => $nomination_fee_for_total,
+					)
+				);
+			}
+			$this->update_meta_value_allow_zero( $post_id, self::META_BASE_TOTAL_PRICE, $base_total_price );
+			$this->update_meta_value_allow_zero( $post_id, self::META_BILLED_TOTAL_PRICE, $billed_total_price );
+			if ( ! $is_anonymized ) {
+				$this->update_meta_value( $post_id, self::META_CUSTOMER, $customer );
+				$this->update_meta_value( $post_id, self::META_CUSTOMER_TEL, $customer_tel );
+				$this->update_meta_value( $post_id, self::META_CUSTOMER_MAIL, $customer_mail );
+				if ( $is_stay_booking && array_key_exists( 'customer_address_full', $raw ) ) {
+					$address = Customer_Address::sanitize_and_validate( $raw['customer_address_full'] );
+					if ( is_wp_error( $address ) ) {
+						set_transient( Customer_Address::booking_input_key( $post_id ), Customer_Address::sanitize_for_redisplay( $raw['customer_address_full'] ), 5 * MINUTE_IN_SECONDS );
+						$this->push_admin_notice( $post_id, $address->get_error_message(), self::ADMIN_NOTICE_TYPE_ERROR );
+					} else {
+						delete_transient( Customer_Address::booking_input_key( $post_id ) );
+						$this->update_meta_value( $post_id, Customer_Address::BOOKING_META, wp_slash( $address ) );
+					}
 				}
 			}
+			$this->update_attachment_meta( $post_id, $attachment_ids );
+			$this->update_meta_value( $post_id, self::META_STATUS, $status );
+			if ( ! $is_anonymized ) {
+				$this->update_meta_value( $post_id, self::META_NOTE, $note );
+				$this->update_meta_value( $post_id, self::META_INTERNAL_NOTE, $internal_note );
+			}
+			// 予約時の入力項目（#1147）の回答。欄が送られた保存だけ更新する（匿名化済みの予約は読み取り専用）。
+			if ( ! $is_anonymized && array_key_exists( 'custom_fields', $raw ) ) {
+				self::update_custom_fields_meta( $post_id, $raw['custom_fields'] );
+			}
+			// #828: 泊の予約は編集画面に指名区分を出さないため、欄が送られない。保存済みの泊数で判定し、
+			// 保存済みの指名区分を保つ（空の値を渡すとメタが削除されてしまう）。
+			if ( ! $is_stay_booking ) {
+				$this->update_meta_value( $post_id, self::META_IS_PREFERRED, $is_preferred );
+			}
+
+			$this->maybe_update_post_title( $post_id, get_post( $post_id ), $customer, $start );
+
+			return $post_id;
+		};
+		$ticket_result = \VKBookingManager\Tickets\Ticket_Staff_Booking::save(
+			$post_id,
+			$author_id,
+			$service_id,
+			$date,
+			$guests_exceeded ? $requested_guests : $guests,
+			$status,
+			$ticket_save,
+			array(
+				'expected_status' => isset( $raw['expected_status'] ) ? sanitize_key( $raw['expected_status'] ) : null,
+				'resource'        => $resource_id,
+				'start'           => $start,
+				'end'             => $total_end,
+			)
+		);
+		if ( is_wp_error( $ticket_result ) ) {
+			$this->push_admin_notice( $post_id, $ticket_result->get_error_message(), self::ADMIN_NOTICE_TYPE_ERROR, true, $ticket_result->get_error_code() );
+			set_transient( 'vkbm_ticket_input_' . get_current_user_id() . '_' . $post_id, $raw, 5 * MINUTE_IN_SECONDS );
+			return;
 		}
-		$this->update_attachment_meta( $post_id, $attachment_ids );
+
+		delete_transient( $ticket_input_key );
 		$this->maybe_optimize_booking_attachments( $attachment_ids );
-		$this->update_meta_value( $post_id, self::META_STATUS, $status );
-		if ( ! $is_anonymized ) {
-			$this->update_meta_value( $post_id, self::META_NOTE, $note );
-			$this->update_meta_value( $post_id, self::META_INTERNAL_NOTE, $internal_note );
-		}
-		// 予約時の入力項目（#1147）の回答。欄が送られた保存だけ更新する（匿名化済みの予約は読み取り専用）。
-		if ( ! $is_anonymized && array_key_exists( 'custom_fields', $raw ) ) {
-			self::update_custom_fields_meta( $post_id, $raw['custom_fields'] );
-		}
-		// #828: 泊の予約は編集画面に指名区分を出さないため、欄が送られない。保存済みの泊数で判定し、
-		// 保存済みの指名区分を保つ（空の値を渡すとメタが削除されてしまう）。
-		if ( ! $is_stay_booking ) {
-			$this->update_meta_value( $post_id, self::META_IS_PREFERRED, $is_preferred );
-		}
-
-		$this->maybe_update_post_title( $post_id, $post, $customer, $start );
-
 		if ( $this->notification_service ) {
 			$this->notification_service->handle_status_transition( $post_id, $previous_status, $status );
 		}
@@ -2009,10 +2055,11 @@ class Booking_Admin {
 				$column_status_resource_id = (int) get_post_meta( $post_id, self::META_RESOURCE_ID, true );
 				$column_edit_url           = (string) get_edit_post_link( $post_id, 'raw' );
 				printf(
-					'<span class="vkbm-booking-qe" data-status="%1$s" data-resource-id="%2$s" data-edit-url="%3$s"></span>',
+					'<span class="vkbm-booking-qe" data-status="%1$s" data-resource-id="%2$s" data-edit-url="%3$s" data-ticket-messages="%4$s"></span>',
 					esc_attr( $status ),
 					esc_attr( (string) $column_status_resource_id ),
-					esc_attr( $column_edit_url )
+					esc_attr( $column_edit_url ),
+					esc_attr( wp_json_encode( \VKBookingManager\Tickets\Ticket_Staff_Booking::status_messages( $post_id ) ) )
 				);
 				break;
 			case 'vkbm_booking_billed_total':
@@ -2155,7 +2202,7 @@ class Booking_Admin {
 	 * @param bool    $update  Whether this is an existing post being updated.
 	 */
 	public function save_quick_edit( int $post_id, WP_Post $post, bool $update ): void {
-		if ( ! $update ) {
+		if ( \VKBookingManager\Tickets\Ticket_Staff_Booking::is_saving( $post_id ) || ! $update ) {
 			return;
 		}
 
@@ -2221,7 +2268,23 @@ class Booking_Admin {
 		// 発火させない。
 		$event_before = $this->event_dispatcher->capture_snapshot( $post_id );
 
-		$this->update_meta_value( $post_id, self::META_STATUS, $status );
+		$ticket_result = \VKBookingManager\Tickets\Ticket_Staff_Booking::save(
+			$post_id,
+			(int) get_post_field( 'post_author', $post_id ),
+			(int) get_post_meta( $post_id, '_vkbm_booking_service_id', true ),
+			substr( (string) get_post_meta( $post_id, '_vkbm_booking_service_start', true ), 0, 10 ),
+			max( 1, (int) get_post_meta( $post_id, '_vkbm_booking_guests', true ) ),
+			$status,
+			static function () use ( $post_id, $status ) {
+				update_post_meta( $post_id, '_vkbm_booking_status', $status );
+				return $post_id;
+			},
+			array( 'expected_status' => isset( $_POST['vkbm_booking']['expected_status'] ) ? sanitize_key( wp_unslash( $_POST['vkbm_booking']['expected_status'] ) ) : null )
+		);
+		if ( is_wp_error( $ticket_result ) ) {
+			$this->push_admin_notice( $post_id, $ticket_result->get_error_message(), self::ADMIN_NOTICE_TYPE_ERROR, true, $ticket_result->get_error_code() );
+			return;
+		}
 
 		// #477: クイック編集は編集画面と異なり通知メール送信の入口を一度も呼んでいなかったため、
 		// 編集画面（save_post_inner）と同じ入口を同じ条件で呼び、挙動を揃える。
@@ -2752,7 +2815,11 @@ class Booking_Admin {
 			);
 		}
 
-		$this->push_admin_notice( $post_id, $message, $notice_type );
+		if ( self::ADMIN_NOTICE_TYPE_ERROR === $notice_type && \VKBookingManager\Tickets\Ticket_Staff_Booking::is_ticket_booking( $post_id, \VKBookingManager\Tickets\Ticket_Staff_Booking::requested_menu( $post_id ) ) ) {
+			$message = __( 'The selected staff is not available.', 'vk-booking-manager' );
+		}
+
+		$this->push_admin_notice( $post_id, $message, $notice_type, true, 'staff_conflict' );
 	}
 
 	/**
@@ -2768,10 +2835,16 @@ class Booking_Admin {
 			vkbm_get_base_resource_label_singular(),
 			max( 1, $max_capacity )
 		);
-		// 対処方法を別の文として案内する（1翻訳関数につき1文に分ける）。
-		$message .= ' ' . __( 'Please reduce the number of guests and save again.', 'vk-booking-manager' );
+		if ( \VKBookingManager\Tickets\Ticket_Staff_Booking::is_ticket_booking( $post_id, \VKBookingManager\Tickets\Ticket_Staff_Booking::requested_menu( $post_id ) ) ) {
+			/* translators: 1: resource label, 2: maximum guests. */
+			$message = sprintf( __( 'The number of guests per %1$s exceeds the maximum (%2$d).', 'vk-booking-manager' ), vkbm_get_base_resource_label_singular(), max( 1, $max_capacity ) );
+		}
 
-		$this->push_admin_notice( $post_id, $message, self::ADMIN_NOTICE_TYPE_ERROR );
+		if ( ! \VKBookingManager\Tickets\Ticket_Staff_Booking::is_ticket_booking( $post_id, \VKBookingManager\Tickets\Ticket_Staff_Booking::requested_menu( $post_id ) ) ) {
+			$message .= ' ' . __( 'Please reduce the number of guests and save again.', 'vk-booking-manager' );
+		}
+
+		$this->push_admin_notice( $post_id, $message, self::ADMIN_NOTICE_TYPE_ERROR, true, 'guests_exceeded' );
 	}
 
 	/**
@@ -2782,7 +2855,7 @@ class Booking_Admin {
 	private function set_staff_required_notice( int $post_id ): void {
 		$message = Staff_Conflict_Detector::get_staff_required_message();
 
-		$this->push_admin_notice( $post_id, $message, self::ADMIN_NOTICE_TYPE_ERROR );
+		$this->push_admin_notice( $post_id, $message, self::ADMIN_NOTICE_TYPE_ERROR, true, 'staff_required' );
 	}
 
 	/**
@@ -2795,8 +2868,17 @@ class Booking_Admin {
 	 * @param int    $post_id 予約投稿ID。
 	 * @param string $message 表示メッセージ。
 	 * @param string $type    通知種別（error / warning）。
+	 * @param bool   $rejected 保存を拒否した通知か。
+	 * @param string $code 理由の固定コード。
 	 */
-	private function push_admin_notice( int $post_id, string $message, string $type ): void {
+	private function push_admin_notice( int $post_id, string $message, string $type, bool $rejected = false, string $code = '' ): void {
+		// 入力を保持した拒否だけに状態説明を加え、通常予約の通知を変えない。
+		if ( $rejected && self::ADMIN_NOTICE_TYPE_ERROR === $type && \VKBookingManager\Tickets\Ticket_Staff_Booking::is_ticket_booking( $post_id, \VKBookingManager\Tickets\Ticket_Staff_Booking::requested_menu( $post_id ) ) ) {
+			$message = \VKBookingManager\Tickets\Ticket_Staff_Booking::rejection_message( $post_id, $message, $code );
+			if ( wp_doing_ajax() ) {
+				wp_die( esc_html( $message ) );
+			}
+		}
 		$user_id = get_current_user_id();
 		$key     = self::ADMIN_NOTICE_TRANSIENT_PREFIX . $user_id . '_' . $post_id;
 
@@ -2856,6 +2938,7 @@ class Booking_Admin {
 			return;
 		}
 
+		\VKBookingManager\Tickets\Ticket_Staff_Booking::suppress_saved_rejection( $post_id );
 		delete_transient( $key );
 
 		// 通知をリスト形式へ正規化する（旧来の単一形式にも後方互換で対応）。

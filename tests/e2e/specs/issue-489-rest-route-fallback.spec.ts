@@ -67,7 +67,7 @@ test.describe( 'Issue #489: REST ?rest_route= fallback when /wp-json/ is unreach
 		// メニューカードの予約ボタンを押してメニューを選ぶ必要がある
 		// （global-setup.ts が作る /booking/ には data-default-menu-id が無く、
 		// URL にも menu_id を付けていないため）。
-		// issue-392-nomination-slot-capacity.spec.ts のメニュー選択手順に合わせる。
+		// nomination-booking.spec.ts のメニュー選択手順に合わせる。
 		// 先頭カードではなく data-menu-id で「Service Menu 1」を指定する（#566）。
 		const menuId = getServiceMenuId();
 		// @step 「Service Menu 1」の「予約する」ボタンを押す

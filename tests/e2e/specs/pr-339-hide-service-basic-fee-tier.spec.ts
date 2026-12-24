@@ -200,7 +200,7 @@ async function gotoMenuPlanSummary( page: Page, menuTitle: string ) {
 
 	// 最初の時間枠を選ぶ。
 	const slots = page.locator( '.vkbm-slot-list__item' );
-	await slots.first().waitFor( { state: 'visible', timeout: 10000 } );
+	await slots.first().waitFor( { state: 'visible', timeout: 15000 } );
 	await slots.first().click();
 	await page.waitForTimeout( 1000 );
 }
@@ -241,7 +241,7 @@ test.describe( 'PR #339: 料金区分メニューで「サービス基本料金�
 		// 区分ごとの人数セレクトが表示されるまで待つ。
 		await page.waitForSelector( '#vkbm-reservation-tier-0', {
 			state: 'visible',
-			timeout: 10000,
+			timeout: 15000,
 		} );
 
 		// @step 区分の人数に一般 2・子供 1 を入れる
@@ -253,7 +253,7 @@ test.describe( 'PR #339: 料金区分メニューで「サービス基本料金�
 		// @step 「予約へ進む」ボタンを押す
 		// 予約へ進む → 確認画面へ。
 		const proceed = page.locator( '.vkbm-plan-summary__action' ).first();
-		await expect( proceed ).toBeEnabled( { timeout: 10000 } );
+		await expect( proceed ).toBeEnabled( { timeout: 15000 } );
 		await proceed.click();
 		await page.waitForLoadState( 'networkidle', { timeout: 15000 } );
 
@@ -297,7 +297,7 @@ test.describe( 'PR #339: 料金区分メニューで「サービス基本料金�
 		// @step 「予約へ進む」ボタンを押す
 		// 単一料金メニューは区分セレクトが無く、そのまま「予約へ進む」が押せる。
 		const proceed = page.locator( '.vkbm-plan-summary__action' ).first();
-		await expect( proceed ).toBeEnabled( { timeout: 10000 } );
+		await expect( proceed ).toBeEnabled( { timeout: 15000 } );
 		await proceed.click();
 		await page.waitForLoadState( 'networkidle', { timeout: 15000 } );
 

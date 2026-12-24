@@ -13,6 +13,7 @@ use DateTimeImmutable;
 use VKBookingManager\Admin\Service_Menu_Editor;
 use VKBookingManager\Common\Service_Period;
 use VKBookingManager\PostTypes\Service_Menu_Post_Type;
+use VKBookingManager\ProviderSettings\Settings_Repository;
 use WP_UnitTestCase;
 use function get_post;
 use function get_post_meta;
@@ -379,6 +380,34 @@ class Service_Menu_Editor_Service_Period_Test extends WP_UnitTestCase {
 		}
 	}
 
+	/** BM 設定のプラン一覧と終了済み表示が両方オンのときだけ、予約ブロックの一覧へ残る案内を出す。 */
+	public function test_keep_ended_notice_mentions_reservation_list_only_when_enabled(): void {
+		$menu_id = $this->create_menu();
+		update_post_meta( $menu_id, Service_Period::META_END, $this->date_after( -1 ) );
+		update_post_meta( $menu_id, '_vkbm_keep_ended_in_list', '1' );
+		$render = static function () use ( $menu_id ): string {
+			ob_start();
+			( new Service_Menu_Editor() )->render_conditions_meta_box( get_post( $menu_id ) );
+			return (string) ob_get_clean();
+		};
+		$off_html = $render();
+		$this->assertStringContainsString( __( 'The menu is not shown in the reservation page menu selection, but remains in the menu list as “Reservations have ended”.', 'vk-booking-manager' ), $off_html );
+		$settings = ( new Settings_Repository() )->get_settings();
+		$settings['reservation_show_menu_list']   = false;
+		$settings['reservation_show_ended_menus'] = true;
+		update_option( Settings_Repository::OPTION_KEY, $settings );
+		$list_off_html = $render();
+		$this->assertStringContainsString( __( 'The menu is not shown in the reservation page menu selection, but remains in the menu list as “Reservations have ended”.', 'vk-booking-manager' ), $list_off_html );
+		$this->assertStringContainsString( __( 'The reservation button will instead say “Reservations have ended”. Reservations will not be accepted. The order follows the manual order or other sorting settings.', 'vk-booking-manager' ), $list_off_html );
+		$this->assertStringNotContainsString( __( 'This plan also remains in the reservation block list as “Reservations have ended”, but cannot be selected in the reservation form.', 'vk-booking-manager' ), $list_off_html );
+		$this->assertStringNotContainsString( __( 'This plan also remains in the reservation block list as “Reservations have ended”. Reservations are not accepted.', 'vk-booking-manager' ), $list_off_html );
+		$settings['reservation_show_menu_list'] = true;
+		update_option( Settings_Repository::OPTION_KEY, $settings );
+		$on_html = $render();
+		$this->assertStringContainsString( __( 'This plan also remains in the reservation block list as “Reservations have ended”, but cannot be selected in the reservation form.', 'vk-booking-manager' ), $on_html );
+		$this->assertStringContainsString( __( 'This plan also remains in the reservation block list as “Reservations have ended”. Reservations are not accepted.', 'vk-booking-manager' ), $on_html );
+	}
+
 	/**
 	 * 一覧: 「提供期間／予約可能日」の統合列に、期間（上）と予約可能日（下）を出し、指定のない側は出さない。
 	 */
@@ -551,4 +580,63 @@ class Service_Menu_Editor_Service_Period_Test extends WP_UnitTestCase {
 			Service_Period::get_period( $range_menu )
 		);
 	}
+
+	/**
+	 * issue #1083・#1352: 単日と期間の開催日・予約可能日を出し分ける。
+	 */
+	public function test_single_day_and_range_e2e_labels(): void {
+		$test_cases = array(
+			'1日のみは開催日と曜日を出し予約可能日を隠す' => array( 'mode' => 'single', 'event' => true ),
+			'期間は提供期間と予約可能日を出し開催日を隠す' => array( 'mode' => 'range', 'event' => false ),
+		);
+		$previous_plugin_translations = isset( $GLOBALS['l10n']['vk-booking-manager'] ) ? clone $GLOBALS['l10n']['vk-booking-manager'] : null;
+		$previous_wp_locale = $GLOBALS['wp_locale'];
+		$previous_default_translations = isset( $GLOBALS['l10n']['default'] ) ? clone $GLOBALS['l10n']['default'] : null;
+		$switched_locale = false;
+		try {
+			$switched_locale = switch_to_locale( 'ja' );
+			// wp-env のテスト用コアは別配置のため、サイトに導入済みの翻訳を読む。
+			$this->assertTrue( load_textdomain( 'default', dirname( __DIR__, 5 ) . '/languages/ja.mo', 'ja' ) );
+			load_textdomain( 'vk-booking-manager', dirname( __DIR__, 3 ) . '/languages/vk-booking-manager-ja.mo', 'ja' );
+			$GLOBALS['wp_locale'] = new \WP_Locale();
+			foreach ( $test_cases as $name => $case ) {
+				$menu_id = $this->create_menu();
+				update_post_meta( $menu_id, Service_Period::META_MODE, $case['mode'] );
+				update_post_meta( $menu_id, Service_Period::META_START, '2027-12-05' );
+				update_post_meta( $menu_id, Service_Period::META_END, '2027-12-05' );
+				update_post_meta( $menu_id, '_vkbm_reservation_day_type', 'weekday' );
+				ob_start();
+				( new Service_Menu_Post_Type() )->render_admin_columns( 'vkbm_reservation_day_type', $menu_id );
+				$html = (string) ob_get_clean();
+				if ( $case['event'] ) {
+					$this->assertStringContainsString( '開催日', $html, $name );
+					$this->assertStringContainsString( '12月5日（日）', $html, $name );
+					$this->assertStringNotContainsString( '提供期間', $html, $name );
+					$this->assertStringNotContainsString( '予約可能日', $html, $name );
+					$this->assertStringNotContainsString( '平日', $html, $name );
+					$this->assertSame( '開催日 12月5日（日）', trim( wp_strip_all_tags( $html ) ), $name );
+				} else {
+					$this->assertStringNotContainsString( '開催日', $html, $name );
+					$this->assertStringContainsString( '2027年12月5日', $html, $name );
+					$this->assertStringContainsString( '平日', $html, $name );
+				}
+			}
+		} finally {
+			if ( $switched_locale ) {
+				restore_previous_locale();
+			}
+			$GLOBALS['wp_locale'] = $previous_wp_locale;
+			if ( null === $previous_plugin_translations ) {
+				unset( $GLOBALS['l10n']['vk-booking-manager'] );
+			} else {
+				$GLOBALS['l10n']['vk-booking-manager'] = $previous_plugin_translations;
+			}
+			if ( null === $previous_default_translations ) {
+				unset( $GLOBALS['l10n']['default'] );
+			} else {
+				$GLOBALS['l10n']['default'] = $previous_default_translations;
+			}
+		}
+	}
+
 }

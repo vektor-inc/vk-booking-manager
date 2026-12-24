@@ -344,7 +344,17 @@ class Booking_Confirmation_Controller {
 			return new WP_Error( 'not_logged_in', __( 'Login required.', 'vk-booking-manager' ), array( 'status' => 401 ) );
 		}
 
-		$token = $this->sanitize_token( $request['token'] ?? '' );
+		$token    = $this->sanitize_token( $request['token'] ?? '' );
+		$previous = \VKBookingManager\Tickets\Ticket_Booking::previous( get_current_user_id(), $token );
+		if ( $previous ) {
+			return new WP_REST_Response(
+				array(
+					'ticket_summary' => get_post_meta( $previous, '_vkbm_ticket_summary', true ),
+					'booking_id'     => $previous,
+					'status'         => get_post_meta( $previous, Booking_Overlap::META_STATUS, true ),
+				)
+			);
+		}
 		$draft = $this->load_accessible_draft( $token );
 		if ( is_wp_error( $draft ) ) {
 			return $draft;
@@ -392,6 +402,21 @@ class Booking_Confirmation_Controller {
 	 * @return array{booking_id:int,status:string}|WP_Error 作成した予約 ID と初期ステータス。失敗時は WP_Error。
 	 */
 	public function create_booking_from_draft( array $draft, string $token, int $acting_user_id, bool $can_override_contact, WP_REST_Request $request, ?array $guest = null ) {
+		$previous = \VKBookingManager\Tickets\Ticket_Booking::previous( $acting_user_id, $token );
+		if ( $previous ) {
+			return array(
+				'ticket_summary' => get_post_meta( $previous, '_vkbm_ticket_summary', true ),
+				'booking_id'     => $previous,
+				'status'         => get_post_meta( $previous, Booking_Overlap::META_STATUS, true ),
+			);
+		}
+		$ticket_required = (bool) \VKBookingManager\Tickets\Ticket_Types::required_types( (int) ( $draft['menu_id'] ?? 0 ) );
+		if ( $ticket_required && null !== $guest ) {
+			return \VKBookingManager\Tickets\Ticket_Booking::error( 'login_required' );
+		}
+		if ( $ticket_required && ( (int) ( $draft['guests'] ?? 1 ) !== 1 || ( ! empty( $draft['guest_tiers'] ) && \VKBookingManager\Common\Price_Tiers::total_count( $draft['guest_tiers'] ) !== 1 ) ) ) {
+			return \VKBookingManager\Tickets\Ticket_Booking::error( 'guests' );
+		}
 		$is_guest         = null !== $guest;
 		$unverified_guest = $is_guest && ! empty( $guest['unverified'] );
 		$review_warnings  = array();
@@ -571,7 +596,15 @@ class Booking_Confirmation_Controller {
 		$matched_user_id = 0;
 		$acting_id       = $is_guest ? 0 : (int) $user->ID;
 
-		if ( $can_override_contact ) {
+		if ( $can_override_contact && $ticket_required ) {
+			$selected_member = \VKBookingManager\Tickets\Ticket_Staff_Booking::proxy_member( absint( $request['member_id'] ?? 0 ) );
+			if ( is_wp_error( $selected_member ) ) {
+				return $selected_member;
+			}
+			$booking_author_id = $selected_member;
+			$customer_email    = (string) get_userdata( $selected_member )->user_email;
+			$matched_user_id   = $selected_member;
+		} elseif ( $can_override_contact ) {
 			// $customer_phone は既に正規化済みのためそのままユーザー検索に使用する.
 			if ( '' !== $customer_phone ) {
 				// Assign booking author by matching phone number when possible.
@@ -669,6 +702,14 @@ class Booking_Confirmation_Controller {
 			$custom_field_definitions
 		);
 
+		$ticket_day = $ticket_required ? ( new \DateTimeImmutable( $start_at, wp_timezone() ) )->setTimezone( wp_timezone() )->format( 'Y-m-d' ) : '';
+		if ( $ticket_required ) {
+			$ticket_check = \VKBookingManager\Tickets\Ticket_Booking::select( $booking_author_id, $menu_id, $ticket_day, $guests );
+			if ( is_wp_error( $ticket_check ) ) {
+				return $ticket_check;
+			}
+		}
+
 		// ロック取得前の早期拒否。同時リクエスト対策の本判定は、ロック取得後に行う（下記）。
 		if ( $this->has_booking_user_conflict( $can_override_contact, $acting_id, $matched_user_id, $start_at, $end_at, $guest_email ) ) {
 			if ( $unverified_guest ) {
@@ -683,10 +724,10 @@ class Booking_Confirmation_Controller {
 		// ロックは「利用者 → 枠」の順に取る（逆順に取る処理を足さないこと。待ち合いで互いに止まる）。
 		$user_lock_name  = '';
 		$user_lock_token = '';
-		$booking_limit   = $can_override_contact ? 0 : Customer_Booking_Limit::resolve_limit( $settings, $acting_id, $guest_email );
-		if ( $booking_limit > 0 ) {
+		$booking_limit   = ( $can_override_contact || $ticket_required ) ? 0 : Customer_Booking_Limit::resolve_limit( $settings, $acting_id, $guest_email );
+		if ( $booking_limit > 0 || $ticket_required ) {
 			// ゲストのメールアドレスを今持つ会員がいれば、会員と同じロック名にする（同じメールの会員の確定とゲストの確認リンクが同時に来ても上限を超えないため）。
-			$lock_member_id = $acting_id;
+			$lock_member_id = $ticket_required ? $booking_author_id : $acting_id;
 			if ( $is_guest ) {
 				$guest_member   = get_user_by( 'email', $guest_email );
 				$lock_member_id = $guest_member instanceof WP_User ? (int) $guest_member->ID : 0;
@@ -701,6 +742,16 @@ class Booking_Confirmation_Controller {
 
 		// 利用者のロックは、枠のロックを解放した後まで保持し、外側の finally で必ず1回だけ解放する。
 		try {
+			if ( $ticket_required ) {
+				$previous = \VKBookingManager\Tickets\Ticket_Booking::previous( $acting_user_id, $token );
+				if ( $previous ) {
+					return array(
+						'ticket_summary' => get_post_meta( $previous, '_vkbm_ticket_summary', true ),
+						'booking_id'     => $previous,
+						'status'         => get_post_meta( $previous, Booking_Overlap::META_STATUS, true ),
+					);
+				}
+			}
 			if ( $booking_limit > 0 ) {
 				// ロックを取ってから数えるため、先に確定した同じ利用者の予約も数に入る。
 				$upcoming_count = $is_guest ? Customer_Booking_Limit::count_upcoming_for_guest( $guest_email ) : Customer_Booking_Limit::count_upcoming_for_member( $acting_id );
@@ -807,189 +858,199 @@ class Booking_Confirmation_Controller {
 					return $payment_check;
 				}
 
-				// WordPress は投稿者 0 を空とみなして、保存した人（確認リンクを開いたログイン中のユーザーなど）に置き換える。
-				// ゲスト予約は予約したユーザーを持たないため、保存する直前に投稿者を 0 へ戻す。
-				$keep_guest_author = static function ( $data ) {
-					$data['post_author'] = 0;
-					return $data;
-				};
-				if ( $is_guest ) {
-					add_filter( 'wp_insert_post_data', $keep_guest_author, PHP_INT_MAX );
-				}
-				try {
-					$booking_id = wp_insert_post(
-						array(
-							'post_type'   => Booking_Post_Type::POST_TYPE,
-							'post_status' => 'publish',
-							'post_title'  => $this->generate_booking_title( $customer_name_value, $start_at ),
-							'post_author' => $booking_author_id,
-						)
-					);
-				} finally {
+				$guest_verified_at = $guest_verified_at ?? '';
+				$save_booking      = function () use ( $agree_cancellation, $agree_tos, $attendee, $base_total_price, $booking_author_id, $custom_field_snapshot, $customer_address, $customer_email, $customer_name_value, $customer_phone, $draft, $end_at, $exclusive_fee, $extra_guest_tiers, $guest_tiers, $guest_verified_at, $guests, $included_guests, $initial_status, $internal_note, $is_guest, $is_lodging_draft, $is_staff_preferred, $lodging_stay, $memo, $menu_id, $nomination_fee, $price_hidden, $price_unit, $review_warnings, $service_base_price, $slot, $staff_id, $start_at, $tag_ids, $unverified_guest, $user_exclusive ) {
+					// WordPress は投稿者 0 を空とみなして、保存した人（確認リンクを開いたログイン中のユーザーなど）に置き換える。
+					// ゲスト予約は予約したユーザーを持たないため、保存する直前に投稿者を 0 へ戻す。
+					$keep_guest_author = static function ( $data ) {
+						$data['post_author'] = 0;
+						return $data;
+					};
 					if ( $is_guest ) {
-						remove_filter( 'wp_insert_post_data', $keep_guest_author, PHP_INT_MAX );
+						add_filter( 'wp_insert_post_data', $keep_guest_author, PHP_INT_MAX );
 					}
-				}
+					try {
+						$booking_id = wp_insert_post(
+							array(
+								'post_type'   => Booking_Post_Type::POST_TYPE,
+								'post_status' => 'publish',
+								'post_title'  => $this->generate_booking_title( $customer_name_value, $start_at ),
+								'post_author' => $booking_author_id,
+							)
+						);
+					} finally {
+						if ( $is_guest ) {
+							remove_filter( 'wp_insert_post_data', $keep_guest_author, PHP_INT_MAX );
+						}
+					}
 
+					if ( is_wp_error( $booking_id ) ) {
+						return $booking_id;
+					}
+					// wp_insert_post() は失敗時に WP_Error だけでなく 0 を返す場合がある。
+					// 0 も失敗として扱い、無効な投稿IDでメタ保存に進んだり成功レスポンスを返したりしないようにする。
+					if ( 0 === $booking_id ) {
+						return new WP_Error(
+							'booking_creation_failed',
+							__( 'Failed to create the booking. Please try again.', 'vk-booking-manager' ),
+							array( 'status' => 500 )
+						);
+					}
+
+					$start_for_storage = $this->format_datetime_for_storage( $start_at );
+					// 下書き作成時の表示言語を予約へ保存する。旧下書きは現在の言語を使う。
+					$booking_locale = Multilingual_Labels::sanitize_locale( $draft['locale'] ?? determine_locale() );
+					if ( '' !== $booking_locale ) {
+						update_post_meta( $booking_id, self::META_LOCALE, $booking_locale );
+					}
+					$end_for_storage       = $this->format_datetime_for_storage( $end_at );
+					$service_end_at        = isset( $slot['service_end_at'] ) ? (string) $slot['service_end_at'] : '';
+					$service_end_for_store = $this->format_datetime_for_storage( $service_end_at );
+
+					$start_meta_value = '' !== $start_for_storage ? $start_for_storage : $start_at;
+					update_post_meta( $booking_id, Booking_Overlap::META_START, $start_meta_value );
+
+					$service_end_value = '' !== $service_end_for_store ? $service_end_for_store : ( '' !== $service_end_at ? $service_end_at : ( '' !== $end_for_storage ? $end_for_storage : $end_at ) );
+					if ( $service_end_value ) {
+						update_post_meta( $booking_id, Booking_Overlap::META_END, $service_end_value );
+					}
+					if ( '' !== $end_for_storage || '' !== $end_at ) {
+						$total_end_value = '' !== $end_for_storage ? $end_for_storage : $end_at;
+						update_post_meta( $booking_id, Booking_Overlap::META_TOTAL_END, $total_end_value );
+					}
+					if ( $staff_id > 0 ) {
+						update_post_meta( $booking_id, Booking_Overlap::META_RESOURCE, $staff_id );
+					}
+					// #431: 予約時に指定したリソースタグ（希望タグ）のターム ID 配列を保存する。
+					// タグ未指定の予約はメタを保存しない（完了条件どおり）。
+					if ( ! empty( $tag_ids ) ) {
+						update_post_meta( $booking_id, self::META_RESOURCE_TAG_IDS, $tag_ids );
+					} else {
+						delete_post_meta( $booking_id, self::META_RESOURCE_TAG_IDS );
+					}
+					update_post_meta( $booking_id, self::META_SERVICE_ID, $menu_id );
+					// 予約人数を保存する（複数人一括予約）。単価×人数または区分料金合計の計算に用いる。
+					update_post_meta( $booking_id, self::META_GUESTS, $guests );
+					if ( null !== $lodging_stay ) {
+						// 泊数と1泊あたりの合計（部屋全体）を保存する。チェックイン・チェックアウトの日時は開始・終了のメタに保存済み。
+						update_post_meta( $booking_id, Lodging_Booking::META_NIGHTS, (int) $lodging_stay['nights'] );
+						update_post_meta( $booking_id, Lodging_Booking::META_ESTIMATED_CHECK_IN_TIME, $lodging_stay['estimated_check_in_time'] );
+						// 泊ごとの内訳を固定で保存する。1泊あたりの合計は、すべての泊が同じ金額のときだけ保存する。
+						update_post_meta( $booking_id, Lodging_Booking::META_NIGHT_BREAKDOWN, $lodging_stay['price']['night_breakdown'] );
+						if ( null !== $lodging_stay['price']['price_per_night'] ) {
+							update_post_meta( $booking_id, Lodging_Booking::META_PRICE_PER_NIGHT, (int) $lodging_stay['price']['price_per_night'] );
+						} else {
+							delete_post_meta( $booking_id, Lodging_Booking::META_PRICE_PER_NIGHT );
+						}
+					}
+					// 貸し切り予約フラグを保存する。
+					// (1) 設定ON（_vkbm_exclusive_when_booked）のメニューでは予約確定時に自動で true を付与する（#304）。
+					// (2) ユーザーによる貸し切り指定（#305）でユーザーが貸切を選択し、フルゲートを通過した場合も true を付与する。
+					// いずれかが成立すればこの予約が枠を専有する（以降その枠は他のユーザーが予約できなくなる）。
+					if ( $this->is_menu_exclusive_when_booked( $menu_id ) || $user_exclusive ) {
+						update_post_meta( $booking_id, self::META_EXCLUSIVE, true );
+					} else {
+						delete_post_meta( $booking_id, self::META_EXCLUSIVE );
+					}
+					// 貸し切り料金（#305）のスナップショットを保存する。メニュー側の単価を後で変えても
+					// 過去予約の金額が動かないよう、確定時の金額を予約レコードに保存する（base_price スナップショットと同思想）。
+					// 0（ユーザー貸切なし／適用外人数到達等）の場合はメタを削除する。
+					if ( $exclusive_fee > 0 ) {
+						update_post_meta( $booking_id, self::META_EXCLUSIVE_FEE, $exclusive_fee );
+					} else {
+						delete_post_meta( $booking_id, self::META_EXCLUSIVE_FEE );
+					}
+					// 料金区分の人数内訳スナップショットを保存する（区分未定義なら削除する＝従来表示）。
+					if ( ! $price_hidden && ! empty( $guest_tiers ) ) {
+						update_post_meta( $booking_id, self::META_GUEST_TIERS, $guest_tiers );
+					} else {
+						delete_post_meta( $booking_id, self::META_GUEST_TIERS );
+					}
+					update_post_meta( $booking_id, self::META_SERVICE_BASE_PRICE, $service_base_price );
+					Service_Menu_Post_Type::save_booking_guests_labels( $booking_id, $menu_id );
+					update_post_meta( $booking_id, Booking_Price::META_BOOKING_PRICE_HIDDEN, $price_hidden ? '1' : '0' );
+					// 予約時点の料金の単位を保存する（1ツアーあたりのときだけ。後からメニューの設定を変えても予約時点の表示が崩れないようにする）。
+					if ( Booking_Price::is_per_booking( $price_unit ) ) {
+						update_post_meta( $booking_id, Booking_Price::META_BOOKING_PRICE_UNIT, Booking_Price::UNIT_PER_BOOKING );
+					} else {
+						delete_post_meta( $booking_id, Booking_Price::META_BOOKING_PRICE_UNIT );
+					}
+					// 規定人数を超えた分の追加料金の内訳を保存する（超過した人がいるときだけ。後からメニューの設定を変えても予約時点の表示が崩れないようにする）。
+					if ( array() !== $extra_guest_tiers ) {
+						update_post_meta(
+							$booking_id,
+							Booking_Price::META_BOOKING_EXTRA_GUESTS,
+							array(
+								'included_guests' => $included_guests,
+								'tiers'           => $extra_guest_tiers,
+							)
+						);
+					} else {
+						delete_post_meta( $booking_id, Booking_Price::META_BOOKING_EXTRA_GUESTS );
+					}
+					update_post_meta( $booking_id, self::META_CUSTOMER, $customer_name_value );
+					if ( '' !== $attendee['id'] ) {
+						update_post_meta( $booking_id, Booking_Attendee_Resolver::META_ID, $attendee['id'] );
+					}
+					if ( '' !== $attendee['name'] ) {
+						update_post_meta( $booking_id, Attendee_Name::META_KEY, $attendee['name'] );
+					}
+					if ( '' !== $attendee['number'] ) {
+						update_post_meta( $booking_id, Booking_Attendee_Resolver::META_NUMBER, $attendee['number'] );
+					}
+					update_post_meta( $booking_id, self::META_CUSTOMER_MAIL, $customer_email );
+					if ( $is_lodging_draft ) {
+						update_post_meta( $booking_id, Customer_Address::BOOKING_META, wp_slash( $customer_address ) );
+					}
+					if ( '' !== $customer_phone ) {
+						update_post_meta( $booking_id, self::META_CUSTOMER_TEL, $customer_phone );
+					} else {
+						delete_post_meta( $booking_id, self::META_CUSTOMER_TEL );
+					}
+					update_post_meta( $booking_id, Booking_Overlap::META_STATUS, $initial_status );
+					if ( $unverified_guest ) {
+						update_post_meta( $booking_id, '_vkbm_guest_review_warnings', array_values( array_unique( $review_warnings ) ) );
+					}
+					update_post_meta( $booking_id, self::META_IS_PREFERRED, $is_staff_preferred ? '1' : '' );
+					update_post_meta( $booking_id, '_vkbm_booking_agreed_cancellation_policy', $agree_cancellation ? '1' : '' );
+					update_post_meta( $booking_id, '_vkbm_booking_agreed_terms_of_service', $agree_tos ? '1' : '' );
+					if ( $nomination_fee > 0 ) {
+						update_post_meta( $booking_id, self::META_NOMINATION_FEE, $nomination_fee );
+					} else {
+						delete_post_meta( $booking_id, self::META_NOMINATION_FEE );
+					}
+
+					// 基本料金合計を予約確定時に数値で確定保存する（wp_insert_post 前に計算済みの値を使用）。
+					update_post_meta( $booking_id, self::META_BASE_TOTAL_PRICE, $base_total_price );
+					// 予約時の入力項目の回答は、回答した時点の項目名・種類と一緒に残す。
+					if ( array() !== $custom_field_snapshot ) {
+						update_post_meta( $booking_id, Booking_Custom_Fields::META_KEY, wp_slash( $custom_field_snapshot ) );
+					}
+					if ( '' !== $memo ) {
+						update_post_meta( $booking_id, self::META_NOTE, wp_slash( $memo ) );
+					}
+					if ( $is_guest ) {
+						// ゲスト予約の印と、メールの持ち主が確認した日時（UTC）。
+						update_post_meta( $booking_id, Booking_Source::META_KEY, Booking_Source::VALUE_GUEST );
+						if ( ! $unverified_guest ) {
+							update_post_meta( $booking_id, Booking_Source::META_GUEST_VERIFIED_AT, $guest_verified_at );
+						}
+						// キャンセル用リンクのトークン。ハッシュだけを予約に保存し、生の値は作成直後のお知らせメールの URL にだけ入れる
+						// （同じリクエストの間だけ覚えておき、お知らせメールを組み立てるときに受け取る）。
+						Guest_Cancel_Controller::issue_token( (int) $booking_id, true );
+					}
+					if ( '' !== $internal_note ) {
+						update_post_meta( $booking_id, self::META_INTERNAL_NOTE, wp_slash( $internal_note ) );
+					} else {
+						delete_post_meta( $booking_id, self::META_INTERNAL_NOTE );
+					}
+					return (int) $booking_id;
+				};
+				$booking_id        = $ticket_required
+					? \VKBookingManager\Tickets\Ticket_Booking::save( $booking_author_id, $menu_id, $ticket_day, $guests, ( '' !== $token ? \VKBookingManager\Tickets\Ticket_Booking::operation( $acting_user_id, $token ) : wp_generate_uuid4() ), $save_booking )
+					: $save_booking();
 				if ( is_wp_error( $booking_id ) ) {
 					return $booking_id;
-				}
-				// wp_insert_post() は失敗時に WP_Error だけでなく 0 を返す場合がある。
-				// 0 も失敗として扱い、無効な投稿IDでメタ保存に進んだり成功レスポンスを返したりしないようにする。
-				if ( 0 === $booking_id ) {
-					return new WP_Error(
-						'booking_creation_failed',
-						__( 'Failed to create the booking. Please try again.', 'vk-booking-manager' ),
-						array( 'status' => 500 )
-					);
-				}
-
-				$start_for_storage = $this->format_datetime_for_storage( $start_at );
-				// 下書き作成時の表示言語を予約へ保存する。旧下書きは現在の言語を使う。
-				$booking_locale = Multilingual_Labels::sanitize_locale( $draft['locale'] ?? determine_locale() );
-				if ( '' !== $booking_locale ) {
-					update_post_meta( $booking_id, self::META_LOCALE, $booking_locale );
-				}
-				$end_for_storage       = $this->format_datetime_for_storage( $end_at );
-				$service_end_at        = isset( $slot['service_end_at'] ) ? (string) $slot['service_end_at'] : '';
-				$service_end_for_store = $this->format_datetime_for_storage( $service_end_at );
-
-				$start_meta_value = '' !== $start_for_storage ? $start_for_storage : $start_at;
-				update_post_meta( $booking_id, Booking_Overlap::META_START, $start_meta_value );
-
-				$service_end_value = '' !== $service_end_for_store ? $service_end_for_store : ( '' !== $service_end_at ? $service_end_at : ( '' !== $end_for_storage ? $end_for_storage : $end_at ) );
-				if ( $service_end_value ) {
-					update_post_meta( $booking_id, Booking_Overlap::META_END, $service_end_value );
-				}
-				if ( '' !== $end_for_storage || '' !== $end_at ) {
-					$total_end_value = '' !== $end_for_storage ? $end_for_storage : $end_at;
-					update_post_meta( $booking_id, Booking_Overlap::META_TOTAL_END, $total_end_value );
-				}
-				if ( $staff_id > 0 ) {
-					update_post_meta( $booking_id, Booking_Overlap::META_RESOURCE, $staff_id );
-				}
-				// #431: 予約時に指定したリソースタグ（希望タグ）のターム ID 配列を保存する。
-				// タグ未指定の予約はメタを保存しない（完了条件どおり）。
-				if ( ! empty( $tag_ids ) ) {
-					update_post_meta( $booking_id, self::META_RESOURCE_TAG_IDS, $tag_ids );
-				} else {
-					delete_post_meta( $booking_id, self::META_RESOURCE_TAG_IDS );
-				}
-				update_post_meta( $booking_id, self::META_SERVICE_ID, $menu_id );
-				// 予約人数を保存する（複数人一括予約）。単価×人数または区分料金合計の計算に用いる。
-				update_post_meta( $booking_id, self::META_GUESTS, $guests );
-				if ( null !== $lodging_stay ) {
-					// 泊数と1泊あたりの合計（部屋全体）を保存する。チェックイン・チェックアウトの日時は開始・終了のメタに保存済み。
-					update_post_meta( $booking_id, Lodging_Booking::META_NIGHTS, (int) $lodging_stay['nights'] );
-					update_post_meta( $booking_id, Lodging_Booking::META_ESTIMATED_CHECK_IN_TIME, $lodging_stay['estimated_check_in_time'] );
-					// 泊ごとの内訳を固定で保存する。1泊あたりの合計は、すべての泊が同じ金額のときだけ保存する。
-					update_post_meta( $booking_id, Lodging_Booking::META_NIGHT_BREAKDOWN, $lodging_stay['price']['night_breakdown'] );
-					if ( null !== $lodging_stay['price']['price_per_night'] ) {
-						update_post_meta( $booking_id, Lodging_Booking::META_PRICE_PER_NIGHT, (int) $lodging_stay['price']['price_per_night'] );
-					} else {
-						delete_post_meta( $booking_id, Lodging_Booking::META_PRICE_PER_NIGHT );
-					}
-				}
-				// 貸し切り予約フラグを保存する。
-				// (1) 設定ON（_vkbm_exclusive_when_booked）のメニューでは予約確定時に自動で true を付与する（#304）。
-				// (2) ユーザーによる貸し切り指定（#305）でユーザーが貸切を選択し、フルゲートを通過した場合も true を付与する。
-				// いずれかが成立すればこの予約が枠を専有する（以降その枠は他のユーザーが予約できなくなる）。
-				if ( $this->is_menu_exclusive_when_booked( $menu_id ) || $user_exclusive ) {
-					update_post_meta( $booking_id, self::META_EXCLUSIVE, true );
-				} else {
-					delete_post_meta( $booking_id, self::META_EXCLUSIVE );
-				}
-				// 貸し切り料金（#305）のスナップショットを保存する。メニュー側の単価を後で変えても
-				// 過去予約の金額が動かないよう、確定時の金額を予約レコードに保存する（base_price スナップショットと同思想）。
-				// 0（ユーザー貸切なし／適用外人数到達等）の場合はメタを削除する。
-				if ( $exclusive_fee > 0 ) {
-					update_post_meta( $booking_id, self::META_EXCLUSIVE_FEE, $exclusive_fee );
-				} else {
-					delete_post_meta( $booking_id, self::META_EXCLUSIVE_FEE );
-				}
-				// 料金区分の人数内訳スナップショットを保存する（区分未定義なら削除する＝従来表示）。
-				if ( ! $price_hidden && ! empty( $guest_tiers ) ) {
-					update_post_meta( $booking_id, self::META_GUEST_TIERS, $guest_tiers );
-				} else {
-					delete_post_meta( $booking_id, self::META_GUEST_TIERS );
-				}
-				update_post_meta( $booking_id, self::META_SERVICE_BASE_PRICE, $service_base_price );
-				Service_Menu_Post_Type::save_booking_guests_labels( $booking_id, $menu_id );
-				update_post_meta( $booking_id, Booking_Price::META_BOOKING_PRICE_HIDDEN, $price_hidden ? '1' : '0' );
-				// 予約時点の料金の単位を保存する（1ツアーあたりのときだけ。後からメニューの設定を変えても予約時点の表示が崩れないようにする）。
-				if ( Booking_Price::is_per_booking( $price_unit ) ) {
-					update_post_meta( $booking_id, Booking_Price::META_BOOKING_PRICE_UNIT, Booking_Price::UNIT_PER_BOOKING );
-				} else {
-					delete_post_meta( $booking_id, Booking_Price::META_BOOKING_PRICE_UNIT );
-				}
-				// 規定人数を超えた分の追加料金の内訳を保存する（超過した人がいるときだけ。後からメニューの設定を変えても予約時点の表示が崩れないようにする）。
-				if ( array() !== $extra_guest_tiers ) {
-					update_post_meta(
-						$booking_id,
-						Booking_Price::META_BOOKING_EXTRA_GUESTS,
-						array(
-							'included_guests' => $included_guests,
-							'tiers'           => $extra_guest_tiers,
-						)
-					);
-				} else {
-					delete_post_meta( $booking_id, Booking_Price::META_BOOKING_EXTRA_GUESTS );
-				}
-				update_post_meta( $booking_id, self::META_CUSTOMER, $customer_name_value );
-				if ( '' !== $attendee['id'] ) {
-					update_post_meta( $booking_id, Booking_Attendee_Resolver::META_ID, $attendee['id'] );
-				}
-				if ( '' !== $attendee['name'] ) {
-					update_post_meta( $booking_id, Attendee_Name::META_KEY, $attendee['name'] );
-				}
-				if ( '' !== $attendee['number'] ) {
-					update_post_meta( $booking_id, Booking_Attendee_Resolver::META_NUMBER, $attendee['number'] );
-				}
-				update_post_meta( $booking_id, self::META_CUSTOMER_MAIL, $customer_email );
-				if ( $is_lodging_draft ) {
-					update_post_meta( $booking_id, Customer_Address::BOOKING_META, wp_slash( $customer_address ) );
-				}
-				if ( '' !== $customer_phone ) {
-					update_post_meta( $booking_id, self::META_CUSTOMER_TEL, $customer_phone );
-				} else {
-					delete_post_meta( $booking_id, self::META_CUSTOMER_TEL );
-				}
-				update_post_meta( $booking_id, Booking_Overlap::META_STATUS, $initial_status );
-				if ( $unverified_guest ) {
-					update_post_meta( $booking_id, '_vkbm_guest_review_warnings', array_values( array_unique( $review_warnings ) ) );
-				}
-				update_post_meta( $booking_id, self::META_IS_PREFERRED, $is_staff_preferred ? '1' : '' );
-				update_post_meta( $booking_id, '_vkbm_booking_agreed_cancellation_policy', $agree_cancellation ? '1' : '' );
-				update_post_meta( $booking_id, '_vkbm_booking_agreed_terms_of_service', $agree_tos ? '1' : '' );
-				if ( $nomination_fee > 0 ) {
-					update_post_meta( $booking_id, self::META_NOMINATION_FEE, $nomination_fee );
-				} else {
-					delete_post_meta( $booking_id, self::META_NOMINATION_FEE );
-				}
-
-				// 基本料金合計を予約確定時に数値で確定保存する（wp_insert_post 前に計算済みの値を使用）。
-				update_post_meta( $booking_id, self::META_BASE_TOTAL_PRICE, $base_total_price );
-				// 予約時の入力項目の回答は、回答した時点の項目名・種類と一緒に残す。
-				if ( array() !== $custom_field_snapshot ) {
-					update_post_meta( $booking_id, Booking_Custom_Fields::META_KEY, wp_slash( $custom_field_snapshot ) );
-				}
-				if ( '' !== $memo ) {
-					update_post_meta( $booking_id, self::META_NOTE, wp_slash( $memo ) );
-				}
-				if ( $is_guest ) {
-					// ゲスト予約の印と、メールの持ち主が確認した日時（UTC）。
-					update_post_meta( $booking_id, Booking_Source::META_KEY, Booking_Source::VALUE_GUEST );
-					if ( ! $unverified_guest ) {
-						update_post_meta( $booking_id, Booking_Source::META_GUEST_VERIFIED_AT, $guest_verified_at );
-					}
-					// キャンセル用リンクのトークン。ハッシュだけを予約に保存し、生の値は作成直後のお知らせメールの URL にだけ入れる
-					// （同じリクエストの間だけ覚えておき、お知らせメールを組み立てるときに受け取る）。
-					Guest_Cancel_Controller::issue_token( (int) $booking_id, true );
-				}
-				if ( '' !== $internal_note ) {
-					update_post_meta( $booking_id, self::META_INTERNAL_NOTE, wp_slash( $internal_note ) );
-				} else {
-					delete_post_meta( $booking_id, self::META_INTERNAL_NOTE );
 				}
 			} finally {
 				// すべての予約メタを保存し終えた（または途中で離脱した）のでロックを解放する。
@@ -1046,9 +1107,12 @@ class Booking_Confirmation_Controller {
 		// #474: 新規作成のため「変更前」は無い（null）。種別（created）の判定はディスパッチャー側で行う。
 		$this->event_dispatcher->dispatch_change( (int) $booking_id, null );
 
-		return array(
-			'booking_id' => $booking_id,
-			'status'     => $initial_status,
+		return array_merge(
+			array(
+				'booking_id' => $booking_id,
+				'status'     => $initial_status,
+			),
+			$ticket_required ? array( 'ticket_summary' => get_post_meta( $booking_id, '_vkbm_ticket_summary', true ) ) : array()
 		);
 	}
 
@@ -2616,7 +2680,7 @@ class Booking_Confirmation_Controller {
 	 * @param array<int,string> $mutex_keys ロックのキー（取得したい順）。
 	 * @return array<int,array{name:string,token:string}>|WP_Error 取得したロックの一覧（取得順）。取れなければ 409 のエラー。
 	 */
-	private function acquire_mutex_locks( array $mutex_keys ) {
+	public function acquire_mutex_locks( array $mutex_keys ) {
 		$locks = array();
 		foreach ( $mutex_keys as $mutex_key ) {
 			$lock = $this->acquire_mutex_lock( (string) $mutex_key );
@@ -2635,7 +2699,7 @@ class Booking_Confirmation_Controller {
 	 *
 	 * @param array<int,array{name:string,token:string}> $locks 取得順のロック一覧。
 	 */
-	private function release_slot_mutexes( array $locks ): void {
+	public function release_slot_mutexes( array $locks ): void {
 		foreach ( array_reverse( $locks ) as $lock ) {
 			$this->release_slot_mutex( (string) ( $lock['name'] ?? '' ), (string) ( $lock['token'] ?? '' ) );
 		}

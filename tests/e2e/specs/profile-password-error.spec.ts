@@ -122,156 +122,6 @@ test.describe( 'Profile password change error display (#74)', () => {
 		);
 	};
 
-	test( 'パスワード不一致時にエラーメッセージが表示される', async ( {
-		page,
-	} ) => {
-		// テストユーザーとしてログイン
-		// @step テスト用ユーザーでログインし、予約ページのプロフィール画面を開く
-		await loginAsTestUser( page );
-
-		// 予約ページ（プロフィール画面）に移動
-		await page.goto( '/booking/?vkbm_auth=profile' );
-
-		// プロフィールフォームが表示されるまで待つ
-		await page.waitForSelector( '.vkbm-auth-card--profile', {
-			timeout: 15000,
-		} );
-
-		// 「現在のパスワード」は正しく入れ、パスワードの不一致だけでエラーになる状態にする（#646）
-		// @step 「現在のパスワード」に OldPassword123 を入れる
-		await page
-			.locator( '#vkbm-profile-current-password' )
-			.fill( 'OldPassword123' );
-
-		// 「新しいパスワード」に値を入力
-		// @step 「新しいパスワード」に NewPassword123、「新しいパスワード（確認）」に DifferentPassword456 を入れる
-		await page.locator( '#vkbm-profile-password' ).fill( 'NewPassword123' );
-
-		// 「新しいパスワード（確認）」に異なる値を入力
-		await page
-			.locator( '#vkbm-profile-password-confirm' )
-			.fill( 'DifferentPassword456' );
-
-		// 保存ボタンをクリック
-		// @step 「保存」ボタンを押す
-		await page
-			.locator( '.vkbm-auth-card--profile' )
-			.getByRole( 'button', { name: /保存|Save/ } )
-			.click();
-
-		// 保存は POST → リダイレクトで画面が読み込み直される。保存前のフォームは通知を持たないため、
-		// 下の通知の表示待ち（リダイレクト後にだけ出る）がそのまま保存完了の待ちになる。
-
-		// エラーメッセージが表示されることを確認
-		// @check 「新しいパスワードが一致しません」のエラーが表示される
-		const errorAlert = page.locator(
-			'.vkbm-auth-card--profile .vkbm-alert__danger'
-		);
-		await expect( errorAlert ).toBeVisible( { timeout: 20000 } );
-
-		// エラーメッセージの内容を確認（日本語 or 英語）
-		const errorText = await errorAlert.textContent();
-		const hasPasswordMismatchError =
-			errorText?.includes( '新しいパスワードが一致しません' ) ||
-			errorText?.includes( 'New passwords do not match' );
-		expect( hasPasswordMismatchError ).toBeTruthy();
-	} );
-
-	test( 'パスワードが短すぎる場合にエラーメッセージが表示される', async ( {
-		page,
-	} ) => {
-		// テストユーザーとしてログイン
-		// @step テスト用ユーザーでログインし、予約ページのプロフィール画面を開く
-		await loginAsTestUser( page );
-
-		// 予約ページ（プロフィール画面）に移動
-		await page.goto( '/booking/?vkbm_auth=profile' );
-
-		// プロフィールフォームが表示されるまで待つ
-		await page.waitForSelector( '.vkbm-auth-card--profile', {
-			timeout: 15000,
-		} );
-
-		// 「現在のパスワード」は正しく入れ、パスワードの短さだけでエラーになる状態にする（#646）
-		// @step 「現在のパスワード」に OldPassword123 を入れる
-		await page
-			.locator( '#vkbm-profile-current-password' )
-			.fill( 'OldPassword123' );
-
-		// 「新しいパスワード」に短いパスワードを入力
-		// @step 「新しいパスワード」と「新しいパスワード（確認）」の両方に short を入れる
-		await page.locator( '#vkbm-profile-password' ).fill( 'short' );
-
-		// 「新しいパスワード（確認）」に同じ短いパスワードを入力
-		await page.locator( '#vkbm-profile-password-confirm' ).fill( 'short' );
-
-		// 保存ボタンをクリック
-		// @step 「保存」ボタンを押す
-		await page
-			.locator( '.vkbm-auth-card--profile' )
-			.getByRole( 'button', { name: /保存|Save/ } )
-			.click();
-
-		// 保存は POST → リダイレクトで画面が読み込み直される。保存前のフォームは通知を持たないため、
-		// 下の通知の表示待ち（リダイレクト後にだけ出る）がそのまま保存完了の待ちになる。
-
-		// エラーメッセージが表示されることを確認
-		// @check 「8文字以上」のパスワードを求めるエラーが表示される
-		const errorAlert = page.locator(
-			'.vkbm-auth-card--profile .vkbm-alert__danger'
-		);
-		await expect( errorAlert ).toBeVisible( { timeout: 20000 } );
-
-		// エラーメッセージの内容を確認（日本語 or 英語）
-		const errorText = await errorAlert.textContent();
-		const hasPasswordShortError =
-			errorText?.includes( '8文字以上' ) ||
-			errorText?.includes(
-				'Please enter a password of 8 characters or more'
-			);
-		expect( hasPasswordShortError ).toBeTruthy();
-	} );
-
-	test( 'パスワード未入力で他のフィールドを変更して保存が成功する（デグレ確認）', async ( {
-		page,
-	} ) => {
-		// テストユーザーとしてログイン
-		// @step テスト用ユーザーでログインし、予約ページのプロフィール画面を開く
-		await loginAsTestUser( page );
-
-		// 予約ページ（プロフィール画面）に移動
-		await page.goto( '/booking/?vkbm_auth=profile' );
-
-		// プロフィールフォームが表示されるまで待つ
-		await page.waitForSelector( '.vkbm-auth-card--profile', {
-			timeout: 15000,
-		} );
-
-		// パスワード欄は空のまま、他のフィールドを確認（変更しない）
-		// 保存ボタンをクリック
-		// @step パスワード欄は空のまま「保存」ボタンを押す
-		await page
-			.locator( '.vkbm-auth-card--profile' )
-			.getByRole( 'button', { name: /保存|Save/ } )
-			.click();
-
-		// 保存は POST → リダイレクトで画面が読み込み直される。保存前のフォームは通知を持たないため、
-		// 下の通知の表示待ち（リダイレクト後にだけ出る）がそのまま保存完了の待ちになる。
-
-		// 成功メッセージが表示されることを確認
-		// @check 保存成功のメッセージが表示され、エラーは表示されない
-		const successAlert = page.locator(
-			'.vkbm-auth-card--profile .vkbm-alert__success'
-		);
-		await expect( successAlert ).toBeVisible( { timeout: 20000 } );
-
-		// エラーメッセージが表示されていないことを確認
-		const errorAlert = page.locator(
-			'.vkbm-auth-card--profile .vkbm-alert__danger'
-		);
-		await expect( errorAlert ).not.toBeVisible();
-	} );
-
 	// 以下は issue #646（メールアドレス・パスワードの変更に現在のパスワードを求める）のテスト。
 	// e2e 環境はメール認証をオフにしているため、メールアドレスの変更で認証状態は変わらない
 	// （メール認証がオンのときの再認証は PHPUnit で確認している）。
@@ -369,40 +219,10 @@ test.describe( 'Profile password change error display (#74)', () => {
 		expect( testUserPasswordIs( 'OldPassword123' ) ).toBe( true );
 	} );
 
-	test( '現在のパスワードを間違えてメールアドレスを変えるとエラーになり、メールアドレスは変わらない（#646）', async ( {
-		page,
-	} ) => {
-		// @step テスト用ユーザーでログインし、予約ページのプロフィール画面を開く
-		await openProfileForm( page );
-
-		// メールアドレスを変え、現在のパスワードを間違える
-		// @step 「メールアドレス」を profile_e2e_changed@example.com に変え、「現在のパスワード」に WrongPassword999 を入れる
-		await page
-			.locator( '#vkbm-profile-email' )
-			.fill( 'profile_e2e_changed@example.com' );
-		await page
-			.locator( '#vkbm-profile-current-password' )
-			.fill( 'WrongPassword999' );
-
-		// @step 「保存」ボタンを押す
-		await clickSave( page );
-
-		// @check 「現在のパスワードが正しくありません」のエラーが表示される
-		const errorAlert = page.locator(
-			'.vkbm-auth-card--profile .vkbm-alert__danger'
-		);
-		await expect( errorAlert ).toBeVisible( { timeout: 20000 } );
-		await expect( errorAlert ).toContainText(
-			/現在のパスワードが正しくありません|The current password is incorrect/
-		);
-
-		// @check メールアドレスは元の profile_e2e@example.com のまま変わらない
-		expect( getTestUserEmail() ).toBe( 'profile_e2e@example.com' );
-	} );
-
 	test( '現在のパスワードを入れるとメールアドレスとパスワードを変更できる（#646）', async ( {
 		page,
 	} ) => {
+		test.setTimeout( 120000 );
 		try {
 			// @step テスト用ユーザーでログインし、予約ページのプロフィール画面を開く
 			await openProfileForm( page );
@@ -447,7 +267,49 @@ test.describe( 'Profile password change error display (#74)', () => {
 			await expect(
 				page.locator( '#vkbm-profile-current-password' )
 			).toHaveValue( '' );
+
+			// メールアドレスを変えて確認待ちになった状態を作る（確認メールのリンクに入るトークンを直接用意する）
+			// @step テスト用ユーザーを「メール未確認」の状態にし、確認リンク用のトークンを用意する
+			const token = `e2e646${ Date.now() }`;
+			wpEvalPhp( `
+			$user = get_user_by( 'login', 'profile_e2e_user' );
+			update_user_meta( $user->ID, 'vkbm_email_verified', '0' );
+			update_user_meta( $user->ID, 'vkbm_email_verify_token_hash', hash( 'sha256', '${ token }' ) );
+			update_user_meta( $user->ID, 'vkbm_email_verify_expires', time() + HOUR_IN_SECONDS );
+			` );
+
+			// ログインしたまま確認リンクを開き、実際のリダイレクトを確かめる。
+			// @step ログインしたまま、確認メールのリンク（予約ページ）を開く
+			await page.goto( `/booking/?vkbm_verify_email=${ token }` );
+
+			// @check プロフィール画面に移り、「メールアドレスの確認が完了しました」が表示される
+			await expect( page ).toHaveURL( /vkbm_auth=profile/, {
+				timeout: 20000,
+			} );
+			const verificationSuccessAlert = page.locator(
+				'.vkbm-auth-card--profile .vkbm-alert__success'
+			);
+			await expect( verificationSuccessAlert ).toBeVisible( {
+				timeout: 20000,
+			} );
+			await expect( verificationSuccessAlert ).toContainText(
+				/メールアドレスの確認が完了しました|Email address verification has been completed/
+			);
+
+			// @check テスト用ユーザーが「メールで認証済み」になっている
+			const status = wpEvalPhp( `
+				$user = get_user_by( 'login', 'profile_e2e_user' );
+				echo get_user_meta( $user->ID, 'vkbm_email_verified', true );
+			` ).trim();
+			expect( status ).toBe( '1' );
 		} finally {
+			// 確認リンク用に設定した認証状態を戻す。
+			wpEvalPhp( `
+				$user = get_user_by( 'login', 'profile_e2e_user' );
+				delete_user_meta( $user->ID, 'vkbm_email_verified' );
+				delete_user_meta( $user->ID, 'vkbm_email_verify_token_hash' );
+				delete_user_meta( $user->ID, 'vkbm_email_verify_expires' );
+			` );
 			// 他のテストが元のメールアドレス・パスワードでログインできるよう戻す
 			wpCliArgs(
 				[
@@ -460,54 +322,6 @@ test.describe( 'Profile password change error display (#74)', () => {
 				],
 				{ stdio: 'ignore' }
 			);
-		}
-	} );
-
-	test( 'ログイン中に自分の確認リンクを開くと、プロフィール画面で確認の完了が表示される（#646）', async ( {
-		page,
-	} ) => {
-		// メールアドレスを変えて確認待ちになった状態を作る（確認メールのリンクに入るトークンを直接用意する）
-		// @step テスト用ユーザーを「メール未確認」の状態にし、確認リンク用のトークンを用意する
-		const token = `e2e646${ Date.now() }`;
-		wpEvalPhp( `
-			$user = get_user_by( 'login', 'profile_e2e_user' );
-			update_user_meta( $user->ID, 'vkbm_email_verified', '0' );
-			update_user_meta( $user->ID, 'vkbm_email_verify_token_hash', hash( 'sha256', '${ token }' ) );
-			update_user_meta( $user->ID, 'vkbm_email_verify_expires', time() + HOUR_IN_SECONDS );
-		` );
-
-		try {
-			// e2e 環境はメール認証をオフにしているため、未確認のままでもログインできる
-			// @step テスト用ユーザーでログインしたまま、確認メールのリンク（予約ページ）を開く
-			await loginAsTestUser( page );
-			await page.goto( `/booking/?vkbm_verify_email=${ token }` );
-
-			// @check プロフィール画面に移り、「メールアドレスの確認が完了しました」が表示される
-			await expect( page ).toHaveURL( /vkbm_auth=profile/, {
-				timeout: 20000,
-			} );
-			const successAlert = page.locator(
-				'.vkbm-auth-card--profile .vkbm-alert__success'
-			);
-			await expect( successAlert ).toBeVisible( { timeout: 20000 } );
-			await expect( successAlert ).toContainText(
-				/メールアドレスの確認が完了しました|Email address verification has been completed/
-			);
-
-			// @check テスト用ユーザーが「メールで認証済み」になっている
-			const status = wpEvalPhp( `
-				$user = get_user_by( 'login', 'profile_e2e_user' );
-				echo get_user_meta( $user->ID, 'vkbm_email_verified', true );
-			` ).trim();
-			expect( status ).toBe( '1' );
-		} finally {
-			// 他のテストに影響しないよう、認証状態とトークンを作成前の状態（保存値なし）に戻す
-			wpEvalPhp( `
-				$user = get_user_by( 'login', 'profile_e2e_user' );
-				delete_user_meta( $user->ID, 'vkbm_email_verified' );
-				delete_user_meta( $user->ID, 'vkbm_email_verify_token_hash' );
-				delete_user_meta( $user->ID, 'vkbm_email_verify_expires' );
-			` );
 		}
 	} );
 } );

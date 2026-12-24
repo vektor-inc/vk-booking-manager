@@ -177,6 +177,40 @@ class Booking_Customer_Cancellation {
 	 * @return true|WP_Error 成功なら true。
 	 */
 	public function cancel( int $booking_id ) {
+		if ( ! get_post_meta( $booking_id, \VKBookingManager\Tickets\Ticket_Booking::META_USED, true ) ) {
+			return $this->cancel_inner( $booking_id );
+		}
+		$before  = null;
+		$changed = false;
+		$result  = \VKBookingManager\Tickets\Ticket_Booking::update(
+			(int) get_post_field( 'post_author', $booking_id ),
+			$booking_id,
+			function () use ( $booking_id, &$before, &$changed ) {
+				if ( 'trash' === get_post_status( $booking_id ) ) {
+					return new WP_Error( 'vkbm_ticket_in_trash', __( 'This reservation is in the trash, so you cannot cancel it yourself.', 'vk-booking-manager' ), array( 'status' => 403 ) );
+				}
+				if ( 'no_show' === get_post_meta( $booking_id, self::META_STATUS, true ) ) {
+					return new WP_Error( 'ticket_no_show', __( 'This reservation is marked as a no-show, so you cannot cancel it yourself.', 'vk-booking-manager' ), array( 'status' => 403 ) );
+				}
+				$before  = $this->event_dispatcher->capture_snapshot( $booking_id );
+				$changed = self::STATUS_CANCELLED !== get_post_meta( $booking_id, self::META_STATUS, true );
+				return $this->cancel_inner( $booking_id, false );
+			}
+		);
+		if ( ! is_wp_error( $result ) && $changed ) {
+			$this->notify_cancellation( $booking_id, $before );
+		}
+		return $result;
+	}
+
+	/**
+	 * 受付条件を確認してキャンセルを保存する。
+	 *
+	 * @param int  $booking_id 予約。
+	 * @param bool $notify 通知するか。
+	 * @return true|WP_Error 成功または理由。
+	 */
+	private function cancel_inner( int $booking_id, bool $notify = true ) {
 		$state = $this->get_state( $booking_id );
 
 		if ( self::STATE_INVALID_BOOKING === $state ) {
@@ -198,6 +232,20 @@ class Booking_Customer_Cancellation {
 
 		update_post_meta( $booking_id, self::META_STATUS, self::STATUS_CANCELLED );
 
+		if ( $notify ) {
+			$this->notify_cancellation( $booking_id, $event_before );
+		}
+		return true;
+	}
+
+	/**
+	 * 確定済みキャンセルの通知・外部連携を実行する。
+	 *
+	 * @param int   $booking_id 予約。
+	 * @param mixed $event_before 保存前の状態。
+	 * @return void
+	 */
+	public function notify_cancellation( int $booking_id, $event_before ): void {
 		// 外部連携への通知を先に行う（決済プラグインがここで返金し、メールに載せる返金額が決まる）。
 		try {
 			$this->event_dispatcher->dispatch_change( $booking_id, $event_before );
@@ -219,7 +267,5 @@ class Booking_Customer_Cancellation {
 		if ( $this->notification_service ) {
 			$this->notification_service->handle_customer_cancellation( $booking_id );
 		}
-
-		return true;
 	}
 }

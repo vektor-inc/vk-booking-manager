@@ -15,7 +15,7 @@
  * 実行環境:
  * - playwright.config の baseURL（テスト用 wp-env）に対して実行する。
  *   絶対URLはハードコードせず page.goto には相対パスを渡す。
- * - 予約・メニューは issue-392-nomination-slot-capacity.spec.ts / exclusive-booking.spec.ts と
+ * - 予約・メニューは nomination-booking.spec.ts / exclusive-booking.spec.ts と
  *   同じ手法（wp_insert_post を wpEvalPhp 経由で直接シード）で作成する。
  *   ブラウザ経由の実予約確定（ログイン＋フロント予約フロー）は本 spec のスコープ外とする。
  */

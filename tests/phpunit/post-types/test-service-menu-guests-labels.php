@@ -128,4 +128,154 @@ class Service_Menu_Guests_Labels_Test extends WP_UnitTestCase {
 		Service_Menu_Post_Type::save_booking_guests_labels( $booking_id, 0 );
 		$this->assertFalse( metadata_exists( 'post', $booking_id, Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL ) );
 	}
+
+	/**
+	 * #1271: 共通・個別・予約時点の単位と計算の互換性を確認する。
+	 *
+	 * @return void
+	 */
+	public function test_resolve_menu_guests_labels_snapshot(): void {
+		if ( ! Staff_Editor::is_enabled() ) {
+			$this->markTestSkipped( 'Pro 版の個別単位を確認する。' );
+		}
+		global $l10n;
+		$original_translation = $l10n['vk-booking-manager'] ?? null;
+		$switched             = switch_to_locale( 'ja' );
+		$translation          = new \MO();
+		$this->assertTrue( $translation->import_from_file( dirname( __DIR__, 3 ) . '/languages/vk-booking-manager-ja.mo' ) );
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- このテストだけ実物の翻訳を使い、終了時に復元する。
+		$l10n['vk-booking-manager'] = $translation;
+		$old                        = get_option( 'vkbm_provider_settings', false );
+		try {
+			$settings                          = ( new \VKBookingManager\ProviderSettings\Settings_Repository() )->get_default_settings();
+			$settings['industry_preset']       = 'lodging';
+			$settings['guests_unit_label']     = '名';
+			$settings['slot_capacity_enabled'] = true;
+			update_option( 'vkbm_provider_settings', $settings );
+			\VKBookingManager\ProviderSettings\Industry_Presets::clear_cache();
+			$menu = wp_insert_post(
+				array(
+					'post_type'   => \VKBookingManager\PostTypes\Service_Menu_Post_Type::POST_TYPE,
+					'post_status' => 'publish',
+					'post_title'  => '体験',
+				)
+			);
+			$stay = wp_insert_post(
+				array(
+					'post_type'   => \VKBookingManager\PostTypes\Service_Menu_Post_Type::POST_TYPE,
+					'post_status' => 'publish',
+					'post_title'  => '宿泊',
+				)
+			);
+			update_post_meta( $menu, \VKBookingManager\PostTypes\Service_Menu_Post_Type::META_GUESTS_UNIT_LABEL, '組' );
+			update_post_meta( $stay, \VKBookingManager\PostTypes\Service_Menu_Post_Type::META_BOOKING_UNIT, 'night' );
+			update_post_meta( $stay, \VKBookingManager\PostTypes\Service_Menu_Post_Type::META_GUESTS_UNIT_LABEL, '組' );
+			$before      = \VKBookingManager\PostTypes\Service_Menu_Post_Type::resolve_menu_guests_labels( $menu );
+			$stay_labels = \VKBookingManager\PostTypes\Service_Menu_Post_Type::resolve_menu_guests_labels( $stay );
+			$booking     = wp_insert_post(
+				array(
+					'post_type'   => \VKBookingManager\PostTypes\Booking_Post_Type::POST_TYPE,
+					'post_status' => 'publish',
+					'post_title'  => '旧予約',
+				)
+			);
+			update_post_meta( $booking, '_vkbm_booking_service_id', $menu );
+			update_post_meta( $booking, '_vkbm_booking_guests', 4 );
+			update_post_meta( $booking, '_vkbm_booking_service_start', '2027-01-10 10:00:00' );
+			update_post_meta( $booking, '_vkbm_booking_service_end', '2027-01-10 11:00:00' );
+			update_post_meta( $booking, \VKBookingManager\PostTypes\Service_Menu_Post_Type::META_BOOKING_GUESTS_UNIT_LABEL, '組' );
+			update_post_meta( $menu, \VKBookingManager\PostTypes\Service_Menu_Post_Type::META_GUESTS_UNIT_LABEL, '台' );
+			$after      = \VKBookingManager\PostTypes\Service_Menu_Post_Type::resolve_menu_guests_labels( $menu );
+			$menu_rest  = rest_do_request( new \WP_REST_Request( 'GET', '/vkbm/v1/service-menus/' . $menu ) )->get_data();
+			$snapshot   = \VKBookingManager\PostTypes\Service_Menu_Post_Type::resolve_booking_guests_labels( $booking );
+			$mail       = new \VKBookingManager\Notifications\Booking_Notification_Service( new \VKBookingManager\ProviderSettings\Settings_Repository() );
+			$build      = new \ReflectionMethod( \VKBookingManager\Notifications\Booking_Notification_Service::class, 'build_booking_payload' );
+			$lines      = new \ReflectionMethod( \VKBookingManager\Notifications\Booking_Notification_Service::class, 'get_reservation_information_lines' );
+			$mail_lines = $lines->invoke( $mail, $build->invoke( $mail, $booking ) );
+			$provider   = rest_do_request( new \WP_REST_Request( 'GET', '/vkbm/v1/provider-settings' ) )->get_data();
+			$this->assertSame( '組', $before['guests_unit_label'] );
+			$this->assertSame( '名', $stay_labels['guests_unit_label'] );
+			$this->assertSame( '台', $after['guests_unit_label'] );
+			$this->assertSame( '台', $menu_rest['vkbm_guests_unit_label'] );
+			$this->assertSame( '組', $snapshot['guests_unit_label'] );
+			$this->assertStringContainsString( '4組', implode( "\n", $mail_lines ) );
+			$this->assertSame( '名', $provider['guests_unit_label'] );
+			wp_delete_post( $booking, true );
+			wp_delete_post( $menu, true );
+			wp_delete_post( $stay, true );
+		} finally {
+			if ( $switched ) {
+				restore_previous_locale(); }
+			if ( null === $original_translation ) {
+				unset( $l10n['vk-booking-manager'] );
+			} else {
+				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- このテストだけ実物の翻訳を使い、終了時に復元する。
+				$l10n['vk-booking-manager'] = $original_translation;
+			}
+			if ( false === $old ) {
+				delete_option( 'vkbm_provider_settings' );
+			} else {
+				update_option( 'vkbm_provider_settings', $old ); }
+			\VKBookingManager\ProviderSettings\Industry_Presets::clear_cache();
+		}
+	}
+
+	/**
+	 * #1271: 共通・個別・予約時点の単位と計算の互換性を確認する。
+	 *
+	 * @return void
+	 */
+	public function test_resolve_menu_guests_labels_shared_units(): void {
+		if ( ! Staff_Editor::is_enabled() ) {
+			$this->markTestSkipped( 'Pro 版の個別単位を確認する。' );
+		}
+		$old = get_option( 'vkbm_provider_settings', false );
+		try {
+			$settings                          = ( new \VKBookingManager\ProviderSettings\Settings_Repository() )->get_default_settings();
+			$settings['industry_preset']       = 'custom';
+			$settings['slot_capacity_enabled'] = true;
+			update_option( 'vkbm_provider_settings', $settings );
+			\VKBookingManager\ProviderSettings\Industry_Presets::clear_cache();
+			$menu = wp_insert_post(
+				array(
+					'post_type'   => \VKBookingManager\PostTypes\Service_Menu_Post_Type::POST_TYPE,
+					'post_status' => 'publish',
+					'post_title'  => '数量テスト',
+				)
+			);
+			update_post_meta( $menu, '_vkbm_max_capacity', 6 );
+			$labels = array();
+			foreach ( array( '名', '組', '' ) as $unit ) {
+				$settings['guests_unit_label'] = $unit;
+				update_option( 'vkbm_provider_settings', $settings );
+				\VKBookingManager\ProviderSettings\Industry_Presets::clear_cache();
+				$labels[] = \VKBookingManager\PostTypes\Service_Menu_Post_Type::resolve_menu_guests_labels( $menu )['guests_unit_label'];
+			}
+			$before_capacity = ( new \VKBookingManager\Availability\Availability_Service() )->get_menu_max_capacity( get_post( $menu ) );
+			$before_price    = \VKBookingManager\Common\Booking_Price::calculate_total(
+				array(
+					'base_price' => 2000,
+					'guests'     => 4,
+				)
+			);
+			update_post_meta( $menu, \VKBookingManager\PostTypes\Service_Menu_Post_Type::META_GUESTS_UNIT_LABEL, '台' );
+			$after_capacity = ( new \VKBookingManager\Availability\Availability_Service() )->get_menu_max_capacity( get_post( $menu ) );
+			$after_price    = \VKBookingManager\Common\Booking_Price::calculate_total(
+				array(
+					'base_price' => 2000,
+					'guests'     => 4,
+				)
+			);
+			$this->assertSame( array( '名', '組', '' ), $labels );
+			$this->assertSame( $before_price, $after_price );
+			$this->assertSame( $before_capacity, $after_capacity );
+			wp_delete_post( $menu, true );
+		} finally {
+			if ( false === $old ) {
+				delete_option( 'vkbm_provider_settings' );
+			} else {
+				update_option( 'vkbm_provider_settings', $old ); }
+			\VKBookingManager\ProviderSettings\Industry_Presets::clear_cache();
+		}
+	}
 }

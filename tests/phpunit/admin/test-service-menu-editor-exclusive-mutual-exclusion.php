@@ -39,14 +39,35 @@ class Service_Menu_Editor_Exclusive_Mutual_Exclusion_Test extends WP_UnitTestCas
 	private const NONCE_ACTION = 'vkbm_service_menu_meta';
 	private const NONCE_NAME   = '_vkbm_service_menu_nonce';
 
-	/** @var mixed setUp で退避する全体設定（tearDown で復元）。 */
+	/**
+	 * 退避した全体設定。
+	 *
+	 * @var mixed
+	 */
 	private $original_settings = false;
 
 	/**
-	 * テスト前に全体設定を退避し、Pro版・指名OFF・予約枠の定員ONへ揃える。
+	 * 退避したログイン利用者。
+	 *
+	 * @var int
+	 */
+	private $original_user_id = 0;
+
+	/**
+	 * 退避したフォーム入力。
+	 *
+	 * @var array
+	 */
+	private $original_post_data = array();
+
+	/**
+	 * テスト前の設定と利用者、フォーム入力を退避する。
 	 */
 	protected function setUp(): void {
 		parent::setUp();
+		$this->original_user_id = get_current_user_id();
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- テスト後にフォーム入力を復元するための退避。
+		$this->original_post_data = $_POST;
 
 		// tearDown() はスキップ時にも実行されるため、復元に使う元値の退避はスキップ判定より前に行う。
 		$this->original_settings = get_option( Settings_Repository::OPTION_KEY, false );
@@ -75,8 +96,8 @@ class Service_Menu_Editor_Exclusive_Mutual_Exclusion_Test extends WP_UnitTestCas
 			update_option( Settings_Repository::OPTION_KEY, $this->original_settings );
 		}
 		Staff_Editor::clear_nomination_enabled_cache();
-		wp_set_current_user( 0 );
-		$_POST = array();
+		wp_set_current_user( $this->original_user_id );
+		$_POST = $this->original_post_data;
 		parent::tearDown();
 	}
 
@@ -161,6 +182,55 @@ class Service_Menu_Editor_Exclusive_Mutual_Exclusion_Test extends WP_UnitTestCas
 			);
 
 			wp_set_current_user( 0 );
+		}
+	}
+	/**
+	 * PR #316: 貸切指定・料金の保存と復元、複数人予約OFF時のメタ削除を検証する。
+	 */
+	public function test_save_post_user_exclusive(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$menu_id = self::factory()->post->create( array( 'post_type' => Service_Menu_Post_Type::POST_TYPE ) );
+		$editor  = new Service_Menu_Editor();
+		// 有効な保存を先に行い、その値がOFF保存で実際に削除されることまで確かめる。
+		foreach ( array(
+			'複数人ON（PR #316:648・698）' => true,
+			'複数人OFF（PR #316:734）'    => false,
+		) as $name => $multiple ) {
+			$data = array(
+				'max_capacity'                => '5',
+				'exclusive_fee_per_person'    => $multiple ? '1000' : '0',
+				'exclusive_fee_exempt_guests' => $multiple ? '4' : '0',
+			);
+			if ( $multiple ) {
+				$data['allow_multiple_guests']     = '1';
+				$data['exclusive_user_selectable'] = '1';
+			}
+			$_POST = array(
+				self::NONCE_NAME    => wp_create_nonce( self::NONCE_ACTION ),
+				'vkbm_service_menu' => $data,
+			);
+			$editor->save_post( $menu_id, get_post( $menu_id ) );
+			foreach ( array(
+				'exclusive_user_selectable'   => 1,
+				'exclusive_fee_per_person'    => 1000,
+				'exclusive_fee_exempt_guests' => 4,
+			) as $key => $value ) {
+				$this->assertSame( $multiple, metadata_exists( 'post', $menu_id, '_vkbm_' . $key ), $name . $key );
+				if ( $multiple ) {
+					$this->assertSame( $value, (int) get_post_meta( $menu_id, '_vkbm_' . $key, true ), $name . $key );
+				}
+			}
+			if ( $multiple ) {
+				ob_start();
+				$editor->render_conditions_meta_box( get_post( $menu_id ) );
+				$html = (string) ob_get_clean();
+				foreach ( array( 'vkbm-exclusive-user-selectable-field', 'vkbm_service_menu_exclusive_user_selectable', 'vkbm-exclusive-fee-fields', 'vkbm-exclusive-user-selectable-description' ) as $id ) {
+					$this->assertStringContainsString( 'id="' . $id . '"', $html, $name );
+				}
+				$this->assertStringContainsString( 'aria-describedby="vkbm-exclusive-user-selectable-description"', $html, $name );
+				$this->assertMatchesRegularExpression( '/id="vkbm_service_menu_exclusive_fee_per_person"[^>]*value="1000"/', $html, $name );
+				$this->assertMatchesRegularExpression( '/id="vkbm_service_menu_exclusive_fee_exempt_guests"[^>]*value="4"/', $html, $name );
+			}
 		}
 	}
 }

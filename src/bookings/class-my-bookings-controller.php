@@ -279,7 +279,8 @@ class My_Bookings_Controller {
 				// サーバ側に寄せ、フロントの誤判定を防ぐ。「同じ内容で予約する」での
 				// 過去／今後セクションの振り分けに使う。
 				'is_past'                 => ( $start_timestamp < $now ),
-				'can_cancel'              => $can_cancel,
+				'can_cancel'              => $can_cancel && ! ( 'no_show' === $status && \VKBookingManager\Tickets\Ticket_Booking::usage( $booking_id ) ),
+				'ticket_return_message'   => \VKBookingManager\Tickets\Ticket_Booking::return_message( $booking_id ),
 				'is_staff_preferred'      => $is_staff_preferred,
 				'other_conditions'        => $other_conditions,
 				'menu_id'                 => $menu_id,
@@ -355,6 +356,11 @@ class My_Bookings_Controller {
 			return $result;
 		}
 
-		return new WP_REST_Response( array( 'cancelled' => true ) );
+		$data    = array( 'cancelled' => true );
+		$message = \VKBookingManager\Tickets\Ticket_Booking::return_message( $booking_id, true );
+		if ( '' !== $message ) {
+			$data['ticket_returned'] = $message;
+		}
+		return new WP_REST_Response( $data );
 	}
 }

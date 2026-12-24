@@ -1,4 +1,5 @@
 // @category 予約画面・カレンダー
+import { snapshotProviderSettings } from '../utils/provider-settings-snapshot';
 import { test, expect, Page } from '@playwright/test';
 import { wpCliArgs, wpEvalPhp } from '../utils/helpers';
 
@@ -8,6 +9,23 @@ const ADMIN_PASSWORD = 'password';
 const MEMBER_USER = 'e2e-member';
 const MEMBER_EMAIL = 'e2e-member@example.com';
 const MEMBER_PASSWORD = 'E2eMemberPass123';
+
+let restoreProvider: ( () => void ) | undefined;
+let restoreGlobalState = '';
+test.beforeAll( () => {
+	restoreProvider = snapshotProviderSettings();
+	restoreGlobalState = wpEvalPhp(
+		`$users = array(); foreach ( array( 'admin', 'e2e-member' ) as $login ) { $u = get_user_by( 'login', $login ); $users[$login] = $u ? array( 'ID' => $u->ID, 'user_pass' => $u->user_pass ) : null; } echo base64_encode( serialize( array( 'users' => $users, 'register' => get_option( 'users_can_register', null ) ) ) );`
+	).trim();
+} );
+test.afterAll( () => {
+	restoreProvider?.();
+	if ( restoreGlobalState ) {
+		wpEvalPhp(
+			`$state = unserialize( base64_decode( '${ restoreGlobalState }' ) ); foreach ( $state['users'] as $login => $saved ) { if ( $saved ) { global $wpdb; $wpdb->update( $wpdb->users, array( 'user_pass' => $saved['user_pass'] ), array( 'ID' => $saved['ID'] ) ); clean_user_cache( $saved['ID'] ); } else { $u = get_user_by( 'login', $login ); if ( $u ) { wp_delete_user( $u->ID ); } } } if ( null === $state['register'] ) { delete_option( 'users_can_register' ); } else { update_option( 'users_can_register', $state['register'] ); }`
+		);
+	}
+} );
 
 const NAV_SELECTOR = '.vkbm-reservation-header__nav';
 
@@ -138,7 +156,7 @@ const expectNavVariant = async (
 ) => {
 	const selector = `${ NAV_SELECTOR }[data-vkbm-nav-screen="${ screen }"][data-vkbm-nav-variant="${ variant }"]`;
 	const locator = page.locator( selector );
-	const timeoutMs = 10000;
+	const timeoutMs = 15000;
 	try {
 		// 期待する nav variant が見えることを検証
 		await expect( locator.first() ).toBeVisible( { timeout: timeoutMs } );
@@ -232,13 +250,13 @@ const prepareEditorCanvas = async ( page: Page ) => {
 				.catch( () => false )
 		) {
 			await closeButton.first().click();
-			await page.waitForTimeout( 400 );
+			await expect( welcomeDialog.first() ).toBeHidden();
 			continue;
 		}
 
 		// 閉じるボタンが取れないケース向けに Escape も試す。
 		await page.keyboard.press( 'Escape' );
-		await page.waitForTimeout( 400 );
+		await expect( welcomeDialog.first() ).toBeHidden();
 	}
 
 	const canvasFrameCount = await page
@@ -254,7 +272,7 @@ const prepareEditorCanvas = async ( page: Page ) => {
 	} );
 	if ( await recoverButton.isVisible().catch( () => false ) ) {
 		await recoverButton.click();
-		await page.waitForTimeout( 1200 );
+		await expect( recoverButton ).toBeHidden();
 	}
 };
 
@@ -271,6 +289,9 @@ test.describe( 'Reservation header nav variants', () => {
 	// テストに必要なユーザーを事前準備する（テストデータはグローバルセットアップで作成済み）
 	// Prepare users needed for tests (test data already created by global setup)
 	test.beforeAll( async () => {
+		wpEvalPhp(
+			`$s = get_option( 'vkbm_provider_settings', array() ); $s['booking_customer_mode'] = 'both'; update_option( 'vkbm_provider_settings', $s ); update_option( 'users_can_register', 1 );`
+		);
 		// 管理者ログイン用のパスワードを明示的に固定して、環境差分で失敗しないようにする。
 		// @step 管理者と一般会員（購読者）のログインユーザーを用意しておく
 		wpCliArgs( [
@@ -322,21 +343,45 @@ test.describe( 'Reservation header nav variants', () => {
 	} );
 
 	// @title 管理者でログインすると、予約画面にスタッフ用のナビが出る
-	test( 'shows staff nav for logged-in staff/admin on frontend', async ( {
+	test( '管理者の公開画面とブロックエディターのスタッフナビ', async ( {
 		page,
 	} ) => {
-		// 管理者でログイン後、予約画面で staff ナビになることを確認。
-		// @step 管理者でログインして予約ページを開く
-		await ensureLoggedInOnBookingPage( page, {
-			username: ADMIN_USER,
-			password: ADMIN_PASSWORD,
-			label: 'staff-frontend',
-		} );
+		await test.step( 'shows staff nav for logged-in staff/admin on frontend', async () => {
+			// 管理者でログイン後、予約画面で staff ナビになることを確認。
+			// @step 管理者でログインして予約ページを開く
+			await ensureLoggedInOnBookingPage( page, {
+				username: ADMIN_USER,
+				password: ADMIN_PASSWORD,
+				label: 'staff-frontend',
+			} );
 
-		// @check ヘッダーナビがスタッフ用（「シフト・予約表」「BM 設定」「ログアウト」）になる
-		await expectNavVariant( page, {
-			screen: 'reservation',
-			variant: 'staff',
+			// @check ヘッダーナビがスタッフ用（「シフト・予約表」「BM 設定」「ログアウト」）になる
+			await expectNavVariant( page, {
+				screen: 'reservation',
+				variant: 'staff',
+			} );
+		} );
+		await test.step( 'shows staff nav in block editor when admin opens reservation block', async () => {
+			// エディタ表示時は管理者として staff ナビになることを確認。
+			// @step 管理者でログインし、予約ページをブロックエディターで開く
+
+			await page.goto(
+				`${ WP_BASE_URL }/wp-admin/post.php?post=${ bookingPageId }&action=edit`
+			);
+			// ブロックエディターは常時通信が発生しやすく、networkidle はタイムアウトしやすい。
+			// そのため canvas iframe の表示を待機条件にする。
+			await page.waitForLoadState( 'domcontentloaded' );
+			await expect(
+				page.locator( 'iframe[name="editor-canvas"]' )
+			).toBeVisible( { timeout: 15000 } );
+			// @step 「エディターへようこそ」の案内が出たら閉じ、予約ブロックに「復旧を試みる」が出たら押す
+			await prepareEditorCanvas( page );
+
+			// @check 予約ブロックのヘッダーナビがスタッフ用（「シフト・予約表」「ログアウト」など）になる
+			await expectEditorNavVariant( page, {
+				screen: 'reservation',
+				variant: 'staff',
+			} );
 		} );
 	} );
 
@@ -360,82 +405,42 @@ test.describe( 'Reservation header nav variants', () => {
 	} );
 
 	// @title 未ログインの予約画面には、ゲスト用のナビが出る
-	test( 'shows guest nav for logged-out visitor on frontend', async ( {
-		page,
-	} ) => {
-		// 未ログイン時は guest ナビが表示されることを確認。
-		// @step ログインせずに予約ページを開く
-		await page.goto( buildBookingUrl() );
-		await page.waitForLoadState( 'networkidle' );
+	test( '未ログインの予約・ログイン・登録画面のナビ', async ( { page } ) => {
+		await test.step( 'shows guest nav for logged-out visitor on frontend', async () => {
+			// 未ログイン時は guest ナビが表示されることを確認。
+			// @step ログインせずに予約ページを開く
+			await page.goto( buildBookingUrl() );
+			await page.waitForLoadState( 'networkidle' );
 
-		// @check ヘッダーナビがゲスト用（「ログイン」「新規登録」）になる
-		await expectNavVariant( page, {
-			screen: 'reservation',
-			variant: 'guest',
+			// @check ヘッダーナビがゲスト用（「ログイン」「新規登録」）になる
+			await expectNavVariant( page, {
+				screen: 'reservation',
+				variant: 'guest',
+			} );
 		} );
-	} );
+		await test.step( 'shows return nav on login screen for logged-out visitor', async () => {
+			// ログインフォーム表示中は return ナビに切り替わることを確認。
+			// @step ログインせずに予約ページのログイン画面を開く
+			await page.goto( buildBookingUrl( 'login' ) );
+			await page.waitForLoadState( 'networkidle' );
 
-	// @title 未ログインでログイン画面を開くと、「戻る」ナビに切り替わる
-	test( 'shows return nav on login screen for logged-out visitor', async ( {
-		page,
-	} ) => {
-		// ログインフォーム表示中は return ナビに切り替わることを確認。
-		// @step ログインせずに予約ページのログイン画面を開く
-		await page.goto( buildBookingUrl( 'login' ) );
-		await page.waitForLoadState( 'networkidle' );
-
-		// @check ヘッダーナビが「戻る」だけのナビになる
-		await expectNavVariant( page, {
-			screen: 'reservation',
-			variant: 'return',
+			// @check ヘッダーナビが「戻る」だけのナビになる
+			await expectNavVariant( page, {
+				screen: 'reservation',
+				variant: 'return',
+			} );
 		} );
-	} );
+		await test.step( 'shows return nav on register screen for logged-out visitor', async () => {
+			// 新規登録フォーム表示中も return ナビになることを確認。
+			// @step ログインせずに予約ページの新規登録画面を開く
+			await page.goto( buildBookingUrl( 'register' ) );
+			await page.waitForLoadState( 'networkidle' );
 
-	// @title 未ログインで新規登録画面を開くと、「戻る」ナビに切り替わる
-	test( 'shows return nav on register screen for logged-out visitor', async ( {
-		page,
-	} ) => {
-		// 新規登録フォーム表示中も return ナビになることを確認。
-		// @step ログインせずに予約ページの新規登録画面を開く
-		await page.goto( buildBookingUrl( 'register' ) );
-		await page.waitForLoadState( 'networkidle' );
-
-		// @check ヘッダーナビが「戻る」だけのナビになる
-		await expectNavVariant( page, {
-			screen: 'reservation',
-			variant: 'return',
-		} );
-	} );
-
-	// @title 管理者がブロックエディターで予約ページを開くと、予約ブロックにスタッフ用のナビが出る
-	test( 'shows staff nav in block editor when admin opens reservation block', async ( {
-		page,
-	} ) => {
-		test.setTimeout( 30000 );
-
-		// エディタ表示時は管理者として staff ナビになることを確認。
-		// @step 管理者でログインし、予約ページをブロックエディターで開く
-		await ensureLoggedInOnBookingPage( page, {
-			username: ADMIN_USER,
-			password: ADMIN_PASSWORD,
-			label: 'editor-admin',
-		} );
-		await page.goto(
-			`${ WP_BASE_URL }/wp-admin/post.php?post=${ bookingPageId }&action=edit`
-		);
-		// ブロックエディターは常時通信が発生しやすく、networkidle はタイムアウトしやすい。
-		// そのため canvas iframe の表示を待機条件にする。
-		await page.waitForLoadState( 'domcontentloaded' );
-		await expect(
-			page.locator( 'iframe[name="editor-canvas"]' )
-		).toBeVisible( { timeout: 15000 } );
-		// @step 「エディターへようこそ」の案内が出たら閉じ、予約ブロックに「復旧を試みる」が出たら押す
-		await prepareEditorCanvas( page );
-
-		// @check 予約ブロックのヘッダーナビがスタッフ用（「シフト・予約表」「ログアウト」など）になる
-		await expectEditorNavVariant( page, {
-			screen: 'reservation',
-			variant: 'staff',
+			// @check ヘッダーナビが「戻る」だけのナビになる
+			await expectNavVariant( page, {
+				screen: 'reservation',
+				variant: 'return',
+			} );
 		} );
 	} );
 } );
@@ -497,48 +502,52 @@ test.describe( 'Guest header nav by booking customer mode (#1121)', () => {
 	} );
 
 	// @title 受付方法が「会員登録なしのみ」なら、未ログインの予約画面に「ログイン」「新規登録」を出さない
-	test( 'hides login and sign-up in guest-only mode', async ( { page } ) => {
-		// @step 予約の受付方法を「ゲストのみ」、ユーザー登録を受け付ける設定にする
-		setCustomerMode( 'guest' );
-		wpCliArgs( [ 'option', 'update', 'users_can_register', '1' ] );
-
-		// @step ログインせずに予約ページを開く
-		await page.goto( buildBookingUrl() );
-		await page.waitForLoadState( 'networkidle' );
-		// 予約画面の描画が終わったことを、メニュー一覧などの予約セクションで確かめてから判定する。
-		await expect(
-			page.locator( '.vkbm-reservation' ).first()
-		).toBeVisible();
-
-		// @check ヘッダーにゲスト用のナビが出ず、「ログイン」「新規登録」のボタンも無い
-		await expect(
-			page.locator( `${ NAV_SELECTOR }[data-vkbm-nav-variant="guest"]` )
-		).toHaveCount( 0 );
-		await expect(
-			page.locator( '.vkbm-reservation-header__nav-link', {
-				hasText: /^(ログイン|Log in|新規登録|Sign up)$/,
-			} )
-		).toHaveCount( 0 );
-	} );
-
-	// @title 受付方法が「会員登録なしのみ」でも、URL でログイン画面を開けばログインフォームが出る
-	test( 'still shows login form via vkbm_auth=login in guest-only mode', async ( {
+	test( '#1121: ゲスト専用のナビ非表示とログイン直リンク', async ( {
 		page,
 	} ) => {
-		// @step 予約の受付方法を「ゲストのみ」にする
-		setCustomerMode( 'guest' );
+		await test.step( 'hides login and sign-up in guest-only mode', async () => {
+			// @step 予約の受付方法を「ゲストのみ」、ユーザー登録を受け付ける設定にする
+			setCustomerMode( 'guest' );
+			wpCliArgs( [ 'option', 'update', 'users_can_register', '1' ] );
 
-		// @step ログインせずに予約ページのログイン画面（?vkbm_auth=login）を開く
-		await page.goto( buildBookingUrl( 'login' ) );
-		await page.waitForLoadState( 'networkidle' );
+			// @step ログインせずに予約ページを開く
+			await page.goto( buildBookingUrl() );
+			await page.waitForLoadState( 'networkidle' );
+			// 予約画面の描画が終わったことを、メニュー一覧などの予約セクションで確かめてから判定する。
+			await expect(
+				page.locator( '.vkbm-reservation' ).first()
+			).toBeVisible();
 
-		// @check ログインフォームが表示され、ヘッダーナビは「戻る」になる
-		await expect( page.locator( '#vkbm-login-username' ) ).toBeVisible( {
-			timeout: 10000,
+			// @check ヘッダーにゲスト用のナビが出ず、「ログイン」「新規登録」のボタンも無い
+			await expect(
+				page.locator(
+					`${ NAV_SELECTOR }[data-vkbm-nav-variant="guest"]`
+				)
+			).toHaveCount( 0 );
+			await expect(
+				page.locator( '.vkbm-reservation-header__nav-link', {
+					hasText: /^(ログイン|Log in|新規登録|Sign up)$/,
+				} )
+			).toHaveCount( 0 );
 		} );
-		await expectNavVariant( page, {
-			screen: 'reservation',
-			variant: 'return',
+		await test.step( 'still shows login form via vkbm_auth=login in guest-only mode', async () => {
+			// @step 予約の受付方法を「ゲストのみ」にする
+			setCustomerMode( 'guest' );
+
+			// @step ログインせずに予約ページのログイン画面（?vkbm_auth=login）を開く
+			await page.goto( buildBookingUrl( 'login' ) );
+			await page.waitForLoadState( 'networkidle' );
+
+			// @check ログインフォームが表示され、ヘッダーナビは「戻る」になる
+			await expect( page.locator( '#vkbm-login-username' ) ).toBeVisible(
+				{
+					timeout: 15000,
+				}
+			);
+			await expectNavVariant( page, {
+				screen: 'reservation',
+				variant: 'return',
+			} );
 		} );
 	} );
 

@@ -1,12 +1,13 @@
 <?php
 /**
- * BM 設定のどのタブから保存しても、全設定項目が送信されることのテスト（issue #556）。
+ * BM 設定のタブごとに、保存フォームの設定項目を検証するテスト（issue #556）。
  *
  * BM 設定はすべてのタブが 1 つのフォームで、保存時に送信されなかった項目は初期値で埋められる
  * （Settings_Sanitizer::sanitize() の array_merge( $defaults, $input )）。
  * そのため、あるタブで描画したフォームに含まれない設定項目があると、そのタブから保存するたびに
  * その項目が初期値に戻る（「システム」以外のタブで、通貨記号・税表記・サービスメニューの表示方法が
  * 初期値に戻っていた）。
+ * 終了済みプランの表示設定は未送信時に保存済み値を引き継ぐため、別タブからは送信しない。
  *
  * @package VKBookingManager
  */
@@ -434,7 +435,7 @@ class Provider_Settings_Page_Tab_Form_Fields_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * どのタブで描画したフォームにも、全設定項目が 1 つずつ含まれることを検証する。
+	 * 各タブのフォームに必要な設定項目が含まれることを検証する。
 	 *
 	 * 全設定項目は、全タブで描画したフォームの設定項目を合算して求める
 	 * （項目を追加したときに、特定のタブだけ送信し忘れるのを検出するため）。
@@ -508,9 +509,10 @@ class Provider_Settings_Page_Tab_Form_Fields_Test extends WP_UnitTestCase {
 			$html      = $this->render_tab( $page, $case['tab'] );
 			$form_keys = $this->get_form_keys( $html );
 
-			// フォームに無い設定項目が無いこと。
+			// 別タブでは終了済みプランの保存済み値を送らず、保存時に現在値を引き継ぐ。
+			$expected_missing = 'system' === $case['tab'] ? array() : array( 'reservation_show_ended_menus' );
 			$this->assertSame(
-				array(),
+				$expected_missing,
 				array_values( array_diff( $all_form_keys, $form_keys ) ),
 				$case['test_condition_name'] . '（フォームに無い設定項目）'
 			);
