@@ -96,10 +96,9 @@ export const DailySlotList = ( {
 				// 時間とスタッフ名だけの空欄ボタンが理由も分からず灰色で押せない状態になってしまう
 				// （バックエンドの collapse_slots_for_auto_assignment() も「満枠スロットもフロントエンド側で
 				// 『満枠』表示するため除外しない」という前提でそのスロットを残している）。
-				const isFull =
-					! isExclusiveClosed &&
-					slot.capacity > 1 &&
-					slot.remaining <= 0;
+				// #1378: 定員（capacity）を条件に加えないこと。加えると、定員1名の埋まった枠が
+				// 空き枠と同じ見た目で押せてしまう。
+				const isFull = ! isExclusiveClosed && slot.remaining <= 0;
 				// 貸し切り受付終了・満席のいずれも選択不可（グレーアウトの無効状態で残す）。
 				const isDisabled = isFull || isExclusiveClosed;
 

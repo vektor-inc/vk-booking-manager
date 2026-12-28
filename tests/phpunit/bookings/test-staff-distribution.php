@@ -129,7 +129,7 @@ class Staff_Distribution_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * 指定時間帯にすでに別予約で埋まっているスタッフID一覧（get_conflicting_staff_ids）を検証する。
+	 * 指定時間帯にすでに別予約で埋まっているスタッフID一覧（get_staff_conflict_preview の ids）を検証する。
 	 *
 	 * 【このメソッドは何をするか】
 	 * 「判定対象の時間帯（開始〜終了の日時）」を引数で受け取り、その時間帯に重なる
@@ -146,7 +146,7 @@ class Staff_Distribution_Test extends WP_UnitTestCase {
 	 * 本テストでは判定対象スロットを 2026-07-01 10:00〜11:00 とし、各スタッフの予約が
 	 * 正しく「競合 / 非競合」に振り分けられるか（時間重なりの境界も含めて）を確認する。
 	 */
-	public function test_get_conflicting_staff_ids(): void {
+	public function test_get_staff_conflict_preview(): void {
 		// 各スタッフは「競合する / 除外される」パターンを1つずつ担当させる。
 		$staff_a = $this->create_staff( 'Conflict A' );
 		$staff_c = $this->create_staff( 'Conflict C' );
@@ -169,11 +169,11 @@ class Staff_Distribution_Test extends WP_UnitTestCase {
 
 		$settings   = new Settings_Repository();
 		$controller = new Booking_Admin( new Booking_Notification_Service( $settings ) );
-		$method     = ( new ReflectionClass( $controller ) )->getMethod( 'get_conflicting_staff_ids' );
+		$method     = ( new ReflectionClass( $controller ) )->getMethod( 'get_staff_conflict_preview' );
 		$method->setAccessible( true );
 
 		// 第2・第3引数が「判定したい時間帯（日時）」。この 10:00〜11:00 に重なるスタッフを取得する。
-		$result = $method->invoke( $controller, $current, '2026-07-01 10:00:00', '2026-07-01 11:00:00' );
+		$result = $method->invoke( $controller, $current, '2026-07-01 10:00:00', '2026-07-01 11:00:00', 0, 1, 'confirmed' )['ids'];
 
 		// 埋まっている（＝プルダウンから除外すべき）のは A と C のみ。
 		// D=時間ずれ / E=キャンセル / current=自分自身 はいずれも除外される。

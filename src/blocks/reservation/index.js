@@ -6,6 +6,7 @@ import metadata from './block.json';
 import { vkBookingManagerCategoryIcon } from '../../block-category';
 import './style.scss';
 import './editor.scss';
+import './view-visibility';
 
 vkBookingManagerCategoryIcon();
 

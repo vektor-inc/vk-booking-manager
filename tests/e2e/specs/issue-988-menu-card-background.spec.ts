@@ -25,6 +25,7 @@ const themes = [
 ];
 let pageId = 0;
 let menuId = 0;
+let categoryId = 0;
 let savedSettings = '';
 
 /**
@@ -58,6 +59,17 @@ test.describe( '#988 サービスメニューカードの背景', () => {
 			update_post_meta( $id, '_vkbm_staff_all', '1' );
 			echo $id;` )
 		);
+		categoryId = Number(
+			wpEvalPhp( `$term = get_term_by( 'name', 'Issue 1044 Category', 'vkbm_service_menu_tag' );
+			if ( ! $term ) {
+				$term = wp_insert_term( 'Issue 1044 Category', 'vkbm_service_menu_tag' );
+			}
+			if ( ! is_wp_error( $term ) ) {
+				$term_id = is_array( $term ) ? (int) $term['term_id'] : (int) $term->term_id;
+				wp_set_object_terms( ${ menuId }, array( $term_id ), 'vkbm_service_menu_tag' );
+				echo $term_id;
+			}` )
+		);
 		pageId = Number(
 			wpEvalPhp(
 				`echo wp_insert_post( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Issue 988 cards', 'post_content' => '<!-- wp:vk-booking-manager/menu-loop {"loopId":"issue988"} /--><!-- wp:vk-booking-manager/menu-card {"selectedMenuId":${ menuId }} /--><!-- wp:vk-booking-manager/reservation --><div class="wp-block-vk-booking-manager-reservation vkbm-reservation-block"></div><!-- /wp:vk-booking-manager/reservation -->' ) );`
@@ -67,8 +79,168 @@ test.describe( '#988 サービスメニューカードの背景', () => {
 
 	test.afterAll( () => {
 		wpEvalPhp(
-			`update_option( 'vkbm_provider_settings', unserialize( base64_decode( '${ savedSettings }' ) ) ); wp_delete_post( ${ pageId }, true ); wp_delete_post( ${ menuId }, true );`
+			`update_option( 'vkbm_provider_settings', unserialize( base64_decode( '${ savedSettings }' ) ) );
+			wp_delete_post( ${ pageId }, true );
+			wp_delete_post( ${ menuId }, true );
+			wp_delete_term( ${ categoryId }, 'vkbm_service_menu_tag' );`
 		);
+	} );
+
+	test( 'カテゴリータグはキーカラーを含み、明暗テーマで本文コントラストを保つ', async ( {
+		page,
+	} ) => {
+		// @step 明暗の本文色・背景色とキーカラーを組み合わせたカードを表示する
+		// @check タグの文字色にキーカラーが混ざり、枠線がなく、保証対象の本文色で 4.5:1 以上になる
+		const cases = [
+			{ background: '#ffffff', text: '#333333' },
+			{ background: '#ffffff', text: '#3a3a3a' },
+			{ background: '#272727', text: '#cccccc' },
+			{ background: '#272727', text: '#ffffff' },
+		].flatMap( ( theme ) =>
+			[ '#ffff00', '#ffffff', '#0b1f4b', '#000000', '#2563eb' ].map(
+				( primary ) => ( { ...theme, primary } )
+			)
+		);
+		await page.goto( `/?page_id=${ pageId }` );
+		let override:
+			| Awaited< ReturnType< typeof page.addStyleTag > >
+			| undefined;
+		const tag = page
+			.locator( '.vkbm-menu-loop__card-categories li' )
+			.first();
+		await expect( tag ).toBeVisible();
+		for ( const item of cases ) {
+			await override?.evaluate( ( style ) => style.remove() );
+			override = await page.addStyleTag( {
+				content: `body, .vkbm-menu-loop__card-item { background: ${ item.background } !important; color: ${ item.text } !important; } :root { --wp--preset--color--primary: ${ item.primary } !important; --vkbm--color--primary: ${ item.primary } !important; }`,
+			} );
+			const colors = await tag.evaluate( ( element ) => {
+				const rgb = ( color: string ) => {
+					const canvas = document.createElement( 'canvas' );
+					const context = canvas.getContext( '2d' )!;
+					context.fillStyle = color;
+					context.fillRect( 0, 0, 1, 1 );
+					return Array.from(
+						context.getImageData( 0, 0, 1, 1 ).data
+					).slice( 0, 3 );
+				};
+				return {
+					color: rgb( getComputedStyle( element ).color ),
+					parentColor: rgb(
+						getComputedStyle( element.parentElement! ).color
+					),
+					cardBackground: rgb(
+						getComputedStyle(
+							element.closest( '.vkbm-menu-loop__card-item' )!
+						).backgroundColor
+					),
+					primary: getComputedStyle( element ).getPropertyValue(
+						'--wp--preset--color--primary'
+					),
+					borderWidth: getComputedStyle( element ).borderTopWidth,
+				};
+			} );
+			expect( colors.parentColor ).toEqual(
+				item.text
+					.match( /[a-f0-9]{2}/gi )!
+					.map( ( part ) => parseInt( part, 16 ) )
+			);
+			expect( colors.cardBackground ).toEqual(
+				item.background
+					.match( /[a-f0-9]{2}/gi )!
+					.map( ( part ) => parseInt( part, 16 ) )
+			);
+			expect( colors.primary.trim() ).toBe( item.primary );
+			expect( colors.borderWidth ).toBe( '0px' );
+			const expectedColor = item.text
+				.match( /[a-f0-9]{2}/gi )!
+				.map( ( part, index ) =>
+					Math.round(
+						parseInt( part, 16 ) * 0.7 +
+							parseInt(
+								item.primary.slice(
+									1 + index * 2,
+									3 + index * 2
+								),
+								16
+							) *
+								0.3
+					)
+				);
+			colors.color.forEach( ( channel, index ) => {
+				expect(
+					Math.abs( channel - expectedColor[ index ] )
+				).toBeLessThanOrEqual( 1 );
+			} );
+			expect( await getTextContrast( tag ) ).toBeGreaterThanOrEqual(
+				4.5
+			);
+		}
+	} );
+
+	test( 'キーカラー設定を優先し、未指定時はテーマ色へフォールバックする', async ( {
+		page,
+	} ) => {
+		// @step テーマ色とプラグイン色を異なる値で指定し、続けてプラグイン色を外す
+		// @check 設定ありではプラグイン色、未指定時はテーマ色が文字・背景に届き、枠線はない
+		const getTagColors = ( element: Element ) => {
+			const styles = getComputedStyle( element );
+			const toChannels = ( color: string ) => {
+				const context = document
+					.createElement( 'canvas' )
+					.getContext( '2d' )!;
+				context.fillStyle = color;
+				context.fillRect( 0, 0, 1, 1 );
+				return Array.from( context.getImageData( 0, 0, 1, 1 ).data );
+			};
+			return {
+				text: toChannels( styles.color ).slice( 0, 3 ),
+				background: toChannels( styles.backgroundColor ).map(
+					( value, index ) => ( index === 3 ? value / 255 : value )
+				),
+				borderWidth: styles.borderTopWidth,
+			};
+		};
+		wpEvalPhp(
+			`$settings = get_option( 'vkbm_provider_settings', array() ); $settings['design_primary_color'] = '#c80000'; update_option( 'vkbm_provider_settings', $settings );`
+		);
+		await page.goto( `/?page_id=${ pageId }` );
+		const tag = page
+			.locator( '.vkbm-menu-loop__card-categories li' )
+			.first();
+		await expect( tag ).toBeVisible();
+		const colors = await page.addStyleTag( {
+			content:
+				':root { --wp--preset--color--primary: #00c800 !important; } .vkbm-menu-loop__card-item { color: #000 !important; }',
+		} );
+		let computed = await tag.evaluate( getTagColors );
+		expect( computed.text ).toEqual( [ 60, 0, 0 ] );
+		computed.background.slice( 0, 3 ).forEach( ( channel, index ) => {
+			expect(
+				Math.abs( channel - [ 200, 0, 0 ][ index ] )
+			).toBeLessThanOrEqual( 1 );
+		} );
+		expect( computed.background[ 3 ] ).toBeCloseTo( 0.15, 2 );
+		expect( computed.borderWidth ).toBe( '0px' );
+		await colors.evaluate( ( style ) => style.remove() );
+		wpEvalPhp(
+			`$settings = get_option( 'vkbm_provider_settings', array() ); $settings['design_primary_color'] = ''; update_option( 'vkbm_provider_settings', $settings );`
+		);
+		await page.reload();
+		const themeOnly = await page.addStyleTag( {
+			content:
+				':root { --wp--preset--color--primary: #00c800 !important; } .vkbm-menu-loop__card-item { color: #000 !important; }',
+		} );
+		computed = await tag.evaluate( getTagColors );
+		expect( computed.text ).toEqual( [ 0, 60, 0 ] );
+		computed.background.slice( 0, 3 ).forEach( ( channel, index ) => {
+			expect(
+				Math.abs( channel - [ 0, 200, 0 ][ index ] )
+			).toBeLessThanOrEqual( 1 );
+		} );
+		expect( computed.background[ 3 ] ).toBeCloseTo( 0.15, 2 );
+		expect( computed.borderWidth ).toBe( '0px' );
+		await themeOnly.evaluate( ( style ) => style.remove() );
 	} );
 
 	test( '共通測定関数は透明な祖先と oklch を sRGB として扱う', async ( {

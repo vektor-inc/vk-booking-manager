@@ -417,15 +417,21 @@ class Booking_Admin {
 		// #394 レビュー対応: 料金区分が定義済みの予約は人数入力欄が無いため、JS は常に guests=1 を
 		// 送ってくる。POST 値をそのまま使うと実人数より少ない残数不足しか検出できず、保存時にだけ
 		// エラーになる誤誘導が起きるため、レンダリング側と対称に「保存済みの人数」を優先する。
-		if ( $this->has_saved_guest_tiers( $post_id ) ) {
-			$guests = max( 1, (int) get_post_meta( $post_id, self::META_GUESTS, true ) );
+		// 泊の予約と、定員1で固定された複数人の予約も入力欄が無いため、保存処理と同じ条件で固定する。
+		$saved_guests  = max( 1, (int) get_post_meta( $post_id, self::META_GUESTS, true ) );
+		$guests_locked = $saved_guests > 1 && 1 === Staff_Conflict_Detector::get_menu_capacity( (int) get_post_meta( $post_id, self::META_SERVICE_ID, true ) );
+		if ( $guests_locked || $this->has_saved_guest_tiers( $post_id ) || Lodging_Booking::is_stay_booking( $post_id ) ) {
+			$guests = $saved_guests;
 		} else {
 			$guests = isset( $_POST['guests'] ) ? max( 1, absint( wp_unslash( $_POST['guests'] ) ) ) : 1;
 		}
 
-		$ids = $this->get_conflicting_staff_ids( $post_id, $start, $end, $service_id, $guests );
-
-		wp_send_json_success( array( 'ids' => array_map( 'intval', $ids ) ) );
+		if ( Lodging_Booking::is_stay_booking( $post_id ) ) {
+			$start = (string) get_post_meta( $post_id, self::META_DATE_START, true );
+			$end   = (string) get_post_meta( $post_id, self::META_DATE_END, true );
+		}
+		$status = isset( $_POST['status'] ) ? $this->sanitize_status( sanitize_key( wp_unslash( $_POST['status'] ) ) ) : (string) get_post_meta( $post_id, self::META_STATUS, true );
+		wp_send_json_success( $this->get_staff_conflict_preview( $post_id, $start, $end, $service_id, $guests, $status ) );
 	}
 
 	/**
@@ -882,7 +888,8 @@ class Booking_Admin {
 							$vkbm_max_capacity = Staff_Conflict_Detector::get_menu_capacity( $service_id );
 							// 同じ時間帯に別予約があるスタッフ（保存時刻時点）を JS でプルダウンから除外するため、IDを渡す。
 							// #394: 指名OFF・定員2以上のメニューでは「残数不足」も除外条件になるため、人数も渡す。
-							$vkbm_conflict_staff_ids = $this->get_conflicting_staff_ids( (int) $post->ID, (string) $start, (string) $end, $service_id, (int) $guests );
+							$vkbm_conflicts          = $this->get_staff_conflict_preview( (int) $post->ID, (string) $start, (string) $end, $service_id, (int) $guests, $status );
+							$vkbm_conflict_staff_ids = $vkbm_conflicts['ids'];
 							// #446 安藤さんレビュー対応: 選択肢として実際に存在するリソースID一覧。競合警告の
 							// 「選択肢に無い担当なら出さない」判定（is_selected_resource_conflicting）と、除外の注記の
 							// 隠れ件数判定（count_hidden_resource_options）の両方で、同じ配列を使って基準を揃える。
@@ -897,18 +904,16 @@ class Booking_Admin {
 							 */
 							$vkbm_provider_settings   = ( new Settings_Repository() )->get_settings();
 							$vkbm_allow_overlap_admin = ! empty( $vkbm_provider_settings['provider_allow_staff_overlap_admin'] );
-							if ( $vkbm_allow_overlap_admin ) {
-								// 重複予約を許可する設定のため、このまま保存できる。危険度は「注意」（黄色・role=status）。
-								$vkbm_conflict_warning_class = 'vkbm-alert vkbm-alert__warning vkbm-alert--compact';
-								$vkbm_conflict_warning_role  = 'status';
-								/* translators: %1$s: Resource label (singular), e.g. "staff". */
-								$vkbm_conflict_warning_text = __( 'The selected %1$s cannot take this booking at this date and time (not enough remaining capacity, or another booking at the same time). You can still save because duplicate bookings are allowed in the settings.', 'vk-booking-manager' );
-							} else {
-								// 重複予約を許可しない設定のため、このままでは保存できない。危険度は「エラー」（赤・role=alert）。
-								$vkbm_conflict_warning_class = 'vkbm-alert vkbm-alert__danger vkbm-alert--compact';
-								$vkbm_conflict_warning_role  = 'alert';
-								/* translators: %1$s: Resource label (singular), e.g. "staff". */
-								$vkbm_conflict_warning_text = __( 'The selected %1$s cannot take this booking at this date and time (not enough remaining capacity, or another booking at the same time). You cannot save as is, so select another %1$s or change the date, time, or number of guests.', 'vk-booking-manager' );
+							/* translators: %1$s: 担当の呼び方。 */
+							$vkbm_conflict_error_text = __( 'The selected %1$s cannot take this booking at this date and time (not enough remaining capacity, or another booking at the same time). You cannot save as is, so select another %1$s or change the date, time, or number of guests.', 'vk-booking-manager' );
+							/* translators: %1$s: 担当の呼び方。 */
+							$vkbm_conflict_warning_text  = $vkbm_allow_overlap_admin ? __( 'The selected %1$s cannot take this booking at this date and time (not enough remaining capacity, or another booking at the same time). You can still save because duplicate bookings are allowed in the settings.', 'vk-booking-manager' ) : __( 'This %1$s has other reservations for the same time slot.', 'vk-booking-manager' );
+							$vkbm_is_warning             = in_array( $resource_id, $vkbm_conflicts['warning_ids'], true );
+							$vkbm_conflict_warning_class = 'vkbm-alert vkbm-alert--compact ' . ( $vkbm_is_warning ? 'vkbm-alert__warning' : 'vkbm-alert__danger' );
+							$vkbm_conflict_warning_role  = $vkbm_is_warning ? 'status' : 'alert';
+							$vkbm_conflict_text          = $vkbm_is_warning ? $vkbm_conflict_warning_text : $vkbm_conflict_error_text;
+							if ( in_array( $resource_id, $vkbm_conflicts['buffer_ids'], true ) ) {
+								$vkbm_conflict_text .= ' ' . Staff_Conflict_Detector::get_buffer_check_message();
 							}
 							// #446 安藤さんレビュー対応: 選択中の担当者そのものが、この日時では担当できない
 							// （除外一覧に含まれる）状態かどうか。次のいずれかに該当する場合は判定対象外とする:
@@ -948,7 +953,7 @@ class Booking_Admin {
 								$vkbm_resource_described_by[] = 'vkbm-booking-resource-description';
 							}
 							?>
-							<select id="vkbm-booking-resource" class="vkbm-booking-resource" name="vkbm_booking[resource_id]" data-conflict-staff-ids="<?php echo esc_attr( implode( ',', $vkbm_conflict_staff_ids ) ); ?>" data-required-tag-ids="<?php echo esc_attr( implode( ',', $resource_tag_ids ) ); ?>"
+							<select id="vkbm-booking-resource" class="vkbm-booking-resource" name="vkbm_booking[resource_id]" data-conflict-staff-ids="<?php echo esc_attr( implode( ',', $vkbm_conflict_staff_ids ) ); ?>" data-warning-staff-ids="<?php echo esc_attr( implode( ',', $vkbm_conflicts['warning_ids'] ) ); ?>" data-buffer-staff-ids="<?php echo esc_attr( implode( ',', $vkbm_conflicts['buffer_ids'] ) ); ?>" data-required-tag-ids="<?php echo esc_attr( implode( ',', $resource_tag_ids ) ); ?>"
 							<?php
 							if ( ! empty( $vkbm_resource_described_by ) ) :
 								?>
@@ -970,10 +975,10 @@ class Booking_Admin {
 								<?php endforeach; ?>
 							</select>
 							<?php // #446 安藤さんレビュー対応: 設定ON/OFFで class・role・文言を変数化し、<p> は1つにまとめる（要素は常に出力し hidden 属性で出し分け。ノードの出し入れはしない）。 ?>
-							<p id="vkbm-booking-resource-conflict-warning" class="<?php echo esc_attr( $vkbm_conflict_warning_class ); ?>" role="<?php echo esc_attr( $vkbm_conflict_warning_role ); ?>"<?php echo $vkbm_show_conflict_warning ? '' : ' hidden'; ?>>
+							<p id="vkbm-booking-resource-conflict-warning" data-error-text="<?php echo esc_attr( sprintf( $vkbm_conflict_error_text, $vkbm_singular ) ); ?>" data-warning-text="<?php echo esc_attr( sprintf( $vkbm_conflict_warning_text, $vkbm_singular ) ); ?>" data-buffer-text="<?php echo esc_attr( Staff_Conflict_Detector::get_buffer_check_message() ); ?>" class="<?php echo esc_attr( $vkbm_conflict_warning_class ); ?>" role="<?php echo esc_attr( $vkbm_conflict_warning_role ); ?>"<?php echo $vkbm_show_conflict_warning ? '' : ' hidden'; ?>>
 								<?php
 								printf(
-									esc_html( $vkbm_conflict_warning_text ),
+									esc_html( $vkbm_conflict_text ),
 									esc_html( $vkbm_singular )
 								);
 								?>
@@ -1536,6 +1541,93 @@ class Booking_Admin {
 	}
 
 	/**
+	 * 編集画面の入力日時をサイト時刻で厳密に読み取る。
+	 *
+	 * @param string $value 日時文字列。
+	 * @return DateTimeImmutable|null 有効な日時。欠損・不正なら null。
+	 */
+	private function parse_occupancy_datetime( string $value ): ?DateTimeImmutable {
+		if ( ! preg_match( '/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(?::\d{2})?$/D', $value ) ) {
+			return null;
+		}
+		$value  = str_replace( 'T', ' ', $value );
+		$date   = DateTimeImmutable::createFromFormat( '!Y-m-d H:i:s', 16 === strlen( $value ) ? $value . ':00' : $value, wp_timezone() );
+		$errors = DateTimeImmutable::getLastErrors();
+		return false !== $date && ( false === $errors || ( 0 === $errors['warning_count'] && 0 === $errors['error_count'] ) ) ? $date : null;
+	}
+
+	/**
+	 * 予約編集で保存する日時・占有終了と、日時・新規の判定を決める。
+	 *
+	 * @param int    $post_id    予約ID。
+	 * @param string $start      入力した開始。
+	 * @param string $end        入力したサービス終了。
+	 * @param int    $service_id 入力したメニューID。
+	 * @return array{start: string, end: string, total_end: string, time_changed: bool, is_new: bool} 保存する日時と変更判定。
+	 */
+	private function resolve_occupancy( int $post_id, string $start, string $end, int $service_id ): array {
+		$raw_start    = (string) get_post_meta( $post_id, self::META_DATE_START, true );
+		$raw_end      = (string) get_post_meta( $post_id, self::META_DATE_END, true );
+		$raw_total    = (string) get_post_meta( $post_id, self::META_TOTAL_END, true );
+		$saved_start  = $this->parse_occupancy_datetime( $raw_start );
+		$saved_end    = $this->parse_occupancy_datetime( $raw_end );
+		$saved_total  = $this->parse_occupancy_datetime( $raw_total );
+		$input_start  = $this->parse_occupancy_datetime( $start );
+		$input_end    = $this->parse_occupancy_datetime( $end );
+		$minute       = static fn( ?DateTimeImmutable $date ): string => $date ? $date->format( 'Y-m-d H:i' ) : '';
+		$same_inputs  = $minute( $saved_start ) === $minute( $input_start ) && $minute( $saved_end ) === $minute( $input_end );
+		$is_readable  = $input_start && $input_end;
+		$time_changed = ! ( $is_readable && $same_inputs );
+		$is_new       = 'auto-draft' === get_post_status( $post_id ) || ! metadata_exists( 'post', $post_id, self::META_STATUS );
+		$result       = array(
+			'start'        => $start,
+			'end'          => $end,
+			'total_end'    => $raw_total,
+			'time_changed' => $time_changed,
+			'is_new'       => $is_new,
+		);
+		if ( ! $is_new && ! $time_changed ) {
+			// 入力欄が落とす秒を保存済みの日時から削らず、次の日時変更でも同じ差を移せるようにする。
+			$result['start'] = $raw_start;
+			$result['end']   = $raw_end;
+			$input_start     = $saved_start;
+			$input_end       = $saved_end;
+		}
+		if ( Lodging_Booking::is_stay_booking( $post_id ) ) {
+			return $result;
+		}
+
+		$menu_changed = (int) get_post_meta( $post_id, self::META_SERVICE_ID, true ) !== $service_id;
+		if ( ! $is_new && ! $menu_changed && $same_inputs ) {
+			// 欠損・不正な終了を現在の設定で補修しない。有効な負の差だけサービス終了で止める。
+			if ( $saved_total && $saved_end && $saved_total < $saved_end ) {
+				$result['total_end'] = $raw_end;
+			}
+			return $result;
+		}
+		if ( ! $is_readable ) {
+			// 日時の欄を空にした保存で、変更前の占有終了を残して無関係な時間をふさがない。
+			$result['total_end'] = $end;
+			return $result;
+		}
+		if ( ! $is_new && ! $menu_changed && $saved_end && $saved_total && $saved_total > $saved_end ) {
+			$buffer_seconds      = $saved_total->getTimestamp() - $saved_end->getTimestamp();
+			$result['total_end'] = $input_end->setTimestamp( $input_end->getTimestamp() + $buffer_seconds )->format( 'Y-m-d H:i:s' );
+			return $result;
+		}
+
+		// 予約ページと同じ設定解決を使い、手入力したサービス終了へ実効バッファを加える。
+		$availability = new \VKBookingManager\Availability\Availability_Service();
+		// get_post( 0 ) は編集中の予約を返すため、メニュー未選択は 0 分として扱い、AJAX の判定と揃える。
+		$menu                = $service_id > 0 ? get_post( $service_id ) : null;
+		$settings            = $menu instanceof WP_Post ? $availability->get_menu_settings( $menu ) : array( 'buffer_after' => 0 );
+		$buffer_end          = $input_end->modify( '+' . $settings['buffer_after'] . ' minutes' );
+		$slot_end            = $input_start->modify( '+' . $availability->get_slot_step_minutes() . ' minutes' );
+		$result['total_end'] = max( $input_end, $buffer_end, $slot_end )->format( 'Y-m-d H:i:s' );
+		return $result;
+	}
+
+	/**
 	 * save_post() の実処理本体（#477 再入ガードから分離）。
 	 *
 	 * @param int     $post_id Post ID.
@@ -1647,6 +1739,36 @@ class Booking_Admin {
 			$guests           = max( 1, min( $max_capacity, $requested_guests ) );
 		}
 
+		// 競合チェックと保存で同じ占有終了を使い、保存のたびにバッファが消えるのを防ぐ。
+		$occupancy                    = $this->resolve_occupancy( $post_id, $start, $end, $service_id );
+		$start                        = $occupancy['start'];
+		$end                          = $occupancy['end'];
+		$total_end                    = $occupancy['total_end'];
+		$has_conflict_relevant_change = $occupancy['is_new'] || $occupancy['time_changed']
+			|| $service_id !== $saved_service_id
+			|| (int) get_post_meta( $post_id, self::META_RESOURCE_ID, true ) !== $resource_id
+			|| $guests !== $existing_guests || $status !== $previous_status;
+		// 保存前とロック取得後に同じ判定を使う。保存できる重複の警告は、最後に行った判定の結果を保存後に出す。
+		$conflict_warning = '';
+		$check_conflict   = function () use ( $post_id, $resource_id, $start, $end, $total_end, $service_id, $guests, $status, $has_conflict_relevant_change, &$conflict_warning ) {
+			$conflict_warning = '';
+			if ( ! self::is_staff_check_target_status( $status ) ) {
+				return true;
+			}
+			$conflicts = Staff_Conflict_Detector::get_admin_conflicts( $post_id, $start, $end, $total_end, $service_id, $guests );
+			if ( ! in_array( $resource_id, $conflicts['ids'], true ) ) {
+				return true;
+			}
+			$blocks  = ! Staff_Conflict_Detector::is_staff_overlap_allowed_in_admin()
+				&& ( $has_conflict_relevant_change || in_array( $resource_id, $conflicts['service_time_conflict_ids'], true ) );
+			$message = $this->get_staff_conflict_message( $post_id, $resource_id, $blocks ? self::ADMIN_NOTICE_TYPE_ERROR : self::ADMIN_NOTICE_TYPE_WARNING, in_array( $resource_id, $conflicts['buffer_ids'], true ) );
+			if ( $blocks ) {
+				return new \WP_Error( 'staff_conflict', $message );
+			}
+			$conflict_warning = $message;
+			return true;
+		};
+
 		// 担当スタッフをサーバー側で競合判定する。
 		// キャンセル・無断キャンセルは枠を消費しないため競合判定を行わない（他の集計と同じ扱い）。
 		// #446 安藤さんレビュー対応: 判定を is_staff_check_target_status() に切り出し、
@@ -1665,16 +1787,10 @@ class Booking_Admin {
 				return;
 			}
 
-			$has_conflict        = Staff_Conflict_Detector::is_staff_in_conflict( $resource_id, $post_id, $start, $end, $service_id, $guests );
-			$allow_overlap_admin = Staff_Conflict_Detector::is_staff_overlap_allowed_in_admin();
-
-			if ( $has_conflict && ! $allow_overlap_admin ) {
-				$this->set_staff_conflict_notice( $post_id, $resource_id, self::ADMIN_NOTICE_TYPE_ERROR );
+			$conflict_result = $check_conflict();
+			if ( is_wp_error( $conflict_result ) ) {
+				$this->push_admin_notice( $post_id, $conflict_result->get_error_message(), self::ADMIN_NOTICE_TYPE_ERROR, true, 'staff_conflict' );
 				return;
-			}
-
-			if ( $has_conflict && $allow_overlap_admin ) {
-				$this->set_staff_conflict_notice( $post_id, $resource_id, self::ADMIN_NOTICE_TYPE_WARNING );
 			}
 		}
 
@@ -1685,22 +1801,6 @@ class Booking_Admin {
 		if ( $should_fill_base_price_snapshot && $service_id > 0 ) {
 			$raw_price          = get_post_meta( $service_id, '_vkbm_base_price', true );
 			$service_base_price = ( '' !== $raw_price && is_numeric( $raw_price ) ) ? max( 0, (int) $raw_price ) : '';
-		}
-
-		$total_end = $end;
-		if ( \VKBookingManager\Tickets\Ticket_Staff_Booking::is_ticket_booking( $post_id, $service_id ) ) {
-			// 保存済みのバッファを新しい終了日時へ移し、古い日時で復帰を拒否しない。
-			$saved_end       = (string) get_post_meta( $post_id, self::META_DATE_END, true );
-			$saved_total_end = (string) get_post_meta( $post_id, self::META_TOTAL_END, true );
-			if ( '' !== $end && $service_id === $saved_service_id && $saved_end && $saved_total_end > $saved_end ) {
-				try {
-					$buffer    = ( new DateTimeImmutable( $saved_end, wp_timezone() ) )->diff( new DateTimeImmutable( $saved_total_end, wp_timezone() ) );
-					$total_end = ( new DateTimeImmutable( $end, wp_timezone() ) )->add( $buffer )->format( 'Y-m-d H:i:s' );
-				} catch ( \Exception $exception ) {
-					// 保存済み日時が不正でも保存を止めず、バッファの移送を見送る。
-					$total_end = $end;
-				}
-			}
 		}
 
 		$ticket_save   = function () use ( $post_id, $post, $has_attendee_name, $attendee_name, $author_id, $start, $end, $total_end, $resource_id, $service_id, $saved_service_id, $should_fill_base_price_snapshot, $service_base_price, $guests, $is_stay_booking, $billed_total_price, $customer, $customer_tel, $customer_mail, $raw, $attachment_ids, $status, $note, $internal_note, $is_preferred ) {
@@ -1842,6 +1942,7 @@ class Booking_Admin {
 				'resource'        => $resource_id,
 				'start'           => $start,
 				'end'             => $total_end,
+				'check_conflict'  => $check_conflict,
 			)
 		);
 		if ( is_wp_error( $ticket_result ) ) {
@@ -1850,6 +1951,9 @@ class Booking_Admin {
 			return;
 		}
 
+		if ( '' !== $conflict_warning ) {
+			$this->push_admin_notice( $post_id, $conflict_warning, self::ADMIN_NOTICE_TYPE_WARNING );
+		}
 		delete_transient( $ticket_input_key );
 		$this->maybe_optimize_booking_attachments( $attachment_ids );
 		if ( $this->notification_service ) {
@@ -2687,19 +2791,34 @@ class Booking_Admin {
 	}
 
 	/**
-	 * 担当スタッフ候補から除外すべきスタッフIDの一覧を取得する（#394）。
+	 * 担当入力欄向けに保存と同じ占有終了・警告条件を解決する。
 	 *
-	 * 共通の Staff_Conflict_Detector に委譲し、予約編集画面とダッシュボードの判定を揃える。
-	 *
-	 * @param int    $post_id    現在編集中の予約ID（除外）。
-	 * @param string $start_at   予約開始日時（Y-m-d H:i:s）。
-	 * @param string $end_at     予約終了日時（Y-m-d H:i:s）。
-	 * @param int    $service_id サービスメニューID（指名の有無・定員の判定に使用）。
-	 * @param int    $guests     この予約の人数（定員2以上・指名OFFの残数判定に使用）。
-	 * @return array<int, int> 除外すべきスタッフIDの配列。
+	 * @param int    $post_id    予約ID。
+	 * @param string $start      入力した開始。
+	 * @param string $end        入力したサービス終了。
+	 * @param int    $service_id 入力したメニュー。
+	 * @param int    $guests     入力した人数。
+	 * @param string $status     入力した状態。
+	 * @return array{ids: array<int>, buffer_ids: array<int>, warning_ids: array<int>} 競合する担当と、そのうち警告だけで保存できる担当。
 	 */
-	protected function get_conflicting_staff_ids( int $post_id, string $start_at, string $end_at, int $service_id = 0, int $guests = 1 ): array {
-		return Staff_Conflict_Detector::get_conflicting_staff_ids( $post_id, $start_at, $end_at, $service_id, $guests );
+	protected function get_staff_conflict_preview( int $post_id, string $start, string $end, int $service_id, int $guests, string $status ): array {
+		$occupancy                = $this->resolve_occupancy( $post_id, $start, $end, $service_id );
+		$conflicts                = Staff_Conflict_Detector::get_admin_conflicts( $post_id, $occupancy['start'], $occupancy['end'], $occupancy['total_end'], $service_id, $guests );
+		$conflicts['warning_ids'] = array();
+		$overlap_allowed          = Staff_Conflict_Detector::is_staff_overlap_allowed_in_admin();
+		$saved_resource           = (int) get_post_meta( $post_id, self::META_RESOURCE_ID, true );
+		$unchanged                = ! $occupancy['is_new'] && ! $occupancy['time_changed']
+			&& (int) get_post_meta( $post_id, self::META_SERVICE_ID, true ) === $service_id
+			&& max( 1, (int) get_post_meta( $post_id, self::META_GUESTS, true ) ) === max( 1, $guests )
+			&& (string) get_post_meta( $post_id, self::META_STATUS, true ) === $status;
+		foreach ( $conflicts['ids'] as $resource ) {
+			if ( $overlap_allowed || ( $unchanged && $resource === $saved_resource && ! in_array( $resource, $conflicts['service_time_conflict_ids'], true ) ) ) {
+				$conflicts['warning_ids'][] = $resource;
+			}
+		}
+		// 警告だけで保存できるかの判定にだけ使い、画面へは渡さない。
+		unset( $conflicts['service_time_conflict_ids'] );
+		return $conflicts;
 	}
 
 	/**
@@ -2711,7 +2830,7 @@ class Booking_Admin {
 	 * 1件以上あるか」で判定するため、この3条件（除外対象・選択肢として存在・非選択中）をすべて
 	 * 満たす件数のみを数える。PHP初期描画・JS再判定（Ajax・担当変更）の両方で同じ考え方を使う。
 	 *
-	 * @param array<int, int> $conflict_staff_ids   除外すべきスタッフID一覧（get_conflicting_staff_ids() の結果）。
+	 * @param array<int, int> $conflict_staff_ids   除外すべきスタッフID一覧（get_staff_conflict_preview() の ids）。
 	 * @param array<int, int> $resource_option_ids  プルダウンの選択肢として実際に存在するリソースID一覧。
 	 * @param int             $selected_resource_id 現在選択中のリソースID（0は未選択）。
 	 * @return int 実際に隠される選択肢の数。
@@ -2733,7 +2852,7 @@ class Booking_Admin {
 	/**
 	 * 選択中の担当者が、除外一覧に含まれているかどうかを判定する（#446）。
 	 *
-	 * 除外一覧（$conflict_staff_ids）は get_conflicting_staff_ids() の結果で、この日時・メニュー・
+	 * 除外一覧（$conflict_staff_ids）は get_staff_conflict_preview() の ids で、この日時・メニュー・
 	 * 人数では担当できない担当者の一覧を表す。選択中のIDがこの一覧に含まれる場合、その担当者は
 	 * 選択されたまま「担当できない」状態になっているため、プルダウン直下の警告
 	 * （vkbm-booking-resource-conflict-warning）を表示する。未選択（0）のときは判定対象外とし、
@@ -2750,7 +2869,7 @@ class Booking_Admin {
 	 * 「選択肢として存在するか」の判定基準を両者で揃える。
 	 *
 	 * @param int             $selected_resource_id 現在選択中のリソースID（0は未選択）。
-	 * @param array<int, int> $conflict_staff_ids    除外すべきスタッフID一覧（get_conflicting_staff_ids() の結果）。
+	 * @param array<int, int> $conflict_staff_ids    除外すべきスタッフID一覧（get_staff_conflict_preview() の ids）。
 	 * @param array<int, int> $resource_option_ids   プルダウンの選択肢として実際に存在するリソースID一覧。
 	 * @return bool 選択中の担当者がこの日時を担当できない状態なら true。
 	 */
@@ -2788,13 +2907,15 @@ class Booking_Admin {
 	}
 
 	/**
-	 * Persist staff conflict notice and enqueue redirect flag.
+	 * 担当の競合について、保存可否とバッファを含む案内文を組み立てる。
 	 *
-	 * @param int    $post_id     Booking post ID.
-	 * @param int    $staff_id    Selected staff ID.
-	 * @param string $notice_type Notice type.
+	 * @param int    $post_id         予約ID。
+	 * @param int    $staff_id        選択した担当ID。
+	 * @param string $notice_type     通知種別。
+	 * @param bool   $includes_buffer バッファを含む判定か。
+	 * @return string 通知文。
 	 */
-	private function set_staff_conflict_notice( int $post_id, int $staff_id, string $notice_type ): void {
+	private function get_staff_conflict_message( int $post_id, int $staff_id, string $notice_type, bool $includes_buffer ): string {
 		$label = vkbm_get_base_resource_label_singular();
 		$name  = $staff_id > 0 ? (string) get_the_title( $staff_id ) : '';
 
@@ -2819,7 +2940,7 @@ class Booking_Admin {
 			$message = __( 'The selected staff is not available.', 'vk-booking-manager' );
 		}
 
-		$this->push_admin_notice( $post_id, $message, $notice_type, true, 'staff_conflict' );
+		return $message . ( $includes_buffer ? ' ' . Staff_Conflict_Detector::get_buffer_check_message() : '' );
 	}
 
 	/**

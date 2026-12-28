@@ -104,6 +104,7 @@ if (
 	// 本プラグインでは filter_script_translation_file() で app.js の JSON を返す設計のため、
 	// app.js にバンドルされる全ての翻訳を app.js の JSON に集約しておく必要がある。
 	const reservationBundledFiles = [
+		'src/blocks/reservation/view-visibility.js',
 		'src/blocks/reservation/booking-confirm-app.js',
 		// 予約料金の「Free」表示（app.js にバンドルされる）。
 		'src/blocks/shared/pricing.js',

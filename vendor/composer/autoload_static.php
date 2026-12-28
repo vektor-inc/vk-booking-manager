@@ -38,6 +38,7 @@ class ComposerStaticInit026aea604f0c43648f7f83e82eb1ad36
         'VKBookingManager\\Availability\\Time_Slot_Strategy' => __DIR__ . '/../..' . '/src/availability/class-time-slot-strategy.php',
         'VKBookingManager\\Blocks\\Block_Asset_Version' => __DIR__ . '/../..' . '/src/blocks/class-block-asset-version.php',
         'VKBookingManager\\Blocks\\Block_Category' => __DIR__ . '/../..' . '/src/blocks/class-block-category.php',
+        'VKBookingManager\\Blocks\\Block_View_Visibility' => __DIR__ . '/../..' . '/src/blocks/class-block-view-visibility.php',
         'VKBookingManager\\Blocks\\Inner_Blocks_Template' => __DIR__ . '/../..' . '/src/blocks/shared/class-inner-blocks-template.php',
         'VKBookingManager\\Blocks\\Menu_Card_Block' => __DIR__ . '/../..' . '/src/blocks/class-menu-card-block.php',
         'VKBookingManager\\Blocks\\Menu_Loop_Block' => __DIR__ . '/../..' . '/src/blocks/class-menu-loop-block.php',

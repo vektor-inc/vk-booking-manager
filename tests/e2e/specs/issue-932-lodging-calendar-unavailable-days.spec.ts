@@ -14,6 +14,8 @@ import { configureProviderSettings } from '../utils/setup';
 
 const PREFIX = 'E2E932';
 const OPTION_NAME = 'vkbm_provider_settings';
+// 予約画面で選べる最大泊数。
+const MAX_NIGHTS = 30;
 let originalSettingsJson: string | null = null;
 let roomId = '';
 let menuId = '';
@@ -27,6 +29,20 @@ function dateAfter( offset: number ) {
 		day: Number( day ),
 		iso: `${ year }-${ month }-${ day }`,
 	};
+}
+
+/**
+ * 満室日より後のチェックイン日を、今日からの日数（4 か 5）で返す。
+ *
+ * カレンダーは最大泊数の日がある月までしか進めない。その日が月末だと、上限を超える翌日を表示できず、
+ * 月末・月初に実行したときだけ失敗するため、チェックイン日を 1 日後ろへずらす。
+ */
+function getLaterCheckInOffset(): number {
+	const offset = 4;
+	const isLimitEndOfMonth =
+		dateAfter( offset + MAX_NIGHTS ).month !==
+		dateAfter( offset + MAX_NIGHTS + 1 ).month;
+	return isLimitEndOfMonth ? offset + 1 : offset;
 }
 
 function insertAndGetId( php: string, label: string ): string {
@@ -105,7 +121,7 @@ test.describe.serial( 'issue #932: 宿泊カレンダーの予約不可日', () 
 		} catch {
 			originalSettingsJson = null;
 		}
-		// @step 客室「E2E932 Room」を作成し、1〜4 日後を含む月のシフトを登録しておく
+		// @step 客室「E2E932 Room」を作成し、1〜5 日後を含む月のシフトを登録しておく
 		roomId = insertAndGetId(
 			`
 			$id = wp_insert_post( array( 'post_type' => 'vkbm_resource', 'post_status' => 'publish', 'post_title' => '${ PREFIX } Room' ) );
@@ -113,7 +129,7 @@ test.describe.serial( 'issue #932: 宿泊カレンダーの予約不可日', () 
 		`,
 			'room'
 		);
-		for ( const offset of [ 1, 2, 3, 4 ] ) {
+		for ( const offset of [ 1, 2, 3, 4, 5 ] ) {
 			const { year, month } = dateAfter( offset );
 			createShiftForMonth( roomId, year, month );
 		}
@@ -259,9 +275,10 @@ test.describe.serial( 'issue #932: 宿泊カレンダーの予約不可日', () 
 		).toHaveCount( 0 );
 
 		// 日程を選び直して満室日より後をチェックインにしても、前の満室日の × と選択不可状態は残る。
-		// @step 「日程を選び直す」ボタンを押し、4 日後をチェックイン日に選ぶ
+		// @step 「日程を選び直す」ボタンを押し、4 日後（30 泊後が月末になる日は 5 日後）をチェックイン日に選ぶ
 		await page.getByRole( 'button', { name: '日程を選び直す' } ).click();
-		const laterCheckIn = await dayButton( page, 4 );
+		const laterCheckInOffset = getLaterCheckInOffset();
+		const laterCheckIn = await dayButton( page, laterCheckInOffset );
 		const laterCheckoutMetaResponse = page.waitForResponse(
 			( response ) =>
 				response.url().includes( '/lodging-calendar-meta' ) &&
@@ -283,8 +300,11 @@ test.describe.serial( 'issue #932: 宿泊カレンダーの予約不可日', () 
 		);
 
 		// 最大30泊を超えるチェックアウト日は、月をまたいでも選べない。
-		// @check 35 日後は「泊数の上限を超えています」と読み上げられる押せない状態で、× は付かない
-		const beyondMaximum = await dayButton( page, 35 );
+		// @check チェックイン日の 31 日後は「泊数の上限を超えています」と読み上げられる押せない状態で、× は付かない
+		const beyondMaximum = await dayButton(
+			page,
+			laterCheckInOffset + MAX_NIGHTS + 1
+		);
 		await expect( beyondMaximum ).toHaveAttribute(
 			'aria-disabled',
 			'true'

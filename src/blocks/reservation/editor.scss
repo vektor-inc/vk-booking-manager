@@ -1,3 +1,50 @@
 .wp-block-vk-booking-manager-reservation {
 	min-height: 240px;
 }
+
+/* ==========================================================================
+   設定パネルの VK マーク
+   ========================================================================== */
+.vkbm-panel-icon {
+	color: #1e1e1e;
+	margin-left: 4px;
+
+	&.is-active {
+		background: #1e1e1e;
+		color: #fff;
+	}
+}
+
+/* ==========================================================================
+   予約画面での表示パネル
+   ========================================================================== */
+.vkbm-view-visibility-panel {
+
+	&__screens {
+		border: 0;
+		margin: 12px 0 0;
+		padding: 0 0 0 16px;
+	}
+
+	.components-checkbox-control__input[type="checkbox"][aria-disabled="true"] {
+		cursor: not-allowed;
+
+		&:not(:focus) {
+			opacity: 0.5;
+		}
+	}
+}
+
+.components-panel__body.vkbm-view-visibility-panel {
+
+	> .vkbm-view-visibility-panel__editor-note {
+		margin: 24px 0 0;
+	}
+
+	> .vkbm-view-visibility-panel__list-warning {
+
+		+ .vkbm-view-visibility-panel__editor-note {
+			margin-top: 19px;
+		}
+	}
+}

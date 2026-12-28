@@ -373,7 +373,17 @@ class Ticket_Staff_Booking {
 						return new \WP_Error( 'ticket_status_changed', __( 'The reservation status has changed.', 'vk-booking-manager' ) . ' ' . __( 'Reopen the screen and try again.', 'vk-booking-manager' ) );
 					}
 					$locked_guard = self::guard( $id, $member, $menu, $day, $guests, $status );
-					return is_wp_error( $locked_guard ) ? $locked_guard : $save();
+					if ( is_wp_error( $locked_guard ) ) {
+						return $locked_guard;
+					}
+					// 編集画面で決めた占有終了を使い、ロック取得後にも同じ規則で確認する。
+					if ( isset( $target['check_conflict'] ) && is_callable( $target['check_conflict'] ) ) {
+						$conflict = $target['check_conflict']();
+						if ( is_wp_error( $conflict ) ) {
+							return $conflict;
+						}
+					}
+					return $save();
 				},
 				(int) ( $target['resource'] ?? 0 )
 			);
@@ -393,7 +403,12 @@ class Ticket_Staff_Booking {
 			return $locks;
 		}
 		try {
-			if ( isset( $target['start'], $target['end'] ) && \VKBookingManager\Common\Staff_Conflict_Detector::is_staff_in_conflict( $resource, $id, $target['start'], $target['end'], $menu, $guests ) && ! \VKBookingManager\Common\Staff_Conflict_Detector::is_staff_overlap_allowed_in_admin() ) {
+			if ( isset( $target['check_conflict'] ) && is_callable( $target['check_conflict'] ) ) {
+				$conflict = $target['check_conflict']();
+				if ( is_wp_error( $conflict ) ) {
+					return $conflict;
+				}
+			} elseif ( isset( $target['start'], $target['end'] ) && \VKBookingManager\Common\Staff_Conflict_Detector::is_staff_in_conflict( $resource, $id, $target['start'], $target['end'], $menu, $guests ) && ! \VKBookingManager\Common\Staff_Conflict_Detector::is_staff_overlap_allowed_in_admin() ) {
 				return new \WP_Error( 'staff_conflict', __( 'The selected staff is not available.', 'vk-booking-manager' ) );
 			}
 			return Ticket_Booking::save( $member, $menu, $day, $guests, Ticket_Booking::operation( $member, 'admin:' . $id ), $save, $id );

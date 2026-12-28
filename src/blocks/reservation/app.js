@@ -1147,6 +1147,7 @@ export const ReservationApp = ( {
 	const isConfirmScreen =
 		Boolean( queryDefaults.draft ) && ! queryDefaults.reselect;
 	const bodyViewOwnerRef = useRef( {} );
+	const [ menuLoopScrollRequest, requestMenuLoopScroll ] = useState( 0 );
 
 	useEffect( () => {
 		if ( isEditor || bodyViewOwner !== null ) {
@@ -1196,6 +1197,25 @@ export const ReservationApp = ( {
 		isLoggedIn,
 		providerSettings.showMenuList,
 	] );
+
+	useEffect( () => {
+		if ( ! menuLoopScrollRequest ) {
+			return undefined;
+		}
+		// ページが短くなった直後は WebKit がスクロールを打ち消すため、描画を待ってから動かす。
+		let frame = window.requestAnimationFrame( () => {
+			frame = window.requestAnimationFrame( () => {
+				const blockRoot = layoutRef.current?.closest?.(
+					'.vkbm-reservation-block'
+				);
+				( blockRoot || layoutRef.current )?.scrollIntoView( {
+					behavior: 'smooth',
+					block: 'start',
+				} );
+			} );
+		} );
+		return () => window.cancelAnimationFrame( frame );
+	}, [ menuLoopScrollRequest ] );
 	const handleAuthLink = ( mode ) => {
 		if ( typeof window === 'undefined' ) {
 			return;
@@ -3533,16 +3553,7 @@ export const ReservationApp = ( {
 				);
 				setIsDetailView( false );
 			}
-			const blockRoot = layoutRef.current?.closest?.(
-				'.vkbm-reservation-block'
-			);
-			const scrollTarget = blockRoot || layoutRef.current;
-			if ( scrollTarget ) {
-				scrollTarget.scrollIntoView( {
-					behavior: 'smooth',
-					block: 'start',
-				} );
-			}
+			requestMenuLoopScroll( ( current ) => current + 1 );
 		},
 		[ handleMenuChange, isDetailView ]
 	);

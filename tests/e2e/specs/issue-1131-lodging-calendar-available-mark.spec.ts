@@ -309,7 +309,8 @@ test.describe.serial( 'issue #1131: 宿泊カレンダーの ○ の印', () => 
 		).toHaveText( '' );
 
 		// @step 3 日後をチェックアウト日に選ぶ
-		await checkoutOnFullDay.click();
+		// 4 日後の確認で翌月へ移ると、上の locator は翌月の同じ数字の日に当たるため、3 日後の月へ戻して取り直す。
+		await ( await dayButton( page, 3 ) ).click();
 
 		// @check 3 日後は OUT と表示され、凡例はチェックイン日を選ぶ段階の文に戻る
 		await expect(

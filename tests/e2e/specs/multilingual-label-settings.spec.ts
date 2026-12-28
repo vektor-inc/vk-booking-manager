@@ -168,6 +168,9 @@ test.describe
 			wpCliArgs( [ 'plugin', 'install', 'bogo' ], { stdio: 'pipe' } );
 		}
 		wpCliArgs( [ 'plugin', 'activate', 'bogo' ], { stdio: 'pipe' } );
+		// global-setup は Bogo 停止中に URL の対応表（リライトルール）を作るので、有効化後に作り直す。
+		// 作り直さないと /en/booking/ が日本語の /booking/ へ転送される。
+		wpCliArgs( [ 'rewrite', 'flush' ], { stdio: 'pipe' } );
 
 		// @step 日本語の予約ページの英語版を Bogo で作り、公開する（英語版にも予約ブロックが入る）
 		// 前回の実行で残った英語版があれば消してから作り直す（何度実行しても同じ状態にするため）。

@@ -46,9 +46,10 @@ class Staff_Conflict_Detector {
 	 *
 	 * @param string $range_start 期間開始。
 	 * @param string $range_end   期間終了。
+	 * @param bool   $fresh       true なら、このリクエスト内のキャッシュを使わず読み直す。
 	 * @return array<int, array<string, mixed>> 予約データ。
 	 */
-	public static function get_bookings_intersecting_range( string $range_start, string $range_end ): array {
+	public static function get_bookings_intersecting_range( string $range_start, string $range_end, bool $fresh = false ): array {
 		$query = new WP_Query(
 			array(
 				'post_type'      => Booking_Post_Type::POST_TYPE,
@@ -56,6 +57,7 @@ class Staff_Conflict_Detector {
 				'posts_per_page' => -1,
 				'no_found_rows'  => true,
 				'fields'         => 'ids',
+				'cache_results'  => ! $fresh,
 				'meta_query'     => array(
 					'relation' => 'AND',
 					array(
@@ -82,6 +84,11 @@ class Staff_Conflict_Detector {
 				),
 			)
 		);
+		if ( $fresh ) {
+			// 別リクエストの保存ではこのプロセスのキャッシュが消えないため、ロック取得後に古い値で判定しないよう捨てる。
+			wp_cache_delete_multiple( $query->posts, 'posts' );
+			wp_cache_delete_multiple( $query->posts, 'post_meta' );
+		}
 		// 投稿ステータスとメタを一括でキャッシュし、予約件数に比例する問い合わせを防ぐ。
 		_prime_post_caches( $query->posts, false, false );
 		update_meta_cache( 'post', $query->posts );
@@ -210,6 +217,87 @@ class Staff_Conflict_Detector {
 			}
 		}
 		return $staff_ids;
+	}
+
+	/**
+	 * 予約編集向けに、占有時間・サービス時間それぞれの競合とバッファを調べる。
+	 *
+	 * @param int    $post_id     除外する予約ID。
+	 * @param string $start       開始日時。
+	 * @param string $service_end サービス終了日時。
+	 * @param string $total_end   決定済みの占有終了日時。
+	 * @param int    $service_id  メニューID。
+	 * @param int    $guests      人数。
+	 * @return array{ids: array<int>, service_time_conflict_ids: array<int>, buffer_ids: array<int>} 競合担当ID、サービス時間どうしで重なる担当ID、バッファを含む担当ID。
+	 */
+	public static function get_admin_conflicts( int $post_id, string $start, string $service_end, string $total_end, int $service_id, int $guests ): array {
+		$result = array(
+			'ids'                       => array(),
+			'service_time_conflict_ids' => array(),
+			'buffer_ids'                => array(),
+		);
+		$start  = self::normalize_datetime( $start );
+		if ( '' === $start ) {
+			return $result;
+		}
+		// 終了が欠けた予約は get_conflicting_staff_ids() と同じく、開始時点で重なるかを見る。
+		$service_end = self::normalize_datetime( $service_end );
+		$service_end = '' === $service_end ? $start : $service_end;
+		$total_end   = max( $service_end, self::normalize_datetime( $total_end ) );
+		$bookings    = self::get_bookings_intersecting_range( $start, $total_end, true );
+		// サービス時間どうしの比較では双方のバッファを除く。サービス終了が欠けた相手はバッファを区別できないため占有終了を使う。
+		$bookings_without_buffer = array_map(
+			static function ( array $booking ): array {
+				$booking['total_end'] = '' === $booking['service_end'] ? $booking['total_end'] : $booking['service_end'];
+				return $booking;
+			},
+			$bookings
+		);
+		$capacities              = array( $service_id => self::get_menu_capacity( $service_id ) );
+		$nominations             = array( $service_id => Staff_Editor::is_nomination_enabled_for_menu( $service_id ) );
+		$target                  = array(
+			'id'          => $post_id,
+			'start'       => $start,
+			'service_end' => $service_end,
+			'total_end'   => $total_end,
+			'service_id'  => $service_id,
+			'guests'      => $guests,
+		);
+		foreach ( array_unique( array_column( $bookings, 'resource_id' ) ) as $resource_id ) {
+			$target['resource_id'] = (int) $resource_id;
+			$target['total_end']   = $total_end;
+			if ( ! self::detect_reasons( $target, $bookings, $capacities, $nominations ) ) {
+				continue;
+			}
+			$result['ids'][]     = (int) $resource_id;
+			$target['total_end'] = $service_end;
+			if ( self::detect_reasons( $target, $bookings_without_buffer, $capacities, $nominations ) ) {
+				$result['service_time_conflict_ids'][] = (int) $resource_id;
+			}
+			$has_buffer = $total_end > $service_end;
+			foreach ( $bookings as $other ) {
+				if ( $other['id'] !== $post_id && $other['resource_id'] === (int) $resource_id
+					&& in_array( $other['status'], array( 'confirmed', 'pending' ), true )
+					&& 'publish' === $other['post_status'] && $other['total_end'] > $other['service_end']
+					&& self::overlaps( $start, $total_end, $other['start'], self::get_effective_end( $other ), true ) ) {
+					$has_buffer = true;
+					break;
+				}
+			}
+			if ( $has_buffer ) {
+				$result['buffer_ids'][] = (int) $resource_id;
+			}
+		}
+		return $result;
+	}
+
+	/**
+	 * バッファ込みの競合チェックであることを示す共通の補足を返す。
+	 *
+	 * @return string 補足文。
+	 */
+	public static function get_buffer_check_message(): string {
+		return __( 'The post-service buffer is also included in this check.', 'vk-booking-manager' );
 	}
 
 	/**

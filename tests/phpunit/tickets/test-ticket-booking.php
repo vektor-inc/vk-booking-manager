@@ -1222,6 +1222,85 @@ class Ticket_Booking_Test extends WP_UnitTestCase {
 		}
 	}
 
+	/** 管理画面のバッファ競合で、チケット消費・予約メタを進めずに止める。 */
+	public function test_save_post_service_buffer(): void {
+		global $wpdb;
+		$this->grant( 50 );
+		update_post_meta( $this->menu, '_vkbm_buffer_after_minutes', 20 );
+		$settings = get_option( \VKBookingManager\ProviderSettings\Settings_Repository::OPTION_KEY, array() );
+		$rows = array(
+			'初回消費とバッファ保存' => array( 'save' => true ),
+			'初回消費前のバッファ競合' => array( 'conflict' => true, 'save' => false ),
+			'初回消費のロック取得までに別予約の状態が変わる' => array( 'race' => 'status', 'save' => false ),
+			'初回消費のロック取得までに別予約が時間内へ入る' => array( 'race' => 'service_start', 'save' => false ),
+			'消費済み予約のメモ保存' => array( 'used' => true, 'conflict' => true, 'save' => true ),
+			'消費済み予約の担当変更' => array( 'used' => true, 'staff_change' => true, 'conflict' => true, 'save' => false ),
+			'消費済み予約もロック取得後に状態を再確認' => array( 'used' => true, 'staff_change' => true, 'race' => 'status', 'save' => false ),
+			'消費済み予約もロック取得後に時間を再確認' => array( 'used' => true, 'staff_change' => true, 'race' => 'service_start', 'save' => false ),
+			'重複許可なら初回消費して警告' => array( 'conflict' => true, 'allow' => true, 'save' => true ),
+		);
+		try {
+			foreach ( $rows as $name => $case ) {
+				$_POST = array();
+				update_option( \VKBookingManager\ProviderSettings\Settings_Repository::OPTION_KEY, array_merge( (array) $settings, array( 'provider_allow_staff_overlap_admin' => $case['allow'] ?? false ) ) );
+				$used = ! empty( $case['used'] );
+				$id = $used ? $this->book() : self::factory()->post->create( array( 'post_type' => 'vkbm_booking', 'post_status' => 'publish', 'post_author' => $this->member ) );
+				$this->ticket_booking_fields( $id );
+				$staff = (int) get_post_meta( $id, '_vkbm_booking_resource_id', true );
+				update_post_meta( $id, '_vkbm_booking_total_end', $this->day . ' 11:20:00' );
+				if ( $used ) {
+					update_post_meta( $id, '_vkbm_booking_status', 'confirmed' );
+				}
+				$peer = self::factory()->post->create( array( 'post_type' => 'vkbm_booking', 'post_status' => 'publish' ) );
+				foreach ( array( 'service_start' => $this->day . ' 11:10:00', 'service_end' => $this->day . ' 12:00:00', 'total_end' => $this->day . ' 12:00:00', 'resource_id' => $staff, 'service_id' => 0, 'guests' => 1, 'status' => ! empty( $case['conflict'] ) || 'service_start' === ( $case['race'] ?? '' ) ? 'confirmed' : 'cancelled' ) as $key => $value ) {
+					update_post_meta( $peer, '_vkbm_booking_' . $key, $value );
+				}
+				if ( 'service_start' === ( $case['race'] ?? '' ) ) {
+					update_post_meta( $peer, '_vkbm_booking_service_start', $this->day . ' 11:30:00' );
+				}
+				if ( ! empty( $case['staff_change'] ) ) {
+					update_post_meta( $id, '_vkbm_booking_resource_id', 999999 );
+				}
+				$before = get_post_meta( $id );
+				$movements = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}vkbm_ticket_movements WHERE booking_id = %d", $id ) );
+				$_POST = array( '_vkbm_booking_meta_nonce' => wp_create_nonce( 'vkbm_booking_meta' ), 'vkbm_booking' => array( 'date' => $this->day, 'start_time' => '10:00', 'end_time' => '11:00', 'service_id' => $this->menu, 'resource_id' => $staff, 'guests' => 1, 'status' => 'confirmed', 'author_id' => $this->member, 'note' => $name ) );
+				$injected = false;
+				// 保存前チェックの後、スタッフのロックを取る瞬間に別予約が有効になる状況を作る。
+				$race = function ( $sql ) use ( $wpdb, $case, $peer, $staff, &$injected ) {
+					if ( ! empty( $case['race'] ) && ! $injected && str_contains( $sql, 'INSERT IGNORE INTO' ) && str_contains( $sql, 'vkbm_booking_mutex_staff_' . $staff ) ) {
+						$injected = true;
+						// 別リクエストの保存を再現するため、このプロセスのキャッシュを消さずに書き換える。
+						$wpdb->update( $wpdb->postmeta, array( 'meta_value' => 'status' === $case['race'] ? 'confirmed' : $this->day . ' 11:10:00' ), array( 'post_id' => $peer, 'meta_key' => '_vkbm_booking_' . $case['race'] ) );
+					}
+					return $sql;
+				};
+				add_filter( 'query', $race );
+				try {
+					( new \VKBookingManager\Bookings\Booking_Admin() )->save_post( $id, get_post( $id ) );
+				} finally {
+					remove_filter( 'query', $race );
+					$_POST = array();
+				}
+				$this->assertSame( ! empty( $case['race'] ), $injected, $name );
+				$this->assertSame( $case['save'] ? $name : '', get_post_meta( $id, '_vkbm_booking_note', true ), $name );
+				$this->assertSame( $this->day . ' 11:20:00', get_post_meta( $id, '_vkbm_booking_total_end', true ), $name );
+				$this->assertSame( $movements + ( ! $used && $case['save'] ? 1 : 0 ), (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}vkbm_ticket_movements WHERE booking_id = %d", $id ) ), $name );
+				if ( ! $case['save'] ) {
+					$after = get_post_meta( $id );
+					foreach ( $before as $key => $value ) {
+						$this->assertSame( $value, $after[ $key ] ?? array(), $name . '/' . $key );
+					}
+				}
+				if ( ! empty( $case['conflict'] ) || ! empty( $case['race'] ) ) {
+					$notice = get_transient( 'vkbm_booking_staff_conflict_' . get_current_user_id() . '_' . $id );
+					$this->assertStringContainsString( 'The post-service buffer is also included in this check.', $notice['notices'][0]['message'], $name );
+				}
+			}
+		} finally {
+			update_option( \VKBookingManager\ProviderSettings\Settings_Repository::OPTION_KEY, $settings );
+		}
+	}
+
 	/** @title #1342 古い状態の保存を拒否し、開き直した復帰だけ許可する */
 	public function test_save_expected_status(): void {
 		$this->grant( 20 );
@@ -1679,7 +1758,7 @@ class Ticket_Booking_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * @title #1342 予約編集で同じメニューの有効な終了日時にだけバッファを移す。
+	 * @title #1362 チケット予約も共通の占有終了の保持・移送規則を使う。
 	 *
 	 * @return void
 	 */
@@ -2214,11 +2293,12 @@ class Ticket_Booking_Test extends WP_UnitTestCase {
 			 * @param string $end_at 終了。
 			 * @param int $service_id メニュー。
 			 * @param int $guests 人数。
+			 * @param string $status 状態。
 			 * @return array 競合担当。
 			 */
-			protected function get_conflicting_staff_ids( int $post_id, string $start_at, string $end_at, int $service_id = 0, int $guests = 1 ): array {
+			protected function get_staff_conflict_preview( int $post_id, string $start_at, string $end_at, int $service_id, int $guests, string $status ): array {
 				$this->checked_menu = $service_id;
-				return array();
+				return array( 'ids' => array(), 'buffer_ids' => array(), 'warning_ids' => array() );
 			}
 		};
 		$original = $_POST;

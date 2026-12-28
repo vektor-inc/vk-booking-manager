@@ -1150,6 +1150,54 @@
 			"Breakdown by night": [
 				"泊ごとの内訳"
 			],
+			"To hide this block on this screen, select another screen first.": [
+				"この画面で隠すには、先にほかの画面を選んでください。"
+			],
+			"Menu list": [
+				"メニュー一覧"
+			],
+			"Menu details": [
+				"メニュー詳細"
+			],
+			"Menu and date selection": [
+				"メニュー・日時の選択"
+			],
+			"Booking confirmation": [
+				"予約内容の確認"
+			],
+			"Log in and register": [
+				"ログイン・新規登録"
+			],
+			"Account and booking history": [
+				"会員情報・予約履歴"
+			],
+			"Visibility on booking screens": [
+				"予約画面での表示"
+			],
+			"This block contains a reservation block, so it cannot be hidden.": [
+				"このブロックには予約ブロックが含まれるため、非表示にできません。"
+			],
+			"Show on": [
+				"表示する画面"
+			],
+			"All screens": [
+				"すべての画面"
+			],
+			"Menu list only": [
+				"メニュー一覧のみ"
+			],
+			"Choose screens": [
+				"画面を選ぶ"
+			],
+			"If the menu list is disabled in Booking Manager settings, this block will rarely appear.": [
+				"BM 設定でメニュー一覧を表示しない場合、このブロックはほぼ表示されません。"
+			],
+			"Visible screens": [
+				"表示する画面"
+			],
+			"Blocks are always visible in the editor.": [
+				"編集画面では常に表示されます。"
+			],
 			"Name of the person receiving the service": [
 				"ご利用になる方のお名前"
 			],

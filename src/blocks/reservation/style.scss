@@ -1,6 +1,33 @@
 @use "../../../assets/scss/breakpoints" as *;
 @use "../../../assets/scss/mixins" as *;
 
+/* ==========================================================================
+   予約画面ごとのブロック表示
+   ========================================================================== */
+body.vkbm-view-list .vkbm-hide-view-list {
+	display: none !important;
+}
+
+body.vkbm-view-detail .vkbm-hide-view-detail {
+	display: none !important;
+}
+
+body.vkbm-view-booking .vkbm-hide-view-booking {
+	display: none !important;
+}
+
+body.vkbm-view-confirm .vkbm-hide-view-confirm {
+	display: none !important;
+}
+
+body.vkbm-view-auth .vkbm-hide-view-auth {
+	display: none !important;
+}
+
+body.vkbm-view-account .vkbm-hide-view-account {
+	display: none !important;
+}
+
 // 絞り込み検索の 1 行入力欄（日付・泊数・メニュー・客室）の外形の高さ。タップ領域 44px 以上を満たす。
 $vkbm-plan-summary-control-height: 44px;
 

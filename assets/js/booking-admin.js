@@ -37,6 +37,13 @@
 					.filter( Boolean )
 			);
 
+			let warningIds = new Set(
+				( resourceSelect.dataset.warningStaffIds || '' ).split( ',' )
+			);
+			let bufferIds = new Set(
+				( resourceSelect.dataset.bufferStaffIds || '' ).split( ',' )
+			);
+
 			// #446: 担当スタッフのプルダウン直下に出す「除外されている」注記。
 			// 除外一覧に含まれ、かつ選択中でないリソースで、選択肢として実際に存在するものが
 			// 1件以上あるときだけ表示する（PHP初期描画と同じ判定基準）。
@@ -132,6 +139,29 @@
 					isStaffCheckTargetStatus( currentStatus ) &&
 					currentValue !== '0' &&
 					conflictIds.has( currentValue );
+				// 保存できる重複と、保存を止める重複をサーバーと同じ区分で案内する。
+				if ( conflictWarning.dataset.errorText ) {
+					const isWarning = warningIds.has( currentValue );
+					conflictWarning.textContent =
+						( isWarning
+							? conflictWarning.dataset.warningText
+							: conflictWarning.dataset.errorText ) +
+						( bufferIds.has( currentValue )
+							? ' ' + conflictWarning.dataset.bufferText
+							: '' );
+					conflictWarning.classList.toggle(
+						'vkbm-alert__warning',
+						isWarning
+					);
+					conflictWarning.classList.toggle(
+						'vkbm-alert__danger',
+						! isWarning
+					);
+					conflictWarning.setAttribute(
+						'role',
+						isWarning ? 'status' : 'alert'
+					);
+				}
 				conflictWarning.hidden = ! isConflicting;
 				setResourceDescribedBy(
 					'vkbm-booking-resource-conflict-warning',
@@ -139,7 +169,7 @@
 				);
 			};
 
-			// 同じ時間帯に別予約があるスタッフを候補から非表示・選択不可にする（選択中の値は常に表示）。
+			// 同じ時間帯に別予約があるスタッフを候補から非表示・選択不可にする（選択中の値と、警告だけで保存できる保存済みの担当は表示）。
 			// #446: あわせて、実際に隠れた選択肢の数を数えて除外の注記の表示・非表示を切り替え、
 			// 選択中の担当者自身が除外一覧に含まれるかどうかで競合警告の表示・非表示も切り替える。
 			const updateStaffOptions = function () {
@@ -151,9 +181,14 @@
 						if ( option.value === '0' ) {
 							return;
 						}
+						// 保存済みの担当は、警告だけで保存できるなら別の担当から戻せるよう残す。
+						const canReturnToSaved =
+							option.defaultSelected &&
+							warningIds.has( option.value );
 						const exclude =
 							option.value !== current &&
-							conflictIds.has( option.value );
+							conflictIds.has( option.value ) &&
+							! canReturnToSaved;
 						option.hidden = exclude;
 						option.disabled = exclude;
 						if ( exclude ) {
@@ -273,6 +308,7 @@
 								'[name="vkbm_booking[service_id]"]'
 						  )?.value || '0'
 				);
+				body.set( 'status', statusSelect ? statusSelect.value : '' );
 				body.set( 'date', dateField ? dateField.value : '' );
 				body.set( 'start_time', startField ? startField.value : '' );
 				body.set( 'end_time', endField ? endField.value : '' );
@@ -313,6 +349,12 @@
 									return String( value );
 								} )
 							);
+							warningIds = new Set(
+								( json.data.warning_ids || [] ).map( String )
+							);
+							bufferIds = new Set(
+								( json.data.buffer_ids || [] ).map( String )
+							);
 							updateStaffOptions();
 						}
 					} )
@@ -348,6 +390,7 @@
 				startField,
 				endField,
 				guestsField,
+				statusSelect,
 				serviceToggle,
 				serviceSelect,
 			].forEach( function ( field ) {

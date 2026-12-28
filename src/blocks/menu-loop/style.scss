@@ -161,11 +161,12 @@
 
 .vkbm-menu-loop__card-categories li {
 	border-radius: var(--vkbm--radius--sm, 4px);
-	color: inherit;
+	// 本文色 #333 なら、どの primary でも白背景で 4.5:1 以上を保つ。
+	color: color-mix(in srgb, var(--vkbm--color--primary, #2563eb) 30%, currentcolor);
 	font-size: 0.75rem;
 	line-height: 1;
 	padding: 3px 0.55rem;
-	background-color: color-mix(in srgb, var(--wp--preset--color--primary, #2563eb) 15%, transparent);
+	background-color: color-mix(in srgb, var(--vkbm--color--primary, #2563eb) 15%, transparent);
 }
 
 .vkbm-menu-loop__card-title {
@@ -470,7 +471,8 @@
 
 // 料金側は単一料金と同じトーンで強調する。金額と単位（「¥7,000〜 / 1名・1泊」）は
 // .vkbm-price-chunk ごとに折り返さない塊にし、幅が足りないときは「 / 」の境目で折り返す。
-// color / font-size / font-weight は .vkbm-menu-loop__card-price（単一料金表示）と値をそろえている。
+// color / font-size / font-weight は .vkbm-menu-loop__card-price（単一料金表示）と
+// 値をそろえている。
 // 片方だけ変えないこと。
 .vkbm-menu-loop__card-prices-value {
 	flex: 0 1 auto;
@@ -481,11 +483,15 @@
 	margin: 0;
 }
 
-// 価格の色。既定は #d11c1c だが、ダーク系テーマの背景（Twenty Twenty-Four の #272727 など）では約 2.8:1 で読めない。
+// 価格の色。既定は #d11c1c だが、ダーク系テーマの背景
+// （Twenty Twenty-Four の #272727 など）では約 2.8:1 で読めない。
 // カードの背景は透明でテーマの背景に従うため、文字色（親から継承した色）の明るさに合わせて
-// 同じ赤系の色相のまま明るさだけ変える。明度は 0.56〜0.78 の範囲に収める。濃い文字色（明るいテーマ）では下限 0.56 の赤（#cc3430。白地で 5.12:1）、
-// 明るい文字色（ダーク系テーマ）では明度 0.75〜0.78 の赤になる。ダーク系テーマでは #272727 上で 5.68:1 以上、#333 上で 4.80:1 以上
-// （色域外の扱いを、CSS Color 4 の色域マッピング・単純な切り捨て・彩度低減の3方式で計算した最小値。最も厳しい #333 上の #ddd の文字色では
+// 同じ赤系の色相のまま明るさだけ変える。明度は 0.56〜0.78 の範囲に収める。
+// 濃い文字色（明るいテーマ）では下限 0.56 の赤（#cc3430。白地で 5.12:1）、
+// 明るい文字色（ダーク系テーマ）では明度 0.75〜0.78 の赤になる。
+// ダーク系テーマでは #272727 上で 5.68:1 以上、#333 上で 4.80:1 以上
+// （色域外の扱いを、CSS Color 4 の色域マッピング・単純な切り捨て・彩度低減の3方式で計算した最小値。
+// 最も厳しい #333 上の #ddd の文字色では
 // CSS Color 4 の色域マッピングで 4.99:1、単純な切り捨てで 4.80:1）。
 // 相対色構文に非対応のブラウザでは @supports ごと無視され、上の #d11c1c のままになる（color-mix は使わない）。
 // 設定側で --vkbm--color--menu-card-price を指定した場合はその色を優先する。
@@ -497,7 +503,8 @@
 	}
 }
 
-// 税込みラベルはカード表示の料金（単一料金・料金区分一覧）の下に右寄せで 1 回だけ表示する。テキスト表示は .vkbm-menu-loop__card-price-tax（金額の直後）を使う。
+// 税込みラベルはカード表示の料金（単一料金・料金区分一覧）の下に右寄せで 1 回だけ表示する。
+// テキスト表示は .vkbm-menu-loop__card-price-tax（金額の直後）を使う。
 .vkbm-menu-loop__card-prices-tax {
 	font-size: var(--vkbm--font-size--xs);
 	font-weight: 400;

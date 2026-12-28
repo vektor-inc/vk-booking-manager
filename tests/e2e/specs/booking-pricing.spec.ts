@@ -9,6 +9,7 @@ import {
 	createShiftForMonth,
 	getCurrentAndNextTokyoMonths,
 } from '../utils/helpers';
+import { deleteBookingLinkedFixtures } from '../utils/booking-cleanup';
 import { selectAvailableCalendarDay } from '../utils/calendar-helpers';
 test.describe( '料金区分 #279', () => {
 	/**
@@ -471,69 +472,55 @@ test.describe( '指名切替 #317', () => {
 
 	let restoreSettings: ( () => void ) | undefined;
 	let pricedMenuId = '';
-	// 共有スタッフの指名料メタの退避先。afterAll で確実に元へ戻し、他 spec への状態リークを防ぐ。
-	// Holds the shared staff's original nomination-fee meta so afterAll can restore it
-	// and avoid leaking state into other specs that reuse the same staff.
-	let originalNominationFee = '';
-	let nominationStaffId = '';
+	let pricedStaffId = '';
 
 	/**
-	 * 共有スタッフの現在の指名料メタ（`_vkbm_nomination_fee`）を読み出して退避し、
-	 * テスト用の指名料（NOMINATION_FEE）を書き込む。退避値は afterAll で復元する。
-	 * 未設定の場合は空文字を退避し、復元時にメタを削除する。
+	 * この spec 専用のスタッフ（指名料あり）を作成し、当月と翌月のシフトを登録する。
+	 * 共有スタッフを使うと、先に走った spec の予約で最初の時間枠が埋まっていて予約に進めないことがある。
 	 *
-	 * Save the shared staff's current nomination-fee meta, then write the test value.
-	 * The saved value is restored in afterAll (an empty saved value means the meta was
-	 * unset and is deleted on restore).
+	 * @return スタッフの post ID（数値文字列）
 	 */
-	function seedStaffNominationFee(): void {
-		nominationStaffId = getStaffId();
-		originalNominationFee = wpEvalPhp(
-			`echo base64_encode( serialize( get_post_meta( ${ Number(
-				nominationStaffId
-			) }, '_vkbm_nomination_fee', false ) ) );`
-		).trim();
-		wpEvalPhp(
-			`update_post_meta( ${ Number(
-				nominationStaffId
-			) }, '_vkbm_nomination_fee', ${ NOMINATION_FEE } );`
-		);
-	}
-
-	/**
-	 * seedStaffNominationFee で退避したスタッフの指名料メタを元の状態へ復元する。
-	 * 退避値が空（＝元々未設定）の場合はメタを削除する。
-	 *
-	 * Restore the staff's nomination-fee meta saved by seedStaffNominationFee.
-	 * Delete the meta when the saved value was empty (i.e. it was originally unset).
-	 */
-	function restoreStaffNominationFee(): void {
-		if ( ! nominationStaffId || ! originalNominationFee ) {
-			return;
+	function seedPricedStaff(): string {
+		const id = wpEvalPhp( `
+		$id = wp_insert_post( array(
+			'post_type'   => 'vkbm_resource',
+			'post_status' => 'publish',
+			'post_title'  => 'E2E317 Staff',
+		) );
+		if ( is_wp_error( $id ) || ! $id ) { echo 'Error'; return; }
+		update_post_meta( $id, '_vkbm_nomination_fee', ${ NOMINATION_FEE } );
+		echo $id;
+	` ).trim();
+		if ( ! /^\d+$/.test( id ) || Number( id ) <= 0 ) {
+			throw new Error( `Priced staff seeding failed: "${ id }"` );
 		}
-		wpEvalPhp(
-			`$values = unserialize( base64_decode( '${ originalNominationFee }' ) ); delete_post_meta( ${ Number(
-				nominationStaffId
-			) }, '_vkbm_nomination_fee' ); foreach ( $values as $value ) { add_post_meta( ${ Number(
-				nominationStaffId
-			) }, '_vkbm_nomination_fee', $value ); }`
-		);
-		nominationStaffId = '';
+		return id;
 	}
 
 	/**
-	 * 料金付き単価メニュー（基本料金 5000）を作成し、グローバルセットアップ済みのスタッフを
-	 * 割り当てる。同名メニューがあれば作り直す（冪等）。
-	 * スタッフの指名料は seedStaffNominationFee で別途設定・退避する。
+	 * 専用スタッフのシフトを消してから、メニューとスタッフを消す。
+	 */
+	function cleanupPricedData(): void {
+		if ( pricedStaffId ) {
+			wpEvalPhp( `
+			foreach ( get_posts( array( 'post_type' => 'vkbm_shift', 'post_status' => 'any', 'numberposts' => -1, 'fields' => 'ids', 'meta_key' => '_vkbm_shift_resource_id', 'meta_value' => ${ Number(
+				pricedStaffId
+			) } ) ) as $id ) { wp_delete_post( $id, true ); }
+		` );
+		}
+		deleteBookingLinkedFixtures( [ pricedMenuId ], [ pricedStaffId ] );
+		pricedMenuId = '';
+		pricedStaffId = '';
+	}
+
+	/**
+	 * 料金付き単価メニュー（基本料金 5000）を作成し、専用スタッフを割り当てる。
 	 *
 	 * @return 作成したサービスメニューの post ID（数値文字列）
 	 */
 	function seedPricedMenu(): string {
-		const staffId = getStaffId();
 		const phpCode = `
-		$staff_id = ${ Number.parseInt( staffId, 10 ) };
-
-		// 既存の同名メニューを削除して決定的な状態にする。
+		$staff_id = ${ Number.parseInt( pricedStaffId, 10 ) };
 
 		$menu_id = wp_insert_post( array(
 			'post_type'   => 'vkbm_service_menu',
@@ -628,25 +615,18 @@ test.describe( '指名切替 #317', () => {
 
 		test.beforeAll( () => {
 			restoreSettings = snapshotProviderSettings();
-			// 共有スタッフの指名料メタを退避してからテスト値を書き込む。
-			// @step 管理画面でスタッフの指名料を 1,500円にしておく
-			seedStaffNominationFee();
+			// @step 指名料 1,500円のスタッフ「E2E317 Staff」を作成し、今月と来月のシフトを登録しておく
+			pricedStaffId = seedPricedStaff();
+			for ( const { year, month } of getCurrentAndNextTokyoMonths() ) {
+				createShiftForMonth( pricedStaffId, year, month );
+			}
 			// @step そのスタッフを担当にした基本料金 5,000円の「Priced Menu 317」を作成しておく
 			pricedMenuId = seedPricedMenu();
 		} );
 
 		test.afterAll( () => {
 			restoreSettings?.();
-			restoreStaffNominationFee();
-			// テストデータを削除し、指名料メタ・指名設定を元の状態へ復元してテスト間の状態漏れを防ぐ。
-			if ( pricedMenuId ) {
-				wpCliArgs( [ 'post', 'delete', pricedMenuId, '--force' ], {
-					stdio: 'ignore',
-				} );
-				pricedMenuId = '';
-			}
-			// 共有スタッフの指名料メタを元へ戻す（他 spec への状態リーク防止）。
-			restoreStaffNominationFee();
+			cleanupPricedData();
 		} );
 
 		// @title #317: 指名ONとOFFの確認画面の料金比較

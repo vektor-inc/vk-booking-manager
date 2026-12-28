@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
-"Project-Id-Version: VK Booking Manager Pro 3.25.0\n"
+"Project-Id-Version: VK Booking Manager Pro 3.26.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/vk-booking-manager\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-24T14:35:26+00:00\n"
+"POT-Creation-Date: 2026-12-28T02:56:56+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.10.0\n"
 "X-Domain: vk-booking-manager\n"
@@ -639,7 +639,7 @@ msgstr ""
 #: src/integrations/google-calendar/class-google-calendar-settings-panel.php:465
 #: src/resources/class-resource-delete-guard.php:275
 #: src/resources/class-service-menu-delete-guard.php:244
-#: src/blocks/reservation/app.js:4193
+#: src/blocks/reservation/app.js:4204
 #: src/blocks/reservation/booking-confirm-app.js:3068
 msgid "Cancel"
 msgstr ""
@@ -835,8 +835,8 @@ msgstr ""
 #: src/resources/resource-labels.php:132
 #: src/blocks/reservation/app.js:683
 #: src/blocks/reservation/app.js:684
-#: src/blocks/reservation/app.js:1317
-#: src/blocks/reservation/app.js:1326
+#: src/blocks/reservation/app.js:1337
+#: src/blocks/reservation/app.js:1346
 #: src/blocks/reservation/booking-confirm-app.js:332
 #: src/blocks/reservation/booking-confirm-app.js:743
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:581
@@ -861,7 +861,7 @@ msgstr ""
 #: src/provider-settings/class-settings-repository.php:148
 #: src/resources/resource-labels.php:492
 #: src/blocks/reservation/app.js:686
-#: src/blocks/reservation/app.js:1333
+#: src/blocks/reservation/app.js:1353
 #: src/blocks/reservation/booking-confirm-app.js:335
 #: src/blocks/reservation/booking-ui/daily-slot-list.js:153
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:793
@@ -875,7 +875,7 @@ msgstr ""
 #: src/staff/class-staff-editor-pro.php:336
 #: src/staff/class-staff-editor.php:347
 #: src/blocks/reservation/app.js:687
-#: src/blocks/reservation/app.js:1338
+#: src/blocks/reservation/app.js:1358
 #: src/blocks/reservation/booking-confirm-app.js:338
 msgid "Nomination fee"
 msgstr ""
@@ -892,7 +892,7 @@ msgstr ""
 #: src/provider-settings/class-settings-repository.php:151
 #: src/resources/resource-labels.php:566
 #: src/blocks/reservation/app.js:703
-#: src/blocks/reservation/app.js:1367
+#: src/blocks/reservation/app.js:1387
 #: src/blocks/reservation/booking-confirm-app.js:341
 #: src/blocks/reservation/components/booking-summary-items.js:329
 msgid "Other conditions"
@@ -976,7 +976,7 @@ msgid "It is used as the sender name of notification emails and in the header."
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:1243
-#: src/bookings/class-booking-admin.php:1427
+#: src/bookings/class-booking-admin.php:1432
 #: src/bookings/class-booking-anonymizer.php:197
 #: src/bookings/class-booking-privacy-exporter.php:90
 #: src/bookings/class-booking-privacy-exporter.php:157
@@ -1745,9 +1745,9 @@ msgstr ""
 #: src/admin/class-provider-settings-page.php:2355
 #: src/admin/class-provider-settings-page.php:2419
 #: src/admin/class-provider-settings-page.php:4234
-#: src/bookings/class-booking-admin.php:807
-#: src/bookings/class-booking-admin.php:1878
-#: src/bookings/class-booking-admin.php:2180
+#: src/bookings/class-booking-admin.php:813
+#: src/bookings/class-booking-admin.php:1982
+#: src/bookings/class-booking-admin.php:2284
 #: src/bookings/class-booking-privacy-exporter.php:83
 msgid "Reservation status"
 msgstr ""
@@ -2313,8 +2313,8 @@ msgid "Service menu term"
 msgstr ""
 
 #: src/admin/class-provider-settings-page.php:3057
-#: src/bookings/class-booking-admin.php:1200
-#: src/bookings/class-booking-admin.php:1876
+#: src/bookings/class-booking-admin.php:1205
+#: src/bookings/class-booking-admin.php:1980
 #: src/bookings/class-booking-privacy-exporter.php:100
 #: src/multilingual/class-multilingual-settings-panel.php:552
 #: src/resources/resource-labels.php:619
@@ -3477,8 +3477,8 @@ msgstr ""
 #: src/admin/class-provider-settings-page.php:5481
 #: src/admin/class-provider-settings-page.php:5660
 #: src/admin/class-service-menu-editor.php:1446
-#: src/bookings/class-booking-admin.php:1442
-#: src/bookings/class-booking-admin.php:1457
+#: src/bookings/class-booking-admin.php:1447
+#: src/bookings/class-booking-admin.php:1462
 #: src/common/class-weekday-rule.php:180
 #: src/resources/class-resource-schedule-meta-box.php:298
 #: src/shifts/class-shift-editor.php:280
@@ -4289,7 +4289,7 @@ msgstr ""
 
 #: src/admin/class-service-menu-editor.php:1338
 #: src/blocks/class-menu-loop-block.php:1740
-#: src/bookings/class-booking-admin.php:839
+#: src/bookings/class-booking-admin.php:845
 #: src/post-types/class-service-menu-post-type.php:595
 #: src/post-types/class-service-menu-post-type.php:1157
 msgid "Reservation date"
@@ -4649,8 +4649,8 @@ msgstr ""
 
 #: src/admin/class-service-menu-editor.php:2083
 #: src/integrations/ai-connector/class-service-menu-fields.php:197
-#: src/blocks/reservation/app.js:2618
-#: src/blocks/reservation/app.js:5481
+#: src/blocks/reservation/app.js:2638
+#: src/blocks/reservation/app.js:5492
 #: src/blocks/reservation/booking-confirm-app.js:3332
 msgid "Private booking fee"
 msgstr ""
@@ -4954,7 +4954,7 @@ msgid "Days on Sale not registered"
 msgstr ""
 
 #: src/admin/class-setup-notices.php:1176
-#: src/availability/class-availability-service.php:2798
+#: src/availability/class-availability-service.php:2799
 msgid "Shift not registered"
 msgstr ""
 
@@ -5128,7 +5128,7 @@ msgstr ""
 #: src/admin/class-shift-dashboard-page.php:221
 #: src/admin/class-shift-dashboard-page.php:2272
 #: src/admin/class-shift-dashboard-page.php:3040
-#: src/bookings/class-booking-admin.php:3204
+#: src/bookings/class-booking-admin.php:3325
 #: src/notifications/class-booking-notification-service.php:1455
 msgid "Confirmed"
 msgstr ""
@@ -5228,7 +5228,7 @@ msgid "Schedule table (scrollable horizontally)"
 msgstr ""
 
 #: src/admin/class-shift-dashboard-page.php:386
-#: src/bookings/class-booking-admin.php:845
+#: src/bookings/class-booking-admin.php:851
 #: src/shifts/class-shift-editor.php:213
 msgid "time"
 msgstr ""
@@ -5247,9 +5247,9 @@ msgstr ""
 #: src/admin/class-shift-dashboard-page.php:498
 #: src/admin/class-shift-dashboard-page.php:2164
 #: src/admin/class-shift-dashboard-page.php:2223
-#: src/bookings/class-booking-admin.php:1060
-#: src/bookings/class-booking-admin.php:1910
-#: src/bookings/class-booking-admin.php:1918
+#: src/bookings/class-booking-admin.php:1065
+#: src/bookings/class-booking-admin.php:2014
+#: src/bookings/class-booking-admin.php:2022
 #: src/common/class-booking-custom-fields.php:662
 #: src/integrations/google-calendar/class-google-calendar-event-builder.php:146
 #: src/notifications/class-booking-notification-service.php:1519
@@ -5289,7 +5289,7 @@ msgstr ""
 #: src/admin/class-shift-dashboard-page.php:603
 #: src/blocks/class-menu-loop-block.php:1436
 #: src/blocks/class-policy-links-block.php:191
-#: src/bookings/class-booking-admin.php:3497
+#: src/bookings/class-booking-admin.php:3618
 #: src/resources/class-resource-delete-guard.php:286
 #: src/resources/class-service-menu-delete-guard.php:253
 #: src/blocks/reservation/components/policy-modal.js:107
@@ -5347,7 +5347,7 @@ msgstr ""
 #: src/admin/class-shift-dashboard-page.php:1712
 #: src/admin/class-shift-dashboard-page.php:1851
 #: src/admin/class-shift-dashboard-page.php:1975
-#: src/bookings/class-booking-admin.php:1960
+#: src/bookings/class-booking-admin.php:2064
 msgid "Name not entered"
 msgstr ""
 
@@ -5428,11 +5428,11 @@ msgstr ""
 #. translators: %1$s: Provider name, %2$s: Booking status label.
 #: src/admin/class-shift-dashboard-page.php:2152
 #: src/admin/class-shift-dashboard-page.php:3041
-#: src/bookings/class-booking-admin.php:3205
+#: src/bookings/class-booking-admin.php:3326
 #: src/notifications/class-booking-notification-service.php:1447
 #: src/notifications/class-booking-notification-service.php:1448
 #: src/notifications/class-booking-notification-service.php:1483
-#: src/blocks/reservation/app.js:4148
+#: src/blocks/reservation/app.js:4159
 msgid "Pending"
 msgstr ""
 
@@ -5607,16 +5607,16 @@ msgid "Customer flag: %s"
 msgstr ""
 
 #: src/admin/class-shift-dashboard-page.php:3042
-#: src/bookings/class-booking-admin.php:3206
+#: src/bookings/class-booking-admin.php:3327
 #: src/notifications/class-booking-notification-service.php:1476
 #: src/notifications/class-booking-notification-service.php:1746
-#: src/blocks/reservation/app.js:4153
+#: src/blocks/reservation/app.js:4164
 #: src/blocks/reservation/booking-confirm-app.js:3014
 msgid "Cancelled"
 msgstr ""
 
 #: src/admin/class-shift-dashboard-page.php:3043
-#: src/bookings/class-booking-admin.php:3207
+#: src/bookings/class-booking-admin.php:3328
 msgid "No-show"
 msgstr ""
 
@@ -5646,8 +5646,8 @@ msgstr ""
 
 #: src/admin/class-user-profile-fields.php:108
 #: src/auth/class-auth-shortcodes.php:1767
-#: src/bookings/class-booking-admin.php:1403
-#: src/bookings/class-booking-admin.php:1413
+#: src/bookings/class-booking-admin.php:1408
+#: src/bookings/class-booking-admin.php:1418
 #: src/bookings/class-booking-anonymizer.php:193
 msgid "telephone number"
 msgstr ""
@@ -5694,7 +5694,7 @@ msgstr ""
 
 #: src/admin/class-user-profile-fields.php:154
 #: src/auth/class-auth-shortcodes.php:1776
-#: src/bookings/class-booking-admin.php:1430
+#: src/bookings/class-booking-admin.php:1435
 #: src/blocks/reservation/components/customer-address-field.js:58
 msgid "Address (optional)"
 msgstr ""
@@ -6117,7 +6117,7 @@ msgid "Telephone number"
 msgstr ""
 
 #: src/auth/class-auth-shortcodes.php:1545
-#: src/blocks/reservation/app.js:4076
+#: src/blocks/reservation/app.js:4087
 msgid "I agree to the terms of use"
 msgstr ""
 
@@ -6153,8 +6153,8 @@ msgid "Edit user information"
 msgstr ""
 
 #: src/auth/class-auth-shortcodes.php:1745
-#: src/bookings/class-booking-admin.php:1404
-#: src/bookings/class-booking-admin.php:1419
+#: src/bookings/class-booking-admin.php:1409
+#: src/bookings/class-booking-admin.php:1424
 #: src/bookings/class-booking-anonymizer.php:201
 msgid "email address"
 msgstr ""
@@ -6425,7 +6425,7 @@ msgid "Please enter your username (or email address)."
 msgstr ""
 
 #: src/auth/class-email-verification.php:367
-#: src/bookings/class-booking-admin.php:568
+#: src/bookings/class-booking-admin.php:574
 msgid "Email unconfirmed"
 msgstr ""
 
@@ -6573,7 +6573,7 @@ msgstr ""
 #. translators: %s: menu term set in the settings (e.g. Plan).
 #. translators: %s: resource label (singular), e.g. "Room".
 #: src/availability/class-availability-service.php:1143
-#: src/availability/class-availability-service.php:3328
+#: src/availability/class-availability-service.php:3329
 msgid "The specified %s was not found."
 msgstr ""
 
@@ -6635,57 +6635,57 @@ msgstr ""
 msgid "There are no %s matching the selected conditions."
 msgstr ""
 
-#: src/availability/class-availability-service.php:2911
-#: src/availability/class-availability-service.php:3108
+#: src/availability/class-availability-service.php:2912
+#: src/availability/class-availability-service.php:3109
 msgid "No route was found matching the URL and request method."
 msgstr ""
 
-#: src/availability/class-availability-service.php:2925
-#: src/availability/class-availability-service.php:2935
-#: src/availability/class-availability-service.php:2941
-#: src/availability/class-availability-service.php:3172
+#: src/availability/class-availability-service.php:2926
+#: src/availability/class-availability-service.php:2936
+#: src/availability/class-availability-service.php:2942
+#: src/availability/class-availability-service.php:3173
 msgid "The selected date is not valid. Please choose the check-in and check-out dates again."
 msgstr ""
 
-#: src/availability/class-availability-service.php:3185
+#: src/availability/class-availability-service.php:3186
 msgid "The check-in date has already passed. Please choose today or a later date."
 msgstr ""
 
 #. translators: %d: number of days ahead that reservations are accepted.
-#: src/availability/class-availability-service.php:3194
+#: src/availability/class-availability-service.php:3195
 msgid "Reservations are accepted up to %d days ahead. Please choose an earlier date."
 msgstr ""
 
-#: src/availability/class-availability-service.php:3209
+#: src/availability/class-availability-service.php:3210
 msgid "The check-in date is outside the service period of this menu. Please choose another date."
 msgstr ""
 
 #. translators: %s: menu term set in the settings (e.g. Plan).
-#: src/availability/class-availability-service.php:3212
+#: src/availability/class-availability-service.php:3213
 msgid "The check-in date is outside the service period of this %s."
 msgstr ""
 
-#: src/availability/class-availability-service.php:3213
+#: src/availability/class-availability-service.php:3214
 #: src/bookings/class-booking-confirmation-controller.php:1768
 msgid "Please choose another date."
 msgstr ""
 
-#: src/availability/class-availability-service.php:3246
+#: src/availability/class-availability-service.php:3247
 msgid "The reservation deadline for this check-in date has passed. Please choose a later date."
 msgstr ""
 
 #. translators: %s: resource label (singular), e.g. "Room".
-#: src/availability/class-availability-service.php:3307
+#: src/availability/class-availability-service.php:3308
 msgid "The specified %s cannot be in charge of this menu."
 msgstr ""
 
 #. translators: 1: menu term set in the settings (e.g. Plan), 2: resource label (singular), e.g. "Room".
-#: src/availability/class-availability-service.php:3311
+#: src/availability/class-availability-service.php:3312
 msgid "The specified %2$s cannot be in charge of this %1$s."
 msgstr ""
 
 #. translators: %s: resource label (plural), e.g. "Rooms".
-#: src/availability/class-availability-service.php:3340
+#: src/availability/class-availability-service.php:3341
 msgid "No %s have been set up to be in charge."
 msgstr ""
 
@@ -6864,7 +6864,7 @@ msgid "Ask the site administrator to select the privacy policy page again in BM 
 msgstr ""
 
 #: src/blocks/class-reservation-block.php:833
-#: src/blocks/reservation/app.js:4363
+#: src/blocks/reservation/app.js:4374
 #: src/blocks/reservation/booking-confirm-app.js:2897
 #: src/blocks/reservation/booking-confirm-app.js:3461
 msgid "Loading form…"
@@ -6882,7 +6882,7 @@ msgstr ""
 
 #: src/blocks/shared/class-reservation-button-renderer.php:141
 #: src/blocks/reservation-button/edit.js:135
-#: src/blocks/reservation/app.js:5569
+#: src/blocks/reservation/app.js:5580
 #: src/blocks/reservation/lodging/lodging-booking-panel.js:1837
 msgid "Proceed to Reservation"
 msgstr ""
@@ -6953,380 +6953,387 @@ msgid "Reserver change cancelled."
 msgstr ""
 
 #. translators: %s: resource label (singular), e.g. "staff".
-#: src/bookings/class-booking-admin.php:493
+#: src/bookings/class-booking-admin.php:499
 msgid "You can keep the current status, but assigning %s is required to select a different status here."
 msgstr ""
 
 #. translators: %s: resource label (singular), e.g. "staff".
-#: src/bookings/class-booking-admin.php:500
+#: src/bookings/class-booking-admin.php:506
 msgid "Assign %s from the edit screen"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:511
+#: src/bookings/class-booking-admin.php:517
 msgid "Reservation details"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:537
+#: src/bookings/class-booking-admin.php:543
 msgid "This reservation customer has not confirmed their email address, so booking confirmations and change notices may not have reached them. Please contact them another way, such as by phone."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:541
+#: src/bookings/class-booking-admin.php:547
 msgid "View user information"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:651
+#: src/bookings/class-booking-admin.php:657
 msgid "This contact has a customer flag that blocks reservations."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:653
+#: src/bookings/class-booking-admin.php:659
 msgid "Another stay overlaps for this email address."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:654
+#: src/bookings/class-booking-admin.php:660
 msgid "Another reservation overlaps for this email address."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:655
+#: src/bookings/class-booking-admin.php:661
 msgid "The per-customer reservation limit has been exceeded."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:657
+#: src/bookings/class-booking-admin.php:663
 msgid "Needs review"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:662
+#: src/bookings/class-booking-admin.php:668
 #: src/customers/class-customer-flag-meta-box.php:171
 #: src/customers/class-customer-flag-user-profile.php:108
 msgid "Customer flag"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:674
+#: src/bookings/class-booking-admin.php:680
 msgid "Review the details, then set the status to Confirmed or Cancelled and update."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:675
+#: src/bookings/class-booking-admin.php:681
 msgid "Changing the status to Cancelled will not email the customer. Contact them by email or phone if needed."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:801
+#: src/bookings/class-booking-admin.php:807
 msgid "Reserver"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:825
+#: src/bookings/class-booking-admin.php:831
 msgid "Stay"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:834
+#: src/bookings/class-booking-admin.php:840
 msgid "The check-in and check-out date and time of a stay reservation cannot be changed on this screen. To change the dates, cancel this reservation and accept a new one."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:848
+#: src/bookings/class-booking-admin.php:854
 msgid "start"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:853
+#: src/bookings/class-booking-admin.php:859
 msgid "end"
 msgstr ""
 
 #. translators: %s: Resource label (singular).
-#: src/bookings/class-booking-admin.php:872
+#: src/bookings/class-booking-admin.php:878
 msgid "Person in charge%s and number of guests"
 msgstr ""
 
-#. translators: %1$s: Resource label (singular), e.g. "staff".
-#: src/bookings/class-booking-admin.php:905
+#. translators: %1$s: 担当の呼び方。
+#: src/bookings/class-booking-admin.php:908
+msgid "The selected %1$s cannot take this booking at this date and time (not enough remaining capacity, or another booking at the same time). You cannot save as is, so select another %1$s or change the date, time, or number of guests."
+msgstr ""
+
+#. translators: %1$s: 担当の呼び方。
+#: src/bookings/class-booking-admin.php:910
 msgid "The selected %1$s cannot take this booking at this date and time (not enough remaining capacity, or another booking at the same time). You can still save because duplicate bookings are allowed in the settings."
 msgstr ""
 
-#. translators: %1$s: Resource label (singular), e.g. "staff".
-#: src/bookings/class-booking-admin.php:911
-msgid "The selected %1$s cannot take this booking at this date and time (not enough remaining capacity, or another booking at the same time). You cannot save as is, so select another %1$s or change the date, time, or number of guests."
+#. translators: %1$s: 担当の呼び方。
+#. translators: %s: resource label
+#: src/bookings/class-booking-admin.php:910
+#: src/bookings/class-booking-admin.php:2934
+msgid "This %1$s has other reservations for the same time slot."
 msgstr ""
 
 #. translators: %s: Resource label (singular).
 #. translators: %s: label of the resource (e.g. room).
 #. translators: %s: menu term set in the settings (e.g. Plan).
-#: src/bookings/class-booking-admin.php:960
+#: src/bookings/class-booking-admin.php:965
 #: src/shifts/class-shift-editor.php:158
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:777
 msgid "Select %s"
 msgstr ""
 
 #. translators: %s: リソースの呼び方または入力項目名。
-#: src/bookings/class-booking-admin.php:996
+#: src/bookings/class-booking-admin.php:1001
 msgid "Any %s who cannot take this booking (not enough remaining capacity for this menu, or already booked for another menu at this time) are excluded from the options."
 msgstr ""
 
 #. translators: %1$s: メニューの呼び方、%2$s: 項目名またはリソースの呼び方。
-#: src/bookings/class-booking-admin.php:998
+#: src/bookings/class-booking-admin.php:1003
 msgid "Any %2$s who cannot take this booking (not enough remaining capacity for this %1$s, or already booked for another %1$s at this time) are excluded from the options."
 msgstr ""
 
 #. translators: %s: Comma-separated resource tag names requested by the customer.
-#: src/bookings/class-booking-admin.php:1015
+#: src/bookings/class-booking-admin.php:1020
 #: src/notifications/class-booking-notification-service.php:1533
 msgid "Requested tag: %s"
 msgstr ""
 
 #. translators: %s: Resource label (singular), e.g. "staff".
-#: src/bookings/class-booking-admin.php:1025
+#: src/bookings/class-booking-admin.php:1030
 msgid "The selected %s does not have the requested resource tag."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1069
+#: src/bookings/class-booking-admin.php:1074
 msgid "This booking uses price categories. The breakdown is fixed at the time of reservation."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1081
+#: src/bookings/class-booking-admin.php:1086
 msgid "This booking's number of guests cannot be edited because the slot capacity feature is currently disabled."
 msgstr ""
 
 #. translators: %d: Maximum number of guests per booking.
-#: src/bookings/class-booking-admin.php:1099
+#: src/bookings/class-booking-admin.php:1104
 msgid "Up to %d guests can be reserved per booking. The base fee is recalculated from the number of guests on save."
 msgstr ""
 
 #. translators: %s: リソースの呼び方または入力項目名。
-#: src/bookings/class-booking-admin.php:1112
+#: src/bookings/class-booking-admin.php:1117
 msgid "Because this menu allows %1$s selection, the selected %1$s will be assigned to this entire group, making the time slot exclusive to this booking."
 msgstr ""
 
 #. translators: %1$s: メニューの呼び方、%2$s: 項目名またはリソースの呼び方。
-#: src/bookings/class-booking-admin.php:1114
+#: src/bookings/class-booking-admin.php:1119
 msgid "Because this %1$s allows %2$s selection, the selected %2$s will be assigned to this entire group, making the time slot exclusive to this booking."
 msgstr ""
 
 #. translators: %s: リソースの呼び方または入力項目名。
-#: src/bookings/class-booking-admin.php:1125
+#: src/bookings/class-booking-admin.php:1130
 msgid "Because this menu uses nomination, the nominated %s will take charge of this entire group, making the time slot exclusive to this booking."
 msgstr ""
 
 #. translators: %1$s: メニューの呼び方、%2$s: 項目名またはリソースの呼び方。
-#: src/bookings/class-booking-admin.php:1127
+#: src/bookings/class-booking-admin.php:1132
 msgid "Because this %1$s uses nomination, the nominated %2$s will take charge of this entire group, making the time slot exclusive to this booking."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1144
+#: src/bookings/class-booking-admin.php:1149
 msgid "Selection category"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1144
+#: src/bookings/class-booking-admin.php:1149
 msgid "Nomination category"
 msgstr ""
 
 #. translators: %s: Resource label (singular).
-#: src/bookings/class-booking-admin.php:1152
+#: src/bookings/class-booking-admin.php:1157
 msgid "Reservation with %s selected by customer"
 msgstr ""
 
 #. translators: %s: Resource label (singular).
-#: src/bookings/class-booking-admin.php:1152
+#: src/bookings/class-booking-admin.php:1157
 msgid "Reservation of %s nomination by customer"
 msgstr ""
 
 #. translators: %s: Resource label (singular).
-#: src/bookings/class-booking-admin.php:1162
+#: src/bookings/class-booking-admin.php:1167
 msgid "Checked when a customer makes a reservation by selecting %s."
 msgstr ""
 
 #. translators: %s: Resource label (singular).
-#: src/bookings/class-booking-admin.php:1162
+#: src/bookings/class-booking-admin.php:1167
 msgid "Checked when a customer makes a reservation by naming %s."
 msgstr ""
 
 #. translators: %s: nomination fee label
-#: src/bookings/class-booking-admin.php:1170
+#: src/bookings/class-booking-admin.php:1175
 msgid "Prices are based on the \"basic service fee\", \"%s\", and \"total basic fee\" saved at the time of reservation. Please enter the \"total billing amount\" if necessary."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1213
+#: src/bookings/class-booking-admin.php:1218
 msgid "Change menu (exception)"
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/bookings/class-booking-admin.php:1215
+#: src/bookings/class-booking-admin.php:1220
 msgid "Change %1$s (exception)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1225
+#: src/bookings/class-booking-admin.php:1230
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:775
 msgid "Select menu"
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/bookings/class-booking-admin.php:1227
+#: src/bookings/class-booking-admin.php:1232
 msgid "Select %1$s"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1242
+#: src/bookings/class-booking-admin.php:1247
 msgid "In principle, the menu selected at the time of reservation will not be changed. Please check and select only if you need to make changes (the price saved at the time of booking will not be changed)."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/bookings/class-booking-admin.php:1244
+#: src/bookings/class-booking-admin.php:1249
 msgid "In principle, the %1$s selected at the time of reservation will not be changed."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/bookings/class-booking-admin.php:1244
+#: src/bookings/class-booking-admin.php:1249
 msgid "Please check and select only if you need to make changes (the price saved at the time of booking will not be changed)."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1254
+#: src/bookings/class-booking-admin.php:1259
 #: src/blocks/reservation/pricing-breakdown.js:245
 msgid "Service basic fee"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1272
+#: src/bookings/class-booking-admin.php:1277
 msgid "This is the basic service charge at the time of reservation. (Cannot be edited)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1280
+#: src/bookings/class-booking-admin.php:1285
 msgid "Extra guest fee"
 msgstr ""
 
 #. translators: %d: number of guests included in the basic price.
-#: src/bookings/class-booking-admin.php:1297
+#: src/bookings/class-booking-admin.php:1302
 msgid "This is the fee for the guests over the %d included in the basic price. (Cannot be edited)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1306
-#: src/blocks/reservation/app.js:2630
+#: src/bookings/class-booking-admin.php:1311
+#: src/blocks/reservation/app.js:2650
 #: src/blocks/reservation/booking-confirm-app.js:3368
 #: src/blocks/reservation/components/booking-summary-items.js:281
 msgid "Total basic fee"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1314
+#: src/bookings/class-booking-admin.php:1319
 msgid "Prices are not shown to customers for this menu."
 msgstr ""
 
 #. translators: %1$s: 設定したメニューの呼び方。
-#: src/bookings/class-booking-admin.php:1316
+#: src/bookings/class-booking-admin.php:1321
 msgid "Prices are not shown to customers for this %1$s."
 msgstr ""
 
 #. translators: %s: nomination fee label
-#: src/bookings/class-booking-admin.php:1332
+#: src/bookings/class-booking-admin.php:1337
 msgid "This is the total of the basic service fee + %s at the time of reservation. (Cannot be edited)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1336
+#: src/bookings/class-booking-admin.php:1341
 msgid "This is the total fee at the time of reservation. (Cannot be edited)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1343
-#: src/bookings/class-booking-admin.php:1879
+#: src/bookings/class-booking-admin.php:1348
+#: src/bookings/class-booking-admin.php:1983
 msgid "Total billing amount"
 msgstr ""
 
 #. translators: %s: nomination fee label
-#: src/bookings/class-booking-admin.php:1366
+#: src/bookings/class-booking-admin.php:1371
 msgid "If there are any service changes or additional charges, please enter the final amount charged, including the %s. If not entered, the total basic fee will be applied."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1370
+#: src/bookings/class-booking-admin.php:1375
 msgid "If there are any service changes or additional charges, please enter the final amount charged. If not entered, the total basic fee will be applied."
 msgstr ""
 
 #. translators: %s: price amount
-#: src/bookings/class-booking-admin.php:1380
+#: src/bookings/class-booking-admin.php:1385
 msgid "Current applicable amount (reference): %s"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1402
 #: src/bookings/class-booking-admin.php:1407
+#: src/bookings/class-booking-admin.php:1412
 #: src/bookings/class-booking-anonymizer.php:177
 msgid "customer name"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1433
+#: src/bookings/class-booking-admin.php:1438
 msgid "Please enter the address at the time of booking in 255 characters or fewer."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1439
+#: src/bookings/class-booking-admin.php:1444
 msgid "History image"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1464
+#: src/bookings/class-booking-admin.php:1469
 msgid "enlarge image"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1468
+#: src/bookings/class-booking-admin.php:1473
 msgid "Previous"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1471
+#: src/bookings/class-booking-admin.php:1476
 msgid "to the next"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1474
+#: src/bookings/class-booking-admin.php:1479
 msgid "close"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1481
+#: src/bookings/class-booking-admin.php:1486
 msgid "addition"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1483
+#: src/bookings/class-booking-admin.php:1488
 msgid "You can register multiple images."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1483
+#: src/bookings/class-booking-admin.php:1488
 msgid "Images uploaded from here will be automatically converted and resized to jpg format."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1489
-#: src/bookings/class-booking-admin.php:1493
+#: src/bookings/class-booking-admin.php:1494
+#: src/bookings/class-booking-admin.php:1498
 #: src/bookings/class-booking-anonymizer.php:210
 msgid "memo"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1490
-#: src/bookings/class-booking-admin.php:1499
+#: src/bookings/class-booking-admin.php:1495
+#: src/bookings/class-booking-admin.php:1504
 #: src/bookings/class-booking-anonymizer.php:214
 #: src/blocks/reservation/booking-confirm-app.js:2598
 msgid "Management memo"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1873
+#: src/bookings/class-booking-admin.php:1977
 msgid "Reservation title"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1874
+#: src/bookings/class-booking-admin.php:1978
 msgid "Reserved name"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1875
+#: src/bookings/class-booking-admin.php:1979
 #: src/blocks/reservation/booking-confirm-app.js:3007
 #: src/blocks/reservation/booking-confirm-app.js:3186
 #: src/blocks/reservation/components/guest-verify-result.js:328
 msgid "Reservation date and time"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1877
+#: src/bookings/class-booking-admin.php:1981
 msgid "In charge"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1929
+#: src/bookings/class-booking-admin.php:2033
 msgid "Guest booking"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:1955
-#: src/bookings/class-booking-admin.php:3397
+#: src/bookings/class-booking-admin.php:2059
+#: src/bookings/class-booking-admin.php:3518
 #: src/bookings/class-booking-anonymize-bulk-action.php:265
 msgid "Anonymized"
 msgstr ""
 
 #. translators: %s: 予約を所有する会員の現在の名前。
-#: src/bookings/class-booking-admin.php:1974
+#: src/bookings/class-booking-admin.php:2078
 msgid "Booking account: %s"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:2011
-#: src/bookings/class-booking-admin.php:2021
-#: src/bookings/class-booking-admin.php:2042
-#: src/bookings/class-booking-admin.php:3408
+#: src/bookings/class-booking-admin.php:2115
+#: src/bookings/class-booking-admin.php:2125
+#: src/bookings/class-booking-admin.php:2146
+#: src/bookings/class-booking-admin.php:3529
 #: src/integrations/ical-import/class-external-calendar-status.php:203
 #: src/notifications/class-booking-notification-service.php:316
 #: src/notifications/class-booking-notification-service.php:360
@@ -7338,172 +7345,167 @@ msgstr ""
 msgid "Not set"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:2019
-#: src/bookings/class-booking-admin.php:2040
-#: src/bookings/class-booking-admin.php:2049
+#: src/bookings/class-booking-admin.php:2123
+#: src/bookings/class-booking-admin.php:2144
+#: src/bookings/class-booking-admin.php:2153
 #: src/integrations/ical-import/class-external-booking-display.php:133
 msgid "Not clear"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:2031
+#: src/bookings/class-booking-admin.php:2135
 msgid "Requested tag"
 msgstr ""
 
 #. translators: 1: resource label, 2: resource name
-#: src/bookings/class-booking-admin.php:2806
+#: src/bookings/class-booking-admin.php:2927
 msgid "This %1$s (%2$s) has another reservation for the same time slot."
 msgstr ""
 
-#. translators: %s: resource label
-#: src/bookings/class-booking-admin.php:2813
-msgid "This %1$s has other reservations for the same time slot."
-msgstr ""
-
-#: src/bookings/class-booking-admin.php:2819
+#: src/bookings/class-booking-admin.php:2940
 #: src/tickets/class-ticket-booking.php:371
-#: src/tickets/class-ticket-staff-booking.php:397
-#: src/tickets/class-ticket-staff-booking.php:1111
+#: src/tickets/class-ticket-staff-booking.php:412
+#: src/tickets/class-ticket-staff-booking.php:1126
 msgid "The selected staff is not available."
 msgstr ""
 
 #. translators: 1: resource label, 2: maximum number of guests per resource.
-#: src/bookings/class-booking-admin.php:2834
+#: src/bookings/class-booking-admin.php:2955
 msgid "The number of guests per %1$s exceeds the maximum (%2$d), so the reservation was not saved."
 msgstr ""
 
 #. translators: 1: resource label, 2: maximum guests.
-#: src/bookings/class-booking-admin.php:2840
+#: src/bookings/class-booking-admin.php:2961
 msgid "The number of guests per %1$s exceeds the maximum (%2$d)."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:2844
-#: src/tickets/class-ticket-staff-booking.php:565
+#: src/bookings/class-booking-admin.php:2965
+#: src/tickets/class-ticket-staff-booking.php:580
 msgid "Please reduce the number of guests and save again."
 msgstr ""
 
 #. translators: 1: Check-in date and time, 2: Check-out date and time, 3: Number of nights (e.g. 1 night).
 #. translators: 1: Check-in date, 2: Check-out date, 3: Number of nights (e.g. 1 night).
-#: src/bookings/class-booking-admin.php:3045
+#: src/bookings/class-booking-admin.php:3166
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:499
 msgid "Check-in %1$s - Check-out %2$s (%3$s)"
 msgstr ""
 
 #. translators: %s: 到着予定時刻（HH:MM）。予約一覧の狭い列用の短い表記。
-#: src/bookings/class-booking-admin.php:3056
+#: src/bookings/class-booking-admin.php:3177
 msgid "Arrival: %s"
 msgstr ""
 
 #. translators: %s: 宿泊者の到着予定時刻（HH:MM）。
-#: src/bookings/class-booking-admin.php:3058
+#: src/bookings/class-booking-admin.php:3179
 #: src/notifications/class-booking-notification-service.php:1540
 msgid "Estimated check-in time: %s"
 msgstr ""
 
 #. translators: %s: Date and time when the personal data was anonymized.
-#: src/bookings/class-booking-admin.php:3276
+#: src/bookings/class-booking-admin.php:3397
 msgid "The personal data of this reservation was anonymized on %s by the bulk action on the reservation list."
 msgstr ""
 
 #. translators: %s: Date and time when the personal data was anonymized.
-#: src/bookings/class-booking-admin.php:3279
+#: src/bookings/class-booking-admin.php:3400
 msgid "The personal data of this reservation was anonymized on %s by a personal data erasure request."
 msgstr ""
 
 #. translators: %s: Date and time when the personal data was anonymized.
-#: src/bookings/class-booking-admin.php:3282
+#: src/bookings/class-booking-admin.php:3403
 msgid "The personal data of this reservation was anonymized on %s because the reserver's user account was deleted."
 msgstr ""
 
 #. translators: %s: Date and time when the personal data was anonymized.
-#: src/bookings/class-booking-admin.php:3285
+#: src/bookings/class-booking-admin.php:3406
 msgid "The personal data of this reservation was anonymized on %s by the automatic anonymization setting."
 msgstr ""
 
 #. translators: %s: Date and time when the personal data was anonymized.
-#: src/bookings/class-booking-admin.php:3288
+#: src/bookings/class-booking-admin.php:3409
 msgid "The personal data of this reservation was anonymized on %s."
 msgstr ""
 
 #. translators: %s: Names of the fields that were cleared, e.g. "customer name, telephone number".
-#: src/bookings/class-booking-admin.php:3299
+#: src/bookings/class-booking-admin.php:3420
 msgid "%s have been cleared and cannot be restored."
 msgstr ""
 
 #. translators: %d: user ID
-#: src/bookings/class-booking-admin.php:3415
+#: src/bookings/class-booking-admin.php:3536
 msgid "Unknown user (ID: %d)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3423
+#: src/bookings/class-booking-admin.php:3544
 msgid "Deleted user"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3425
+#: src/bookings/class-booking-admin.php:3546
 msgid "Guest booking (not linked to a member)"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3428
-#: src/bookings/class-booking-admin.php:3463
+#: src/bookings/class-booking-admin.php:3549
+#: src/bookings/class-booking-admin.php:3584
 msgid "Change reserver"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3428
-#: src/bookings/class-booking-admin.php:3463
+#: src/bookings/class-booking-admin.php:3549
+#: src/bookings/class-booking-admin.php:3584
 msgid "Select reserver"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3443
+#: src/bookings/class-booking-admin.php:3564
 msgid "This booking was made as a guest booking."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3450
-#: src/bookings/class-booking-admin.php:3453
+#: src/bookings/class-booking-admin.php:3571
+#: src/bookings/class-booking-admin.php:3574
 msgid "The user linked to this reservation has been deleted."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3451
+#: src/bookings/class-booking-admin.php:3572
 msgid "To clear the personal data, anonymize this reservation from the reservation list."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3454
+#: src/bookings/class-booking-admin.php:3575
 msgid "This reservation no longer appears on any My Page."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3455
+#: src/bookings/class-booking-admin.php:3576
 msgid "Contact the customer directly using the phone number or email address on this reservation."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3456
+#: src/bookings/class-booking-admin.php:3577
 msgid "If they register again, you can select them as the reserver."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3476
+#: src/bookings/class-booking-admin.php:3597
 msgid "List of reservations made by this person"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3480
+#: src/bookings/class-booking-admin.php:3601
 msgid "Reserver information"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3484
+#: src/bookings/class-booking-admin.php:3605
 msgid "Restore original reserver"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3489
+#: src/bookings/class-booking-admin.php:3610
 msgid "Search users"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3490
+#: src/bookings/class-booking-admin.php:3611
 msgid "Enter part of a name, furigana, or email address."
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3493
+#: src/bookings/class-booking-admin.php:3614
 #: src/bookings/class-booking-posts-list-table.php:84
 #: src/tickets/class-ticket-admin.php:246
 msgid "Search"
 msgstr ""
 
-#: src/bookings/class-booking-admin.php:3496
+#: src/bookings/class-booking-admin.php:3617
 msgid "Matching users"
 msgstr ""
 
@@ -7729,13 +7731,13 @@ msgstr ""
 #: src/bookings/class-booking-draft-controller.php:554
 #: src/bookings/class-booking-draft-controller.php:908
 #: src/bookings/class-lodging-booking.php:363
-#: src/blocks/reservation/app.js:3817
+#: src/blocks/reservation/app.js:3828
 #: src/blocks/reservation/lodging/lodging-booking-panel.js:1231
 msgid "Please select at least one guest."
 msgstr ""
 
 #: src/bookings/class-booking-confirmation-controller.php:1705
-#: src/tickets/class-ticket-staff-booking.php:1109
+#: src/tickets/class-ticket-staff-booking.php:1124
 msgid "The number of guests exceeds the maximum that can be booked."
 msgstr ""
 
@@ -8379,7 +8381,7 @@ msgstr ""
 msgid "Business Owner"
 msgstr ""
 
-#: src/class-plugin.php:738
+#: src/class-plugin.php:739
 #: src/post-types/class-resource-post-type.php:199
 msgid "Default Staff"
 msgstr ""
@@ -8817,23 +8819,27 @@ msgstr ""
 msgid "Until %s"
 msgstr ""
 
+#: src/common/class-staff-conflict-detector.php:300
+msgid "The post-service buffer is also included in this check."
+msgstr ""
+
 #. translators: %s: resource label.
-#: src/common/class-staff-conflict-detector.php:274
+#: src/common/class-staff-conflict-detector.php:362
 msgid "No %s is assigned, so the reservation was not saved."
 msgstr ""
 
 #. translators: %s: resource label.
-#: src/common/class-staff-conflict-detector.php:280
+#: src/common/class-staff-conflict-detector.php:368
 msgid "Please assign at least one %s."
 msgstr ""
 
 #. translators: 1: resource label, 2: resource name
-#: src/common/class-staff-conflict-detector.php:300
+#: src/common/class-staff-conflict-detector.php:388
 msgid "The selected %1$s (%2$s) cannot be specified because there is another reservation in the same time slot."
 msgstr ""
 
 #. translators: %s: resource label
-#: src/common/class-staff-conflict-detector.php:308
+#: src/common/class-staff-conflict-detector.php:396
 msgid "The selected %1$s cannot be specified because there is another reservation in the same time slot."
 msgstr ""
 
@@ -9432,73 +9438,73 @@ msgid "Turning nomination on or off may change the nomination fee shown for exis
 msgstr ""
 
 #. translators: %s: service menu label used on this site.
-#: src/integrations/ai-connector/class-service-menu-abilities.php:268
+#: src/integrations/ai-connector/class-service-menu-abilities.php:272
 msgid "This site calls service menus %s."
 msgstr ""
 
 #. translators: 1: reason, 2: actual value.
-#: src/integrations/ai-connector/class-service-menu-abilities.php:304
+#: src/integrations/ai-connector/class-service-menu-abilities.php:308
 msgid "%1$s (value: %2$s)."
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:307
+#: src/integrations/ai-connector/class-service-menu-abilities.php:311
 msgid "Check the service menu ID, status, input and your permissions, then try again."
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:321
-#: src/integrations/ai-connector/class-service-menu-abilities.php:329
-#: src/integrations/ai-connector/class-service-menu-abilities.php:346
+#: src/integrations/ai-connector/class-service-menu-abilities.php:325
+#: src/integrations/ai-connector/class-service-menu-abilities.php:333
+#: src/integrations/ai-connector/class-service-menu-abilities.php:350
 msgid "Service menu permission denied"
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:338
+#: src/integrations/ai-connector/class-service-menu-abilities.php:342
 msgid "Service menu cannot be edited in its current state"
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:424
+#: src/integrations/ai-connector/class-service-menu-abilities.php:428
 msgid "Trash is disabled on this site."
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:430
+#: src/integrations/ai-connector/class-service-menu-abilities.php:434
 msgid "The menu will disappear from the booking page and stop accepting new bookings."
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:431
+#: src/integrations/ai-connector/class-service-menu-abilities.php:435
 #: src/resources/class-service-menu-delete-guard.php:141
 #: src/resources/class-service-menu-delete-guard.php:153
 msgid "Existing bookings will not be cancelled."
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:432
+#: src/integrations/ai-connector/class-service-menu-abilities.php:436
 msgid "Customers will no longer be able to change booking dates and times."
 msgstr ""
 
 #. translators: %d: 対応中の予約件数。
-#: src/integrations/ai-connector/class-service-menu-abilities.php:439
+#: src/integrations/ai-connector/class-service-menu-abilities.php:443
 msgid "This menu has %d active bookings."
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:441
+#: src/integrations/ai-connector/class-service-menu-abilities.php:445
 msgid "Ask the user to confirm, then call vk-booking-manager/trash-service-menu again with the same id and confirmed: true."
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:450
+#: src/integrations/ai-connector/class-service-menu-abilities.php:454
 msgid "The service menu could not be moved to Trash."
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:459
+#: src/integrations/ai-connector/class-service-menu-abilities.php:463
 msgid "A person can restore the menu from Trash in the admin screen."
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:512
+#: src/integrations/ai-connector/class-service-menu-abilities.php:516
 msgid "Service menu not found"
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:544
+#: src/integrations/ai-connector/class-service-menu-abilities.php:548
 msgid "Classification or staff not found"
 msgstr ""
 
-#: src/integrations/ai-connector/class-service-menu-abilities.php:572
+#: src/integrations/ai-connector/class-service-menu-abilities.php:576
 msgid "This change also affects settings outside this operation (check related settings such as lodging and display in the admin screen before changing)."
 msgstr ""
 
@@ -9895,7 +9901,7 @@ msgstr ""
 #: src/integrations/google-calendar/class-google-calendar-settings-panel.php:390
 #: src/resources/resource-labels.php:592
 #: src/blocks/reservation/app.js:705
-#: src/blocks/reservation/app.js:1373
+#: src/blocks/reservation/app.js:1393
 #: src/blocks/reservation/booking-confirm-app.js:345
 #: src/blocks/reservation/components/booking-summary-items.js:218
 #: src/blocks/reservation/components/guest-result-frame.js:144
@@ -10441,7 +10447,7 @@ msgstr ""
 
 #: src/notifications/class-booking-notification-service.php:1469
 #: src/notifications/class-booking-notification-service.php:1749
-#: src/blocks/reservation/app.js:1820
+#: src/blocks/reservation/app.js:1840
 msgid "Your reservation has been cancelled."
 msgstr ""
 
@@ -12316,9 +12322,9 @@ msgid "Loading the default days on sale."
 msgstr ""
 
 #: src/shifts/class-shift-lodging-editor.php:279
-#: src/blocks/reservation/app.js:4295
-#: src/blocks/reservation/app.js:4494
-#: src/blocks/reservation/app.js:4682
+#: src/blocks/reservation/app.js:4306
+#: src/blocks/reservation/app.js:4505
+#: src/blocks/reservation/app.js:4693
 #: src/blocks/reservation/booking-confirm-app.js:2360
 #: src/blocks/reservation/booking-confirm-app.js:2367
 #: src/blocks/reservation/booking-confirm-app.js:2934
@@ -12389,7 +12395,7 @@ msgid "This action is not available for this account."
 msgstr ""
 
 #: src/tickets/class-my-tickets-controller.php:61
-#: src/tickets/class-ticket-staff-booking.php:1240
+#: src/tickets/class-ticket-staff-booking.php:1255
 #: src/blocks/reservation/components/my-tickets.js:275
 #: src/blocks/reservation/components/ticket-member-picker.js:61
 #: src/blocks/reservation/components/ticket-member-picker.js:145
@@ -12405,7 +12411,7 @@ msgstr ""
 #: src/tickets/class-ticket-lifecycle.php:175
 #: src/tickets/class-ticket-lifecycle.php:189
 #: src/tickets/class-ticket-lifecycle.php:234
-#: src/tickets/class-ticket-staff-booking.php:1218
+#: src/tickets/class-ticket-staff-booking.php:1233
 #: src/blocks/reservation/components/ticket-member-picker.js:251
 msgid "Member tickets"
 msgstr ""
@@ -12475,7 +12481,7 @@ msgstr ""
 #: src/tickets/class-ticket-grants.php:462
 #: src/tickets/class-ticket-grants.php:467
 #: src/tickets/class-ticket-grants.php:500
-#: src/tickets/class-ticket-staff-booking.php:1105
+#: src/tickets/class-ticket-staff-booking.php:1120
 msgid "Tickets could not be saved."
 msgstr ""
 
@@ -12645,7 +12651,7 @@ msgstr ""
 #: src/tickets/class-ticket-admin.php:685
 #: src/tickets/class-ticket-admin.php:732
 #: src/tickets/class-ticket-lifecycle.php:229
-#: src/tickets/class-ticket-staff-booking.php:1242
+#: src/tickets/class-ticket-staff-booking.php:1257
 #: src/tickets/class-ticket-types.php:581
 #: src/tickets/ticket-type-form.php:57
 #: src/blocks/reservation/components/my-tickets.js:133
@@ -13010,7 +13016,7 @@ msgstr ""
 #. translators: %s: 使用したチケット名。
 #. translators: %s: 使ったチケット名。
 #: src/tickets/class-ticket-booking.php:220
-#: src/tickets/class-ticket-staff-booking.php:1210
+#: src/tickets/class-ticket-staff-booking.php:1225
 msgid "Ticket used: %s"
 msgstr ""
 
@@ -13184,7 +13190,7 @@ msgid "The ticket has been cancelled, so the reservation date cannot be changed.
 msgstr ""
 
 #: src/tickets/class-ticket-staff-booking.php:212
-#: src/tickets/class-ticket-staff-booking.php:521
+#: src/tickets/class-ticket-staff-booking.php:536
 msgid "To change the date, first restore the reservation status and save."
 msgstr ""
 
@@ -13208,26 +13214,26 @@ msgid "Saving will use one use from the original ticket “%s” again."
 msgstr ""
 
 #: src/tickets/class-ticket-staff-booking.php:248
-#: src/tickets/class-ticket-staff-booking.php:526
-#: src/tickets/class-ticket-staff-booking.php:530
+#: src/tickets/class-ticket-staff-booking.php:541
+#: src/tickets/class-ticket-staff-booking.php:545
 msgid "Check the member tickets and restore the original ticket before trying again."
 msgstr ""
 
 #: src/tickets/class-ticket-staff-booking.php:250
-#: src/tickets/class-ticket-staff-booking.php:525
+#: src/tickets/class-ticket-staff-booking.php:540
 msgid "The reservation cannot be restored because its date is outside the current ticket period."
 msgstr ""
 
 #: src/tickets/class-ticket-staff-booking.php:250
-#: src/tickets/class-ticket-staff-booking.php:526
-#: src/tickets/class-ticket-staff-booking.php:539
-#: src/tickets/class-ticket-staff-booking.php:573
-#: src/tickets/class-ticket-staff-booking.php:576
+#: src/tickets/class-ticket-staff-booking.php:541
+#: src/tickets/class-ticket-staff-booking.php:554
+#: src/tickets/class-ticket-staff-booking.php:588
+#: src/tickets/class-ticket-staff-booking.php:591
 msgid "Add a new reservation if needed."
 msgstr ""
 
 #: src/tickets/class-ticket-staff-booking.php:253
-#: src/tickets/class-ticket-staff-booking.php:1132
+#: src/tickets/class-ticket-staff-booking.php:1147
 msgid "Used ticket uses will not be returned."
 msgstr ""
 
@@ -13251,220 +13257,220 @@ msgstr ""
 msgid "Reopen the screen and try again."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:441
-#: src/tickets/class-ticket-staff-booking.php:1107
+#: src/tickets/class-ticket-staff-booking.php:456
+#: src/tickets/class-ticket-staff-booking.php:1122
 msgid "Reservations using tickets cannot have a future post publication date."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:449
-#: src/tickets/class-ticket-staff-booking.php:546
+#: src/tickets/class-ticket-staff-booking.php:464
+#: src/tickets/class-ticket-staff-booking.php:561
 msgid "No active member is selected."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:499
-#: src/tickets/class-ticket-staff-booking.php:746
+#: src/tickets/class-ticket-staff-booking.php:514
+#: src/tickets/class-ticket-staff-booking.php:761
 msgid "Not saved."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:501
+#: src/tickets/class-ticket-staff-booking.php:516
 msgid "Not restored."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:501
+#: src/tickets/class-ticket-staff-booking.php:516
 msgid "This reservation remains in the trash."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:503
-#: src/tickets/class-ticket-staff-booking.php:746
+#: src/tickets/class-ticket-staff-booking.php:518
+#: src/tickets/class-ticket-staff-booking.php:761
 msgid "The published reservation remains unchanged."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:505
+#: src/tickets/class-ticket-staff-booking.php:520
 msgid "Reservation details were not saved."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:505
+#: src/tickets/class-ticket-staff-booking.php:520
 msgid "The title has been saved."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:507
-#: src/tickets/class-ticket-staff-booking.php:508
-#: src/tickets/class-ticket-staff-booking.php:740
+#: src/tickets/class-ticket-staff-booking.php:522
+#: src/tickets/class-ticket-staff-booking.php:523
+#: src/tickets/class-ticket-staff-booking.php:755
 msgid "The reservation remains a draft."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:509
-#: src/tickets/class-ticket-staff-booking.php:744
+#: src/tickets/class-ticket-staff-booking.php:524
+#: src/tickets/class-ticket-staff-booking.php:759
 msgid "The reservation remains pending review."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:511
+#: src/tickets/class-ticket-staff-booking.php:526
 msgid "The reservation is now a draft."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:514
+#: src/tickets/class-ticket-staff-booking.php:529
 msgid "Not moved to trash."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:514
+#: src/tickets/class-ticket-staff-booking.php:529
 msgid "This reservation remains in its original location."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:517
+#: src/tickets/class-ticket-staff-booking.php:532
 msgid "Check the details and try again."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:533
+#: src/tickets/class-ticket-staff-booking.php:548
 msgid "Add uses to the member ticket and try again."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:539
+#: src/tickets/class-ticket-staff-booking.php:554
 msgid "Choose a date within the ticket period."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:542
+#: src/tickets/class-ticket-staff-booking.php:557
 msgid "No staff is assigned."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:543
+#: src/tickets/class-ticket-staff-booking.php:558
 msgid "Select at least one staff member."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:547
+#: src/tickets/class-ticket-staff-booking.php:562
 msgid "Select an active member."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:550
+#: src/tickets/class-ticket-staff-booking.php:565
 msgid "Change the staff or time."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:553
+#: src/tickets/class-ticket-staff-booking.php:568
 msgid "Another booking is being processed."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:554
-#: src/tickets/class-ticket-staff-booking.php:579
+#: src/tickets/class-ticket-staff-booking.php:569
+#: src/tickets/class-ticket-staff-booking.php:594
 msgid "Please try again in a few seconds."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:561
+#: src/tickets/class-ticket-staff-booking.php:576
 msgid "Set the Date field to the present or past."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:561
+#: src/tickets/class-ticket-staff-booking.php:576
 msgid "Use Edit next to the date in the Publish box to set the present or past."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:570
+#: src/tickets/class-ticket-staff-booking.php:585
 msgid "Check the member tickets and try restoring again."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:588
+#: src/tickets/class-ticket-staff-booking.php:603
 msgid "The Reservation details fields show the values you entered."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:740
-#: src/tickets/class-ticket-staff-booking.php:744
-#: src/tickets/class-ticket-staff-booking.php:748
+#: src/tickets/class-ticket-staff-booking.php:755
+#: src/tickets/class-ticket-staff-booking.php:759
+#: src/tickets/class-ticket-staff-booking.php:763
 msgid "Could not publish."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:742
+#: src/tickets/class-ticket-staff-booking.php:757
 msgid "The reservation is a draft because it could not be published at the scheduled time."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:748
+#: src/tickets/class-ticket-staff-booking.php:763
 msgid "The reservation remains scheduled."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:750
+#: src/tickets/class-ticket-staff-booking.php:765
 msgid "Press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:750
+#: src/tickets/class-ticket-staff-booking.php:765
 msgid "Open this reservation and press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:756
+#: src/tickets/class-ticket-staff-booking.php:771
 msgid "Check the member tickets, then press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:756
+#: src/tickets/class-ticket-staff-booking.php:771
 msgid "Check the member tickets, then open this reservation and press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:759
+#: src/tickets/class-ticket-staff-booking.php:774
 msgid "Ask an administrator who can change the reserver."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:759
+#: src/tickets/class-ticket-staff-booking.php:774
 msgid "Select an active member and press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:759
+#: src/tickets/class-ticket-staff-booking.php:774
 msgid "Open this reservation, select an active member and press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:762
+#: src/tickets/class-ticket-staff-booking.php:777
 msgid "Select staff and press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:762
+#: src/tickets/class-ticket-staff-booking.php:777
 msgid "Open this reservation, select staff and press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:765
+#: src/tickets/class-ticket-staff-booking.php:780
 msgid "Change the staff or time and press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:765
+#: src/tickets/class-ticket-staff-booking.php:780
 msgid "Open this reservation, change the staff or time and press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:769
+#: src/tickets/class-ticket-staff-booking.php:784
 msgid "Reduce the number of guests and press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:769
+#: src/tickets/class-ticket-staff-booking.php:784
 msgid "Open this reservation, reduce the number of guests and press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:776
+#: src/tickets/class-ticket-staff-booking.php:791
 msgid "Use Edit next to the date in the Publish box to set the present or past, then press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:776
+#: src/tickets/class-ticket-staff-booking.php:791
 msgid "Open this reservation, set the publication date to the present or past and press “Publish”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:781
+#: src/tickets/class-ticket-staff-booking.php:796
 msgid "Review the details and press “Update”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:781
+#: src/tickets/class-ticket-staff-booking.php:796
 msgid "Open this reservation, review the details and press “Update”."
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:821
+#: src/tickets/class-ticket-staff-booking.php:836
 msgid "The member was not changed."
 msgstr ""
 
 #. translators: %s: チケット名。
-#: src/tickets/class-ticket-staff-booking.php:1130
+#: src/tickets/class-ticket-staff-booking.php:1145
 msgid "One use from “%s” was used again."
 msgstr ""
 
 #. translators: %d: remaining rejected reservations.
-#: src/tickets/class-ticket-staff-booking.php:1186
+#: src/tickets/class-ticket-staff-booking.php:1201
 msgid "And %d more."
 msgstr ""
 
 #. translators: %s: 使ったチケット名。
-#: src/tickets/class-ticket-staff-booking.php:1210
+#: src/tickets/class-ticket-staff-booking.php:1225
 msgid "(Returned)"
 msgstr ""
 
-#: src/tickets/class-ticket-staff-booking.php:1239
+#: src/tickets/class-ticket-staff-booking.php:1254
 #: src/blocks/reservation/components/my-tickets.js:272
 #: src/blocks/reservation/components/ticket-member-picker.js:88
 #: src/blocks/reservation/components/ticket-status.js:267
@@ -13472,7 +13478,7 @@ msgid "Loading ticket information…"
 msgstr ""
 
 #. translators: %d: 予約後の残り回数。
-#: src/tickets/class-ticket-staff-booking.php:1241
+#: src/tickets/class-ticket-staff-booking.php:1256
 #: src/blocks/reservation/components/ticket-member-picker.js:108
 msgid "%d uses remaining after this reservation"
 msgstr ""
@@ -14170,200 +14176,200 @@ msgstr ""
 msgid "There are no %s to display."
 msgstr ""
 
-#: src/blocks/reservation/app.js:1530
+#: src/blocks/reservation/app.js:1550
 msgid "Could not get menu list."
 msgstr ""
 
 #. translators: %s: menu term set in the settings, plural (e.g. Plans).
-#: src/blocks/reservation/app.js:1535
+#: src/blocks/reservation/app.js:1555
 msgid "Could not get the list of %s."
 msgstr ""
 
-#: src/blocks/reservation/app.js:1749
+#: src/blocks/reservation/app.js:1769
 #: src/blocks/reservation/booking-confirm-app.js:1211
 msgid "The form could not be displayed."
 msgstr ""
 
-#: src/blocks/reservation/app.js:1793
+#: src/blocks/reservation/app.js:1813
 #: src/blocks/reservation/booking-confirm-app.js:1254
 msgid "Do you want to cancel this reservation?"
 msgstr ""
 
-#: src/blocks/reservation/app.js:1842
+#: src/blocks/reservation/app.js:1862
 #: src/blocks/reservation/booking-confirm-app.js:1284
 msgid "I was unable to cancel my reservation."
 msgstr ""
 
-#: src/blocks/reservation/app.js:1925
+#: src/blocks/reservation/app.js:1945
 #: src/blocks/reservation/booking-confirm-app.js:1344
 msgid "The reservation list could not be loaded."
 msgstr ""
 
-#: src/blocks/reservation/app.js:2748
+#: src/blocks/reservation/app.js:2768
 msgid "Failed to retrieve menu information."
 msgstr ""
 
 #. translators: %s: menu term set in the settings (e.g. Plan).
-#: src/blocks/reservation/app.js:2753
+#: src/blocks/reservation/app.js:2773
 msgid "Failed to retrieve %s information."
 msgstr ""
 
 #. translators: %s: 診断理由の本文。
-#: src/blocks/reservation/app.js:2842
+#: src/blocks/reservation/app.js:2862
 msgid "[Administrator diagnostic] %s"
 msgstr ""
 
-#: src/blocks/reservation/app.js:2921
+#: src/blocks/reservation/app.js:2941
 msgid "Failed to load calendar."
 msgstr ""
 
-#: src/blocks/reservation/app.js:3049
+#: src/blocks/reservation/app.js:3069
 #: src/blocks/reservation/lodging/lodging-booking-panel.js:440
 msgid "Failed to read free space."
 msgstr ""
 
-#: src/blocks/reservation/app.js:3484
+#: src/blocks/reservation/app.js:3504
 msgid "Could not delete the favorite."
 msgstr ""
 
-#: src/blocks/reservation/app.js:3617
+#: src/blocks/reservation/app.js:3628
 msgid "The details of the specified service menu cannot be displayed."
 msgstr ""
 
 #. translators: %s: menu term set in the settings (e.g. Plan).
-#: src/blocks/reservation/app.js:3622
+#: src/blocks/reservation/app.js:3633
 msgid "The details of the specified %s cannot be displayed."
 msgstr ""
 
-#: src/blocks/reservation/app.js:3745
-#: src/blocks/reservation/app.js:3942
+#: src/blocks/reservation/app.js:3756
+#: src/blocks/reservation/app.js:3953
 msgid "Temporary reservation data save failed."
 msgstr ""
 
-#: src/blocks/reservation/app.js:3779
+#: src/blocks/reservation/app.js:3790
 #: src/blocks/reservation/lodging/lodging-booking-panel.js:984
 msgid "The editor does not transition to the confirmation page."
 msgstr ""
 
-#: src/blocks/reservation/app.js:3791
+#: src/blocks/reservation/app.js:3802
 msgid "Please select your menu and reservation slot before proceeding."
 msgstr ""
 
 #. translators: %s: menu term set in the settings (e.g. Plan).
-#: src/blocks/reservation/app.js:3796
+#: src/blocks/reservation/app.js:3807
 msgid "Select %s and reservation slot before proceeding."
 msgstr ""
 
-#: src/blocks/reservation/app.js:3809
+#: src/blocks/reservation/app.js:3820
 msgid "Please select the quantity."
 msgstr ""
 
-#: src/blocks/reservation/app.js:3974
+#: src/blocks/reservation/app.js:3985
 #: src/blocks/reservation/lodging/lodging-booking-panel.js:1021
 msgid "Failed to save reservation details. Please try again later."
 msgstr ""
 
-#: src/blocks/reservation/app.js:4026
+#: src/blocks/reservation/app.js:4037
 #: src/blocks/reservation/booking-confirm-app.js:2074
 msgid "Reservation block navigation"
 msgstr ""
 
-#: src/blocks/reservation/app.js:4030
+#: src/blocks/reservation/app.js:4041
 #: src/blocks/reservation/booking-confirm-app.js:2098
 #: src/blocks/reservation/booking-confirm-app.js:2190
 msgid "Back to the reservation page"
 msgstr ""
 
-#: src/blocks/reservation/app.js:4068
+#: src/blocks/reservation/app.js:4079
 #: src/blocks/reservation/components/reservation-header-nav.js:126
 msgid "Back to the list"
 msgstr ""
 
-#: src/blocks/reservation/app.js:4080
+#: src/blocks/reservation/app.js:4091
 msgid "Please check our cancellation policy before booking."
 msgstr ""
 
-#: src/blocks/reservation/app.js:4084
+#: src/blocks/reservation/app.js:4095
 msgid "Your reservation has been completed."
 msgstr ""
 
-#: src/blocks/reservation/app.js:4189
-#: src/blocks/reservation/app.js:5565
+#: src/blocks/reservation/app.js:4200
+#: src/blocks/reservation/app.js:5576
 #: src/blocks/reservation/booking-confirm-app.js:3064
 #: src/blocks/reservation/booking-confirm-app.js:3568
 #: src/blocks/reservation/lodging/lodging-booking-panel.js:1836
 msgid "Processing…"
 msgstr ""
 
-#: src/blocks/reservation/app.js:4201
+#: src/blocks/reservation/app.js:4212
 msgid "Book the same again"
 msgstr ""
 
-#: src/blocks/reservation/app.js:4322
+#: src/blocks/reservation/app.js:4333
 #: src/blocks/reservation/booking-confirm-app.js:2952
 msgid "There are no reservations to display."
 msgstr ""
 
-#: src/blocks/reservation/app.js:4332
+#: src/blocks/reservation/app.js:4343
 msgid "Upcoming reservations"
 msgstr ""
 
-#: src/blocks/reservation/app.js:4347
+#: src/blocks/reservation/app.js:4358
 msgid "Past reservations"
 msgstr ""
 
-#: src/blocks/reservation/app.js:4438
+#: src/blocks/reservation/app.js:4449
 msgid "Favorites"
 msgstr ""
 
-#: src/blocks/reservation/app.js:4444
+#: src/blocks/reservation/app.js:4455
 msgid "Your usual"
 msgstr ""
 
-#: src/blocks/reservation/app.js:4472
+#: src/blocks/reservation/app.js:4483
 msgid "Delete favorite"
 msgstr ""
 
-#: src/blocks/reservation/app.js:4634
+#: src/blocks/reservation/app.js:4645
 msgid "Loading service menu…"
 msgstr ""
 
 #. translators: %s: menu term set in the settings, plural (e.g. Plans).
-#: src/blocks/reservation/app.js:4639
+#: src/blocks/reservation/app.js:4650
 msgid "Loading %s…"
 msgstr ""
 
-#: src/blocks/reservation/app.js:4789
+#: src/blocks/reservation/app.js:4800
 msgid "The time slot you had selected is no longer available."
 msgstr ""
 
-#: src/blocks/reservation/app.js:4793
+#: src/blocks/reservation/app.js:4804
 msgid "Please select another date or time."
 msgstr ""
 
-#: src/blocks/reservation/app.js:4800
+#: src/blocks/reservation/app.js:4811
 msgid "The date you had selected has passed."
 msgstr ""
 
-#: src/blocks/reservation/app.js:4804
+#: src/blocks/reservation/app.js:4815
 msgid "Please select the date again."
 msgstr ""
 
 #. translators: 1: the date that was carried over and cannot be booked, 2: menu term set in the settings (e.g. Plan).
-#: src/blocks/reservation/app.js:4813
+#: src/blocks/reservation/app.js:4824
 msgid "The date you selected (%1$s) cannot be booked for this %2$s."
 msgstr ""
 
 #. translators: %s: the date that was carried over and cannot be booked.
-#: src/blocks/reservation/app.js:4825
+#: src/blocks/reservation/app.js:4836
 msgid "The date you selected (%s) cannot be booked for this menu."
 msgstr ""
 
-#: src/blocks/reservation/app.js:4834
+#: src/blocks/reservation/app.js:4845
 msgid "Please select another date."
 msgstr ""
 
-#: src/blocks/reservation/app.js:4969
+#: src/blocks/reservation/app.js:4980
 #: src/blocks/reservation/components/booking-custom-fields.js:291
 #: src/blocks/reservation/components/booking-custom-fields.js:302
 #: src/blocks/reservation/lodging/lodging-booking-panel.js:1674
@@ -14371,57 +14377,57 @@ msgstr ""
 msgid "Not selected"
 msgstr ""
 
-#: src/blocks/reservation/app.js:4979
+#: src/blocks/reservation/app.js:4990
 msgid "Price category"
 msgstr ""
 
-#: src/blocks/reservation/app.js:5058
+#: src/blocks/reservation/app.js:5069
 msgid "Enter the number of all participants for each category."
 msgstr ""
 
 #. translators: %s: total price.
-#: src/blocks/reservation/app.js:5189
+#: src/blocks/reservation/app.js:5200
 msgid "Total: %s"
 msgstr ""
 
 #. translators: %d: number of remaining bookable guests.
-#: src/blocks/reservation/app.js:5211
+#: src/blocks/reservation/app.js:5222
 msgid "You can book up to %d more."
 msgstr ""
 
-#: src/blocks/reservation/app.js:5388
+#: src/blocks/reservation/app.js:5399
 msgid "Make this staff member's time slot private (no other bookings for that staff member will be accepted)"
 msgstr ""
 
-#: src/blocks/reservation/app.js:5392
+#: src/blocks/reservation/app.js:5403
 msgid "Make this time slot private (no other bookings will be accepted)"
 msgstr ""
 
-#: src/blocks/reservation/app.js:5401
+#: src/blocks/reservation/app.js:5412
 msgid "This slot already has a booking, so a private booking cannot be specified."
 msgstr ""
 
 #. translators: %d: minimum number of guests required for a private booking.
-#: src/blocks/reservation/app.js:5413
+#: src/blocks/reservation/app.js:5424
 msgid "A private booking requires at least %d guests."
 msgstr ""
 
-#: src/blocks/reservation/app.js:5423
+#: src/blocks/reservation/app.js:5434
 msgid "Making it private means no one else can book this staff member for this time slot."
 msgstr ""
 
-#: src/blocks/reservation/app.js:5427
+#: src/blocks/reservation/app.js:5438
 msgid "Making it private means no one else can book this time slot."
 msgstr ""
 
 #. translators: %d: number of guests at or above which the private booking fee is not charged.
-#: src/blocks/reservation/app.js:5438
-#: src/blocks/reservation/app.js:5496
+#: src/blocks/reservation/app.js:5449
+#: src/blocks/reservation/app.js:5507
 msgid "No private booking fee applies because there are %d or more guests."
 msgstr ""
 
 #. translators: %s: private booking fee per guest.
-#: src/blocks/reservation/app.js:5449
+#: src/blocks/reservation/app.js:5460
 msgid "A private booking fee of %s per guest will be added."
 msgstr ""
 
@@ -15564,6 +15570,70 @@ msgstr ""
 #. translators: 1: number of guests included in the base price with unit (e.g. 3 guests), 2: extra fee per guest per night for each price category (e.g. Adult ¥2,000, Child ¥1,000).
 #: src/blocks/reservation/pricing-breakdown.js:735
 msgid "Guests beyond %1$s are charged an extra fee per guest per night (%2$s)."
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:29
+msgid "To hide this block on this screen, select another screen first."
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:34
+msgid "Menu list"
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:35
+msgid "Menu details"
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:36
+msgid "Menu and date selection"
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:37
+msgid "Booking confirmation"
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:38
+msgid "Log in and register"
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:39
+msgid "Account and booking history"
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:117
+msgid "Visibility on booking screens"
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:131
+msgid "This block contains a reservation block, so it cannot be hidden."
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:139
+msgid "Show on"
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:143
+msgid "All screens"
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:150
+msgid "Menu list only"
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:157
+msgid "Choose screens"
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:183
+msgid "If the menu list is disabled in Booking Manager settings, this block will rarely appear."
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:193
+msgid "Visible screens"
+msgstr ""
+
+#: src/blocks/reservation/view-visibility.js:253
+msgid "Blocks are always visible in the editor."
 msgstr ""
 
 #. translators: %s: price amount

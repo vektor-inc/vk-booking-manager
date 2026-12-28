@@ -422,6 +422,53 @@ test.describe( 'issue #392 指名枠の定員', () => {
 				page.locator( '.vkbm-slot-list__fulfillment' )
 			).toHaveCount( 0 );
 		} );
+		await test.step( 'issue #1378: 定員1名でも満枠を選べない', async () => {
+			// 後続のテストが同じメニューを使うため、変えた設定は必ず元に戻す。
+			const updateMenu = ( capacity: number, noNomination: boolean ) =>
+				wpEvalPhp( `
+					update_post_meta( ${ Number( menuId ) }, '_vkbm_max_capacity', ${ capacity } );
+					${
+						noNomination
+							? `update_post_meta( ${ Number(
+									menuId
+							  ) }, '_vkbm_disable_nomination', 1 );`
+							: `delete_post_meta( ${ Number(
+									menuId
+							  ) }, '_vkbm_disable_nomination' );`
+					}
+					// 空き枠は5分間キャッシュされるため、メニューを保存し直して作り直させる。
+					wp_update_post( array( 'ID' => ${ Number( menuId ) } ) );
+				` );
+			try {
+				// @step サービスの定員を1名に変え、指名を使う場合と使わない場合のそれぞれで、同じ来月17日を選ぶ
+				for ( const noNomination of [ false, true ] ) {
+					updateMenu( 1, noNomination );
+					await page.goto( `/booking/?menu_id=${ menuId }` );
+					await page
+						.getByRole( 'button', { name: '次の月' } )
+						.click();
+					await expect(
+						page.locator( '.vkbm-calendar__spinner' )
+					).toHaveCount( 0 );
+					await page
+						.locator( '.vkbm-calendar__day', { hasText: /^17$/ } )
+						.first()
+						.click();
+
+					// @check 予約が入っている 9:00 の枠は「満枠」と表示されて選べず、空いている 10:00 の枠は選べる
+					const slotAt = ( time: string ) =>
+						page.locator( '.vkbm-slot-list__item', {
+							hasText: `${ time } -`,
+						} );
+					await expect( slotAt( '09:00' ) ).toHaveText( /満枠/ );
+					await expect( slotAt( '09:00' ) ).toBeDisabled();
+					await expect( slotAt( '10:00' ) ).not.toHaveText( /満枠/ );
+					await expect( slotAt( '10:00' ) ).toBeEnabled();
+				}
+			} finally {
+				updateMenu( MENU_MAX_CAPACITY, false );
+			}
+		} );
 	} );
 
 	/**

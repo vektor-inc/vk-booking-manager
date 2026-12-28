@@ -4,7 +4,7 @@ Tags: booking, reservations, appointment, salon, beauty
 Requires at least: 6.8
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.26.0
+Stable tag: 3.27.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,17 @@ Do not add `wp/v2` to the exclusion list: it also opens the list of user names t
 5. Provider settings - Configure business hours, notifications, and policies
 
 == Changelog ==
+
+= 3.27.0 =
+* [ 機能追加 ][ 予約ブロック ] カバー・グループを予約画面ごとに表示する設定を追加
+* [ 機能追加 ][ AI 連携 (Pro) ] AI Connector Core を 0.10.0 から 0.11.0 に更新し、AI がウィジェットとパターンを扱える機能、接続ごとのメモ、ログイン情報が届かない場合の警告を追加
+* [ 仕様変更 ] 予約の編集画面で日時・担当・メニュー・人数・ステータスを変えたとき、サービス後バッファだけの重なりでも保存を止めるように変更
+* [ 仕様変更 ] 管理画面で新しく作る予約にもサービス後バッファを付けるように変更
+* [ 仕様変更 ] 管理画面で編集した予約の Google カレンダー連携の予定を、サービス後バッファの分だけ後ろまで延ばすように変更（Pro 版のみ）
+* [ 仕様変更 ][ AI 連携 (Pro) ] AI Connector Core の更新により、操作を選んで任せているユーザーの AI も下書きを含むパターンを常に読めるように変更（ウィジェットとパターンの書き換えは、操作の選択でオンにする必要があります）
+* [ 不具合修正 ] 予約の編集画面で保存するとサービス後バッファが消える不具合を修正（消えた予約は、日時かメニューを変えて保存すると入り直ります）
+* [ 不具合修正 ][ 予約ブロック ] 定員1名のメニューで、予約が埋まった時間枠が空き枠と同じ見た目で選べてしまう不具合を修正（Pro 版のみ）
+* [ デザイン不具合修正 ][ メニュー一覧ブロック ] カテゴリータグの文字色・背景色を基本設定のプライマリカラーに連動
 
 = 3.26.0 =
 * [ 機能追加 ][ AI 連携 (Pro) ] 対応中の予約件数を確認してサービスメニューをゴミ箱へ移す操作に対応

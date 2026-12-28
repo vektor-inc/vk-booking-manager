@@ -182,7 +182,7 @@ class Booking_Admin_Staff_Conflict_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * #394: get_conflicting_staff_ids() の担当スタッフ候補絞り込みが、指名を使うメニューでは
+	 * #394: get_staff_conflict_preview() の担当スタッフ候補絞り込みが、指名を使うメニューでは
 	 * 従来と完全に同じ結果（時間帯が重なる別予約が1件でもあるスタッフを除外）になることを検証する。
 	 *
 	 * 回帰防止テスト。定員が2以上のメニューでも、指名ONなら1枠1組（貸切）扱いのため、
@@ -266,7 +266,7 @@ class Booking_Admin_Staff_Conflict_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * #394: get_conflicting_staff_ids() の担当スタッフ候補絞り込みが、指名を使わない・定員2以上の
+	 * #394: get_staff_conflict_preview() の担当スタッフ候補絞り込みが、指名を使わない・定員2以上の
 	 * メニューでは「残り（定員 − 当該メニューの既存予約人数の合計）がこの予約の人数に満たない」
 	 * スタッフだけを除外することを検証する。
 	 */
@@ -391,7 +391,7 @@ class Booking_Admin_Staff_Conflict_Test extends WP_UnitTestCase {
 	 * #394 レビュー対応（項目1）: 基本設定「予約枠の定員」機能（slot_capacity_enabled）がOFFのとき、
 	 * メニューに残った古い定員値（例: 3）を無視して常に定員1として扱うことを検証する。
 	 *
-	 * 定員1扱いになれば get_conflicting_staff_ids() は「1件でも重なる予約があれば除外」の
+	 * 定員1扱いになれば get_staff_conflict_preview() は「1件でも重なる予約があれば除外」の
 	 * 判定（Staff_Conflict_Detector::detect_reasons()）へ分岐するため、残数（定員3−負荷1=2）があっても
 	 * 除外されることで、機能OFFが正しく効いていることを確認する。
 	 */
@@ -430,7 +430,7 @@ class Booking_Admin_Staff_Conflict_Test extends WP_UnitTestCase {
 	 * #394 レビュー対応（項目5）: 指名OFF・定員1のメニューでも、別メニューの重なる予約を持つ
 	 * スタッフは除外されることを検証する（項目1・2の回帰テストを兼ねる）。
 	 *
-	 * 定員1のメニューは get_conflicting_staff_ids() が Staff_Conflict_Detector::detect_reasons() の
+	 * 定員1のメニューは get_staff_conflict_preview() が Staff_Conflict_Detector::detect_reasons() の
 	 * 「メニュー問わず1件でも重なれば除外」判定へそのまま分岐するため、#394 より前の
 	 * 挙動と変わらないことを確認する。
 	 */
@@ -569,7 +569,7 @@ class Booking_Admin_Staff_Conflict_Test extends WP_UnitTestCase {
 	}
 
 	/**
-	 * #394: サービスメニュー・人数を付与した予約投稿を作成する（get_conflicting_staff_ids の絞り込みテスト用）。
+	 * #394: サービスメニュー・人数を付与した予約投稿を作成する（get_staff_conflict_preview の絞り込みテスト用）。
 	 *
 	 * @param int    $staff_id スタッフID。
 	 * @param string $start_at 開始日時（Y-m-d H:i:s）。
@@ -594,7 +594,7 @@ class Booking_Admin_Test_Double extends Booking_Admin {
 	}
 
 	/**
-	 * #394: 担当スタッフ候補の絞り込み（get_conflicting_staff_ids）をテストから直接呼べるようにする。
+	 * #394: 担当スタッフ候補の絞り込み（get_staff_conflict_preview の ids）をテストから直接呼べるようにする。
 	 *
 	 * @param int    $post_id    現在編集中の予約ID（除外）。
 	 * @param string $start_at   予約開始日時（Y-m-d H:i:s）。
@@ -604,6 +604,6 @@ class Booking_Admin_Test_Double extends Booking_Admin {
 	 * @return array<int, int>
 	 */
 	public function get_conflicting_staff_ids_public( int $post_id, string $start_at, string $end_at, int $service_id = 0, int $guests = 1 ): array {
-		return $this->get_conflicting_staff_ids( $post_id, $start_at, $end_at, $service_id, $guests );
+		return $this->get_staff_conflict_preview( $post_id, $start_at, $end_at, $service_id, $guests, 'confirmed' )['ids'];
 	}
 }

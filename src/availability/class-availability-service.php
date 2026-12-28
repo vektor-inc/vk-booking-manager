@@ -2681,6 +2681,7 @@ class Availability_Service {
 		return array(
 			'duration'                    => $duration,
 			'total_duration'              => $total_block,
+			'buffer_after'                => max( 0, $buffer_after ),
 			'deadline_hours'              => max( 0, $deadline ),
 			'max_advance_days'            => max( 0, $max_advance_days ),
 			'reservation_day_type'        => 'single' === Service_Period::get_mode( $menu_post->ID ) ? '' : $reservation_day_type,

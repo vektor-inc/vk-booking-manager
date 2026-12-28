@@ -471,6 +471,7 @@ class Plugin {
 		$this->menu_loop_block->register();
 		$this->menu_card_block->register();
 		$this->reservation_block->register();
+		( new \VKBookingManager\Blocks\Block_View_Visibility() )->register();
 		$this->reservation_button_block->register();
 		$this->availability_controller->register();
 		$this->current_user_controller->register();
