@@ -3,8 +3,8 @@
  * Plugin Name: VK Booking Manager
  * Plugin URI:  https://vk-booking-manager.com/
  * Description: This is a booking plugin that supports complex service formats such as beauty, chiropractic, and private lessons. It can be used not only on websites but also as a standalone booking system.
- * Version:     3.27.0
- * Requires at least: 6.8
+ * Version:     3.28.0
+ * Requires at least: 7.0
  * Requires PHP: 8.3
  * Author:      Vektor,Inc.
  * Author URI:  https://vektor-inc.co.jp/
@@ -622,6 +622,7 @@ if ( ! function_exists( 'vkbm_activate_plugin' ) ) {
 		$plugin->activate();
 	}
 }
+
 
 register_activation_hook( __FILE__, 'vkbm_activate_plugin' );
 

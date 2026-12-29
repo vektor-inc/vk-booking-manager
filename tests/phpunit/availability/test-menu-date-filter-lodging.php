@@ -132,12 +132,13 @@ class Menu_Date_Filter_Lodging_Test extends WP_UnitTestCase {
 	 * @return array<int, string> 年月（Y-m）。
 	 */
 	private function get_shift_months(): array {
-		$today = new DateTimeImmutable( 'now', wp_timezone() );
+		// 月末の日付のまま月を足すと翌々月へ繰り上がり、間の月が抜けるため、1 日を起点にする。
+		$month_start = new DateTimeImmutable( 'first day of this month', wp_timezone() );
 
 		return array(
-			$today->format( 'Y-m' ),
-			$today->modify( '+1 month' )->format( 'Y-m' ),
-			$today->modify( '+2 month' )->format( 'Y-m' ),
+			$month_start->format( 'Y-m' ),
+			$month_start->modify( '+1 month' )->format( 'Y-m' ),
+			$month_start->modify( '+2 month' )->format( 'Y-m' ),
 		);
 	}
 

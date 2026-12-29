@@ -3,7 +3,7 @@ msgstr ""
 "Project-Id-Version: vk-booking-manager 0.1.0\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/vk-booking-"
 "manager\n"
-"POT-Creation-Date: 2026-12-28T02:56:56+00:00\n"
+"POT-Creation-Date: 2026-12-28T18:28:18+00:00\n"
 "PO-Revision-Date: 2026-02-23 23:58+0900\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -939,7 +939,7 @@ msgstr "担当可能スタッフ"
 #: src/resources/resource-labels.php:492 src/blocks/reservation/app.js:686
 #: src/blocks/reservation/app.js:1353
 #: src/blocks/reservation/booking-confirm-app.js:335
-#: src/blocks/reservation/booking-ui/daily-slot-list.js:153
+#: src/blocks/reservation/booking-ui/daily-slot-list.js:152
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:793
 #: src/blocks/reservation/booking-ui/selected-plan-summary.js:809
 msgid "No preference"
@@ -10874,34 +10874,35 @@ msgstr "ブロック"
 msgid "Ask an administrator to set up customer flag types."
 msgstr "顧客フラグの種別の登録は、管理者に依頼してください。"
 
-#: src/integrations/ai-connector/class-ai-connector.php:130
-#: src/integrations/ai-connector/class-ai-connector.php:146
+#: src/integrations/ai-connector/class-ai-connector.php:76
+#: src/integrations/ai-connector/class-ai-connector.php:265
+msgid "AI integration"
+msgstr "AI 連携"
+
+#: src/integrations/ai-connector/class-ai-connector.php:160
+#: src/integrations/ai-connector/class-ai-connector.php:176
 msgid "You do not have permission to connect AI apps."
 msgstr "AI のアプリを接続する権限がありません。"
 
-#: src/integrations/ai-connector/class-ai-connector.php:212
+#: src/integrations/ai-connector/class-ai-connector.php:242
 msgid "AI integration (beta)"
 msgstr "AI 連携（ベータ）"
 
-#: src/integrations/ai-connector/class-ai-connector.php:229
+#: src/integrations/ai-connector/class-ai-connector.php:259
 msgid "Connect an AI app such as Claude or ChatGPT to this site."
 msgstr ""
 "Claude や ChatGPT などの AI のアプリを、このサイトにつなげられるようにしま"
 "す。"
 
-#: src/integrations/ai-connector/class-ai-connector.php:235
-msgid "AI integration"
-msgstr "AI 連携"
-
-#: src/integrations/ai-connector/class-ai-connector.php:236
+#: src/integrations/ai-connector/class-ai-connector.php:266
 msgid "Allow connections from AI apps"
 msgstr "AI のアプリとの接続を有効にする"
 
-#: src/integrations/ai-connector/class-ai-connector.php:237
+#: src/integrations/ai-connector/class-ai-connector.php:267
 msgid "Enable this setting and save to connect AI apps to this site."
 msgstr "オンにして保存すると、このサイトに AI のアプリをつなげられます。"
 
-#: src/integrations/ai-connector/class-ai-connector.php:237
+#: src/integrations/ai-connector/class-ai-connector.php:267
 msgid ""
 "Turning it off stops AI integration from Booking Manager and keeps saved "
 "connections."
@@ -10909,57 +10910,57 @@ msgstr ""
 "オフにすると Booking Manager からの AI 連携を停止し、保存済みの接続情報は残し"
 "ます。"
 
-#: src/integrations/ai-connector/class-ai-connector.php:237
+#: src/integrations/ai-connector/class-ai-connector.php:267
 msgid "This is a beta feature, so its behavior and screens may change."
 msgstr "ベータ版のため、動作や画面が変わることがあります。"
 
-#: src/integrations/ai-connector/class-ai-connector.php:239
+#: src/integrations/ai-connector/class-ai-connector.php:269
 msgid "Available on WordPress 6.9 or later."
 msgstr "WordPress 6.9 以上で使えます"
 
-#: src/integrations/ai-connector/class-ai-connector.php:245
+#: src/integrations/ai-connector/class-ai-connector.php:275
 msgid "AI connections"
 msgstr "AI との接続"
 
 #. translators: %d: number of connected AI apps visible to the current user.
-#: src/integrations/ai-connector/class-ai-connector.php:252
+#: src/integrations/ai-connector/class-ai-connector.php:282
 msgid "Connected AI apps: %d"
 msgstr "つないである AI: %d 件"
 
-#: src/integrations/ai-connector/class-ai-connector.php:258
+#: src/integrations/ai-connector/class-ai-connector.php:288
 msgid "No AI apps are connected yet."
 msgstr "まだ AI のアプリはつないでいません。"
 
-#: src/integrations/ai-connector/class-ai-connector.php:258
+#: src/integrations/ai-connector/class-ai-connector.php:288
 msgid "Use \"Open connections\" to connect the AI app you want to use."
 msgstr "「接続画面を開く」から、使いたい AI のアプリをつないでください。"
 
-#: src/integrations/ai-connector/class-ai-connector.php:260
+#: src/integrations/ai-connector/class-ai-connector.php:290
 msgid "Open connections"
 msgstr "接続画面を開く"
 
-#: src/integrations/ai-connector/class-ai-connector.php:261
+#: src/integrations/ai-connector/class-ai-connector.php:291
 msgid "Connection diagnosis"
 msgstr "接続の診断"
 
-#: src/integrations/ai-connector/class-ai-connector.php:261
+#: src/integrations/ai-connector/class-ai-connector.php:291
 msgid "Find out why an AI app cannot connect."
 msgstr "つながらないときに原因を調べます。"
 
-#: src/integrations/ai-connector/class-ai-connector.php:262
+#: src/integrations/ai-connector/class-ai-connector.php:292
 msgid "Operations entrusted to AI"
 msgstr "AI に任せる操作"
 
-#: src/integrations/ai-connector/class-ai-connector.php:262
+#: src/integrations/ai-connector/class-ai-connector.php:292
 msgid "Choose the operations AI may perform in your profile."
 msgstr "AI に許可する操作を、ご自身のプロフィールで選びます。"
 
-#: src/integrations/ai-connector/class-ai-connector.php:279
+#: src/integrations/ai-connector/class-ai-connector.php:309
 #: src/integrations/ai-connector/class-provider-settings-abilities.php:182
 msgid "You do not have permission to manage these settings."
 msgstr "この設定を管理する権限がありません。"
 
-#: src/integrations/ai-connector/class-ai-connector.php:285
+#: src/integrations/ai-connector/class-ai-connector.php:315
 msgid "Settings saved."
 msgstr "設定を保存しました。"
 
@@ -17060,24 +17061,24 @@ msgid "There are no available reservation times for the selected criteria."
 msgstr "選択した条件に該当する予約可能な時間がありません。"
 
 #. translators: 1: remaining count, 2: capacity (max per booking). リソースが人とは限らないため単位語は付けない。
-#: src/blocks/reservation/booking-ui/daily-slot-list.js:163
+#: src/blocks/reservation/booking-ui/daily-slot-list.js:162
 msgid "Remaining %1$d / %2$d"
 msgstr "残 %1$d / 満 %2$d"
 
-#: src/blocks/reservation/booking-ui/daily-slot-list.js:174
+#: src/blocks/reservation/booking-ui/daily-slot-list.js:173
 msgid "Fully booked"
 msgstr "満枠"
 
-#: src/blocks/reservation/booking-ui/daily-slot-list.js:179
+#: src/blocks/reservation/booking-ui/daily-slot-list.js:178
 msgid "Reservations closed"
 msgstr "予約受付終了"
 
-#: src/blocks/reservation/booking-ui/daily-slot-list.js:189
+#: src/blocks/reservation/booking-ui/daily-slot-list.js:188
 msgid "Session confirmed"
 msgstr "開催決定"
 
 #. translators: %d: number of additional participants needed to confirm the session.
-#: src/blocks/reservation/booking-ui/daily-slot-list.js:198
+#: src/blocks/reservation/booking-ui/daily-slot-list.js:197
 msgid "%d more to confirm"
 msgstr "あと%d名で開催"
 

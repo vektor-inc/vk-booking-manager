@@ -169,9 +169,10 @@ class Lodging_Booking_Test extends WP_UnitTestCase {
 			update_post_meta( $room_id, Staff_Editor::META_NOMINATION_FEE, $surcharge );
 		}
 		if ( '' !== $shift_status ) {
-			$today = new DateTimeImmutable( 'now', wp_timezone() );
+			// 月末の日付のまま月を足し引きすると繰り上がって月が抜けるため、1 日を起点にする。
+			$month_start = new DateTimeImmutable( 'first day of this month', wp_timezone() );
 			foreach ( array( '-1 month', 'now', '+1 month', '+2 month' ) as $offset ) {
-				$month = $today->modify( $offset );
+				$month = $month_start->modify( $offset );
 				$days  = array();
 				for ( $day = 1; $day <= 31; $day++ ) {
 					$days[ $day ] = array(

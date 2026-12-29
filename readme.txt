@@ -1,10 +1,10 @@
 === VK Booking Manager ===
 Contributors: vektor-inc,kurudrive
 Tags: booking, reservations, appointment, salon, beauty
-Requires at least: 6.8
+Requires at least: 7.0
 Tested up to: 7.2
 Requires PHP: 8.3
-Stable tag: 3.27.0
+Stable tag: 3.28.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -140,6 +140,12 @@ Do not add `wp/v2` to the exclusion list: it also opens the list of user names t
 5. Provider settings - Configure business hours, notifications, and policies
 
 == Changelog ==
+
+= 3.28.0 =
+* [ 仕様変更 ] 必要な WordPress の最低バージョンを 6.8 から 7.0 に引き上げ
+* [ 仕様変更 ][ AI 連携 (Pro) ] プラグイン一覧に AI 連携の設定画面を直接開くリンクを追加
+* [ 仕様変更 ][ AI 連携 (Pro) ] 新規インストールでは AI 連携を最初からオンにするように変更（使用中のサイトのオン・オフは変わりません）
+* [ 仕様変更 ][ AI 連携 (Pro) ] AI Connector Core を 0.11.0 から 0.11.1 に更新し、AI をつなぐ許可画面の説明を見出しと箇条書きに分けて表示するように変更
 
 = 3.27.0 =
 * [ 機能追加 ][ 予約ブロック ] カバー・グループを予約画面ごとに表示する設定を追加
