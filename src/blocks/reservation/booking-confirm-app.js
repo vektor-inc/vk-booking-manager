@@ -218,6 +218,8 @@ export const BookingConfirmApp = ( {
 		__( 'Name of the person receiving the service', 'vk-booking-manager' )
 	);
 	const [ attendeeNameError, setAttendeeNameError ] = useState( '' );
+	const [ attendeeNotFoundRefresh, setAttendeeNotFoundRefresh ] =
+		useState( false );
 	// 予約時の入力項目（#1147）の定義・入力値・項目ごとのエラー。
 	const [ customFieldDefinitions, setCustomFieldDefinitions ] = useState(
 		[]
@@ -250,6 +252,8 @@ export const BookingConfirmApp = ( {
 	const [ submitting, setSubmitting ] = useState( false );
 	const [ ticketSubmitFailure, setTicketSubmitFailure ] = useState( null );
 	const [ submitError, setSubmitError ] = useState( '' );
+	const [ attendeeSubmitFallback, setAttendeeSubmitFallback ] =
+		useState( '' );
 	const [ success, setSuccess ] = useState( false );
 	const [ consumedTicket, setConsumedTicket ] = useState( null );
 	// お気に入り（いつもの）登録の状態。確認画面のチェックボックスで希望を受け取り、
@@ -371,18 +375,26 @@ export const BookingConfirmApp = ( {
 	// 名簿から「ご利用になる方」を選ぶ機能。無効、または取得できない場合は従来の名前の入力欄にする。
 	const {
 		options: attendeeOptions,
+		selectionOptions: attendeeSelectionOptions,
+		lookupKey: attendeeLookupKey,
 		loading: attendeeLoading,
 		stale: attendeeStale,
+		refreshing: attendeeRefreshing,
 		refetch: refetchAttendeeOptions,
 	} = useAttendeeOptions( {
-		enabled: isLoggedIn,
+		enabled: isLoggedIn && Boolean( draft ),
 		isProxy: canManageReservations,
 		customerPhone,
+		startAt: draft?.slot?.start_at || '',
+		endAt: draft?.slot?.end_at || '',
+		guests: Math.max( 1, Math.floor( Number( draft?.guests ) || 1 ) ),
+		isLodging: Boolean( draft?.lodging ),
 	} );
 	const attendeeRosterActive = attendeeOptions?.enabled === true;
 	const attendee = useAttendeeSelection( {
-		options: attendeeOptions,
+		options: attendeeSelectionOptions,
 		isProxy: canManageReservations,
+		scope: attendeeLookupKey,
 		restored: savedFields?.attendee,
 	} );
 
@@ -1762,6 +1774,7 @@ export const BookingConfirmApp = ( {
 
 		setSubmitting( true );
 		setSubmitError( '' );
+		setAttendeeSubmitFallback( '' );
 		setTicketSubmitFailure( null );
 		const payload = {
 			token: draftToken,
@@ -1946,11 +1959,48 @@ export const BookingConfirmApp = ( {
 				) {
 					return;
 				}
+				if (
+					attendeeRosterActive &&
+					attendeeOptions?.same_time_enabled &&
+					failure.code === 'attendee_not_found'
+				) {
+					attendee.showServerConflict( failure.message, true );
+					// render() では await 後の更新がまとまらないため、再取得を先に開始してから待機フラグを立てる。
+					refetchAttendeeOptions();
+					setAttendeeNameError( '' );
+					setAttendeeNotFoundRefresh( true );
+					setAttendeeSubmitFallback(
+						attendeeNameMode === 'disabled'
+							? __(
+									'Some items were not found. Please reload the page.',
+									'vk-booking-manager'
+							  )
+							: failure.message
+					);
+					setSubmitError( '' );
+					return;
+				}
 
 				// 「同じ日時の予約があります」は、エラーコード booking_time_conflict のときだけ表示する。
 				// 409 はほかの理由（空き枠の変化・リソースタグの不一致・決済の二重使用など）でも返るため、
 				// それ以外は REST のエラーメッセージをそのまま表示する。
 				if ( isBookingTimeConflict( failure ) ) {
+					setAttendeeNotFoundRefresh( false );
+					if (
+						attendeeRosterActive &&
+						attendeeOptions?.same_time_enabled
+					) {
+						attendee.showServerConflict( failure.message );
+						setAttendeeSubmitFallback(
+							__(
+								'A reservation for the same date and time already exists. Please change the date and time.',
+								'vk-booking-manager'
+							)
+						);
+						refetchAttendeeOptions();
+						setSubmitError( '' );
+						return;
+					}
 					setSubmitError(
 						__(
 							'A reservation for the same date and time already exists. Please change the date and time.',
@@ -2012,6 +2062,29 @@ export const BookingConfirmApp = ( {
 			customerNameRef.current?.focus();
 		}
 	}, [ customerNameFocusRequest ] );
+
+	// 名簿を取り直せなかったときだけ、従来の名前欄へエラーとフォーカスを移す。
+	useEffect( () => {
+		if ( ! attendeeNotFoundRefresh || attendeeRefreshing ) {
+			return;
+		}
+		setAttendeeNotFoundRefresh( false );
+		if ( ! attendeeRosterActive && attendeeNameMode !== 'disabled' ) {
+			setAttendeeNameError(
+				sprintf(
+					__( 'Please enter %s.', 'vk-booking-manager' ),
+					attendeeNameLabel
+				)
+			);
+			window.setTimeout( () => attendeeNameRef.current?.focus(), 0 );
+		}
+	}, [
+		attendeeNotFoundRefresh,
+		attendeeRefreshing,
+		attendeeRosterActive,
+		attendeeNameMode,
+		attendeeNameLabel,
+	] );
 
 	// 予約完了時に完了ブロックへフォーカスを移し、支援技術に完了を伝える。
 	useEffect( () => {
@@ -2326,6 +2399,7 @@ export const BookingConfirmApp = ( {
 					onChange={ ( event ) => {
 						setAttendeeName( event.target.value );
 						setAttendeeNameError( '' );
+						setAttendeeSubmitFallback( '' );
 					} }
 					maxLength={ 200 }
 					autoComplete="off"
@@ -2371,7 +2445,17 @@ export const BookingConfirmApp = ( {
 	const renderAttendeeSelector = () => (
 		<AttendeeSelector
 			options={ attendeeOptions }
-			state={ attendee }
+			state={ {
+				...attendee,
+				selectOption: ( id ) => {
+					setAttendeeSubmitFallback( '' );
+					attendee.selectOption( id );
+				},
+				changeManual: ( key, value ) => {
+					setAttendeeSubmitFallback( '' );
+					attendee.changeManual( key, value );
+				},
+			} }
 			nameLabel={ attendeeNameLabel }
 			isProxy={ canManageReservations }
 			readOnly={ showSuccessMessage }
@@ -3721,6 +3805,16 @@ export const BookingConfirmApp = ( {
 								{ submitError }
 							</p>
 						) }
+						{ ! attendeeRosterActive &&
+							attendeeSubmitFallback &&
+							! attendeeNameError && (
+								<p
+									className="vkbm-alert vkbm-alert__danger"
+									role="alert"
+								>
+									{ attendeeSubmitFallback }
+								</p>
+							) }
 					</div>
 				</>
 			) }

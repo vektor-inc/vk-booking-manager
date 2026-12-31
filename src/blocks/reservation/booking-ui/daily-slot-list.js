@@ -143,6 +143,22 @@ export const DailySlotList = ( {
 								slot.service_end_at || slot.end_at
 							) }
 						</div>
+						{ Array.isArray( slot.booked_attendee_names ) &&
+							slot.booked_attendee_names.map( ( name ) => (
+								<div
+									key={ name }
+									className="vkbm-slot-list__attendee"
+								>
+									{ sprintf(
+										/* translators: %s: Person with an existing booking at this time. */
+										__(
+											'Already booked: %s',
+											'vk-booking-manager'
+										),
+										name
+									) }
+								</div>
+							) ) }
 						{ showStaffLabel && (
 							<div className="vkbm-slot-list__staff">
 								{ slot.staff_label ||

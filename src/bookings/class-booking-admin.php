@@ -1808,6 +1808,10 @@ class Booking_Admin {
 			// 編集画面は表示のみにしているが、送信された値で入れ直されないよう保存処理でも止める。
 			$is_anonymized = Booking_Anonymizer::is_anonymized( $post_id );
 			if ( ! $is_anonymized && $has_attendee_name ) {
+				// 名前だけを別の人に書き換えた場合、古い利用者 ID のまま重複を判定させない。
+				if ( class_exists( 'Free_Version_Deactivator' ) && \Free_Version_Deactivator::is_pro_edition( VKBM_PLUGIN_FILE ) && (string) get_post_meta( $post_id, self::META_ATTENDEE_NAME, true ) !== $attendee_name ) {
+					update_post_meta( $post_id, Booking_Attendee_Resolver::META_ID, Booking_Attendee_Resolver::ID_MANUAL );
+				}
 				$this->update_meta_value( $post_id, self::META_ATTENDEE_NAME, $attendee_name );
 			}
 

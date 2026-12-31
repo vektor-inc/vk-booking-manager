@@ -40,6 +40,40 @@
 	}
 
 	/**
+	 * 名簿を切り替えた時に、利用者別の同時予約設定を操作できる状態へ合わせる。
+	 *
+	 * @return {void}
+	 */
+	function initSameTimeAttendeeSetting() {
+		const roster = document.querySelector(
+			'input[type="checkbox"][name="vkbm_provider_settings[attendee_roster_enabled]"]'
+		);
+		const sameTime = document.querySelector(
+			'input[type="checkbox"][name="vkbm_provider_settings[attendee_same_time_enabled]"]'
+		);
+		const hidden = document.getElementById(
+			'vkbm-attendee-same-time-value'
+		);
+		const requiresRoster = document.getElementById(
+			'vkbm-attendee-same-time-requires-roster'
+		);
+		if ( ! roster || ! sameTime || ! hidden ) {
+			return;
+		}
+		const update = () => {
+			sameTime.disabled = ! roster.checked;
+			if ( requiresRoster ) {
+				requiresRoster.hidden = roster.checked;
+			}
+			// 親をオフにしても、選択済みの保存値は残す。
+			hidden.value = sameTime.checked ? '1' : '0';
+		};
+		roster.addEventListener( 'change', update );
+		sameTime.addEventListener( 'change', update );
+		update();
+	}
+
+	/**
 	 * リソースメニューアイコンのピッカー（プリセット選択・直接入力・プレビュー）を初期化する。
 	 */
 	function initIconPickers() {
@@ -1444,6 +1478,7 @@
 		initColorPicker();
 		initIconPickers();
 		initAttendeeNameMode();
+		initSameTimeAttendeeSetting();
 		initIndustryPreset();
 		initServiceMenuDetailDisplayModeNotice();
 		initReservationPageSelect();

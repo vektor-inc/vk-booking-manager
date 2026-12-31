@@ -111,13 +111,15 @@ $vkbm-text-where-roots: ();
 
 /* text-box（行の上下の余白を文字の高さに揃える）
    ========================================================================== */
-// 見出し・本文を自前で組む要素にだけ適用する。ルート内の `dt` / `dd` はすべて、
-// 見出し・段落・リストは VKBM のクラスを持つ要素だけが対象（コアの `p.description` 等には当てない）。
+// 見出し・本文を自前で組む要素にだけ適用する。見出し・段落・リストは VKBM のクラスを持つ要素、
+// `dt` / `dd` は親が VKBM のクラスを持つ要素だけが対象（コアの `p.description` 等には当てない）。
+// 予約ブロックの中にはサービスメニューの本文も出るため、`dt` / `dd` を無条件に対象にすると
+// 本文に置いた他のプラグインのブロック（VK Blocks の FAQ など）の文字の位置がずれる。
 // ルートは `:where()` で包み、詳細度を (0,1,0) に抑える（個別の `text-box: normal` 指定、
 // 例: 予約ブロックのフッター `.vkbm-reservation-footer__info p` に負けないため）。
 #{vkbm-scoped($vkbm-text-where-roots, ":where(:is(h1,h2,h3,h4,h5,h6,p,li))[class*=\"vkbm-\"]")},
 #{vkbm-scoped($vkbm-text-where-roots, " :where(:is(h1,h2,h3,h4,h5,h6,p,li))[class*=\"vkbm-\"]")},
-#{vkbm-scoped($vkbm-text-where-roots, " :where(:is(dt,dd))")} {
+#{vkbm-scoped($vkbm-text-where-roots, " :where([class*=\"vkbm-\"] > :is(dt,dd))")} {
 	text-box: trim-both text;
 }
 

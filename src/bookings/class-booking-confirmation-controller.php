@@ -18,6 +18,7 @@ use DateTimeZone;
 use Exception;
 use VKBookingManager\Availability\Availability_Service;
 use VKBookingManager\Attendees\Booking_Attendee_Resolver;
+use VKBookingManager\Attendees\Same_Time_Attendee_Policy;
 use VKBookingManager\Capabilities\Capabilities;
 use VKBookingManager\Common\Booking_Price;
 use VKBookingManager\Common\Exclusive_Fee;
@@ -30,6 +31,7 @@ use VKBookingManager\Common\Service_Period;
 use VKBookingManager\Common\Staff_Load_Calculator;
 use VKBookingManager\Common\VKBM_Helper;
 use VKBookingManager\Common\Attendee_Name;
+use VKBookingManager\Common\Booking_Datetime;
 use VKBookingManager\Common\Booking_Custom_Fields;
 use VKBookingManager\Integrations\Booking_Event_Dispatcher;
 use VKBookingManager\Multilingual\Multilingual_Labels;
@@ -150,6 +152,13 @@ class Booking_Confirmation_Controller {
 	private $settings_repository;
 
 	/**
+	 * 重複時に次の操作を案内するための理由。
+	 *
+	 * @var string
+	 */
+	private string $last_user_conflict_reason = '';
+
+	/**
 	 * 予約の状態変化を外部連携へ橋渡しするディスパッチャー（#474）。
 	 *
 	 * @var Booking_Event_Dispatcher
@@ -240,6 +249,21 @@ class Booking_Confirmation_Controller {
 						'type'      => 'string',
 						'maxLength' => 50,
 					),
+					'start_at'       => array(
+						'type'      => 'string',
+						'maxLength' => 40,
+					),
+					'end_at'         => array(
+						'type'      => 'string',
+						'maxLength' => 40,
+					),
+					'guests'         => array(
+						'type'    => 'integer',
+						'minimum' => 1,
+					),
+					'is_lodging'     => array(
+						'type' => 'boolean',
+					),
 				),
 				'permission_callback' => array( $this, 'check_create_booking_permission' ),
 			)
@@ -262,8 +286,69 @@ class Booking_Confirmation_Controller {
 			$owner = $this->get_user_by_phone_number( $phone );
 		}
 
-		$options = ( new Booking_Attendee_Resolver() )->get_options( $this->settings_repository->get_settings(), $owner, $is_proxy );
-		return new WP_REST_Response( $options );
+		$settings = $this->settings_repository->get_settings();
+		$options  = ( new Booking_Attendee_Resolver() )->get_options( $settings, $owner, $is_proxy );
+		if ( Same_Time_Attendee_Policy::is_enabled( $settings ) && ( ! $is_proxy || ! empty( $options['has_owner'] ) ) ) {
+			$options['same_time_enabled'] = true;
+		}
+		// 代理予約で名簿を読む権限がない場合は、重複した人の情報も返さない。
+		if ( Same_Time_Attendee_Policy::is_enabled( $settings ) && ! empty( $options['has_owner'] ) && $owner instanceof WP_User ) {
+			$start = Booking_Datetime::parse( sanitize_text_field( (string) ( $request['start_at'] ?? '' ) ), wp_timezone() );
+			$end   = Booking_Datetime::parse( sanitize_text_field( (string) ( $request['end_at'] ?? '' ) ), wp_timezone() );
+			if ( $start && $end && $start < $end ) {
+				$options['items'] = $this->mark_unavailable_attendee_items( $options['items'], (int) $owner->ID, $start->format( 'Y-m-d H:i:s' ), $end->format( 'Y-m-d H:i:s' ), max( 1, (int) ( $request['guests'] ?? 1 ) ), (bool) ( $request['is_lodging'] ?? false ) );
+			}
+		}
+		$response = new WP_REST_Response( $options );
+		$response->header( 'Cache-Control', 'private, no-store, no-cache, must-revalidate' );
+		return $response;
+	}
+
+	/**
+	 * 重複予約で選べない名簿の人に理由を付ける。
+	 *
+	 * @param array<int,array<string,mixed>> $items 名簿の選択肢。
+	 * @param int                            $owner_id 名簿の持ち主の ID。
+	 * @param string                         $start 開始日時。
+	 * @param string                         $end 終了日時。
+	 * @param int                            $guests 新しい予約の人数。
+	 * @param bool                           $is_lodging 宿泊予約か。
+	 * @return array<int,array<string,mixed>> 選択不可の理由を付けた選択肢。
+	 */
+	private function mark_unavailable_attendee_items( array $items, int $owner_id, string $start, string $end, int $guests = 1, bool $is_lodging = false ): array {
+		$existing  = Same_Time_Attendee_Policy::overlapping_booking_ids( $owner_id, $start, $end );
+		$valid_ids = Same_Time_Attendee_Policy::valid_ids( $owner_id );
+		foreach ( $items as &$item ) {
+			$reasons = array();
+			foreach ( $existing as $booking_id ) {
+				wp_cache_delete( (int) $booking_id, 'post_meta' );
+				$status = (string) get_post_meta( $booking_id, Booking_Overlap::META_STATUS, true );
+				if ( in_array( $status, array( Booking_Overlap::STATUS_CANCELLED, Booking_Overlap::STATUS_NO_SHOW ), true ) ) {
+					continue;
+				}
+				$reason = Same_Time_Attendee_Policy::conflict_reason(
+					(string) $item['id'],
+					$guests,
+					(string) get_post_meta( $booking_id, Booking_Attendee_Resolver::META_ID, true ),
+					max( 1, (int) get_post_meta( $booking_id, '_vkbm_booking_guests', true ) ),
+					$valid_ids,
+					$is_lodging,
+					Lodging_Booking::is_stay_booking( (int) $booking_id )
+				);
+				if ( '' !== $reason ) {
+					$reasons[] = $reason;
+				}
+			}
+			foreach ( array( 'lodging', 'multiple', 'existing', 'unknown', 'manual', 'same' ) as $priority ) {
+				if ( in_array( $priority, $reasons, true ) ) {
+					$item['unavailable']        = true;
+					$item['unavailable_reason'] = $priority;
+					break;
+				}
+			}
+		}
+		unset( $item );
+		return $items;
 	}
 
 	/**
@@ -711,11 +796,11 @@ class Booking_Confirmation_Controller {
 		}
 
 		// ロック取得前の早期拒否。同時リクエスト対策の本判定は、ロック取得後に行う（下記）。
-		if ( $this->has_booking_user_conflict( $can_override_contact, $acting_id, $matched_user_id, $start_at, $end_at, $guest_email ) ) {
+		if ( $this->has_booking_user_conflict( $can_override_contact, $acting_id, $matched_user_id, $start_at, $end_at, $guest_email, $attendee, $guests, $settings, null !== $lodging_stay ) ) {
 			if ( $unverified_guest ) {
 				$review_warnings[] = 'overlap';
 			} else {
-				return $this->create_user_conflict_error( $is_guest );
+				return $this->create_user_conflict_error( $is_guest, $can_override_contact ? $matched_user_id : $acting_id, $can_override_contact, $start_at, $end_at );
 			}
 		}
 
@@ -725,9 +810,9 @@ class Booking_Confirmation_Controller {
 		$user_lock_name  = '';
 		$user_lock_token = '';
 		$booking_limit   = ( $can_override_contact || $ticket_required ) ? 0 : Customer_Booking_Limit::resolve_limit( $settings, $acting_id, $guest_email );
-		if ( $booking_limit > 0 || $ticket_required ) {
+		if ( $booking_limit > 0 || $ticket_required || ( Same_Time_Attendee_Policy::is_enabled( $settings ) && ( $can_override_contact ? $matched_user_id > 0 : $acting_id > 0 ) && null === $lodging_stay ) ) {
 			// ゲストのメールアドレスを今持つ会員がいれば、会員と同じロック名にする（同じメールの会員の確定とゲストの確認リンクが同時に来ても上限を超えないため）。
-			$lock_member_id = $ticket_required ? $booking_author_id : $acting_id;
+			$lock_member_id = $can_override_contact ? $matched_user_id : ( $ticket_required ? $booking_author_id : $acting_id );
 			if ( $is_guest ) {
 				$guest_member   = get_user_by( 'email', $guest_email );
 				$lock_member_id = $guest_member instanceof WP_User ? (int) $guest_member->ID : 0;
@@ -742,6 +827,15 @@ class Booking_Confirmation_Controller {
 
 		// 利用者のロックは、枠のロックを解放した後まで保持し、外側の finally で必ず1回だけ解放する。
 		try {
+			// 名簿保存と同じ会員ロック内で読み直し、削除された利用者の予約を防ぐ。
+			$locked_member_id = $can_override_contact ? $matched_user_id : $acting_id;
+			$attendee_id      = (string) ( $attendee['id'] ?? '' );
+			if ( '' !== $user_lock_name && $locked_member_id > 0 && Same_Time_Attendee_Policy::is_enabled( $settings ) && null === $lodging_stay && '' !== $attendee_id && 'manual' !== $attendee_id ) {
+				wp_cache_delete( $locked_member_id, 'user_meta' );
+				if ( ! in_array( $attendee_id, Same_Time_Attendee_Policy::valid_ids( $locked_member_id ), true ) ) {
+					return new WP_Error( 'attendee_not_found', __( 'This person is no longer available. Choose another person or change the date and time.', 'vk-booking-manager' ), array( 'status' => 400 ) );
+				}
+			}
 			if ( $ticket_required ) {
 				$previous = \VKBookingManager\Tickets\Ticket_Booking::previous( $acting_user_id, $token );
 				if ( $previous ) {
@@ -789,11 +883,11 @@ class Booking_Confirmation_Controller {
 			try {
 				// 同じ利用者の同時リクエストが先に予約を確定している場合があるため、ロック取得後に重複予約をもう一度確認する（#692）。
 				// 上のロック前の確認だけでは、2件のリクエストが同時に確認を通り抜けて両方確定してしまう。
-				if ( $this->has_booking_user_conflict( $can_override_contact, $acting_id, $matched_user_id, $start_at, $end_at, $guest_email ) ) {
+				if ( $this->has_booking_user_conflict( $can_override_contact, $acting_id, $matched_user_id, $start_at, $end_at, $guest_email, $attendee, $guests, $settings, null !== $lodging_stay ) ) {
 					if ( $unverified_guest ) {
 						$review_warnings[] = 'overlap';
 					} else {
-						return $this->create_user_conflict_error( $is_guest );
+						return $this->create_user_conflict_error( $is_guest, $can_override_contact ? $matched_user_id : $acting_id, $can_override_contact, $start_at, $end_at );
 					}
 				}
 
@@ -1223,15 +1317,19 @@ class Booking_Confirmation_Controller {
 	/**
 	 * 予約者本人（代理入力では電話番号で一致した会員）が、同じ時間帯に予約を持っているかを判定する。
 	 *
-	 * @param bool   $can_override_contact 予約管理権限による代理入力か。
-	 * @param int    $acting_user_id       操作者のユーザーID。
-	 * @param int    $matched_user_id      代理入力で電話番号が一致した会員のユーザーID（一致なしは 0）。
-	 * @param string $start_at             枠の開始日時（ISO8601）。
-	 * @param string $end_at               枠の終了日時（ISO8601）。
-	 * @param string $guest_email          ゲスト予約のそろえたメールアドレス（会員の予約では空文字）。
+	 * @param bool                $can_override_contact 予約管理権限による代理入力か。
+	 * @param int                 $acting_user_id       操作者のユーザーID。
+	 * @param int                 $matched_user_id      代理入力で電話番号が一致した会員のユーザーID（一致なしは 0）。
+	 * @param string              $start_at             枠の開始日時（ISO8601）。
+	 * @param string              $end_at               枠の終了日時（ISO8601）。
+	 * @param string              $guest_email          ゲスト予約のそろえたメールアドレス（会員の予約では空文字）。
+	 * @param array<string,mixed> $attendee 確定する利用者。
+	 * @param int                 $guests 予約人数。
+	 * @param array<string,mixed> $settings 設定値。
+	 * @param bool                $is_lodging 宿泊予約か。
 	 * @return bool 重複する予約があれば true。
 	 */
-	private function has_booking_user_conflict( bool $can_override_contact, int $acting_user_id, int $matched_user_id, string $start_at, string $end_at, string $guest_email = '' ): bool {
+	private function has_booking_user_conflict( bool $can_override_contact, int $acting_user_id, int $matched_user_id, string $start_at, string $end_at, string $guest_email = '', array $attendee = array(), int $guests = 1, array $settings = array(), bool $is_lodging = false ): bool {
 		// ゲスト予約は予約したユーザーがいないため、そろえたメールアドレスで重複を確認する。
 		if ( '' !== $guest_email ) {
 			return $this->has_guest_email_conflict( $guest_email, $start_at, $end_at );
@@ -1240,34 +1338,92 @@ class Booking_Confirmation_Controller {
 		// 代理入力では、一致した会員がいる場合だけ重複を確認する。
 		$target_user_id = $can_override_contact ? $matched_user_id : $acting_user_id;
 
-		return $target_user_id > 0 && $this->has_user_conflict( $target_user_id, $start_at, $end_at );
+		return $target_user_id > 0 && $this->has_user_conflict( $target_user_id, $start_at, $end_at, $attendee, $guests, $settings, $is_lodging );
 	}
 
 	/**
 	 * 同じ日時に予約が既にある場合のエラーを作る。
 	 *
-	 * @param bool $is_guest ゲスト予約か（メールアドレス基準の文言にする）。
+	 * @param bool   $is_guest ゲスト予約か（メールアドレス基準の文言にする）。
+	 * @param int    $owner_id 名簿の持ち主の ID。
+	 * @param bool   $is_proxy 代理予約か。
+	 * @param string $start_at 開始日時。
+	 * @param string $end_at 終了日時。
 	 * @return WP_Error 409 の booking_time_conflict エラー。
 	 */
-	private function create_user_conflict_error( bool $is_guest = false ): WP_Error {
+	private function create_user_conflict_error( bool $is_guest = false, int $owner_id = 0, bool $is_proxy = false, string $start_at = '', string $end_at = '' ): WP_Error {
+		$message = __( 'A reservation for the same date and time already exists. Please change the date and time.', 'vk-booking-manager' );
+		if ( 'same' === $this->last_user_conflict_reason ) {
+			$owner   = $owner_id > 0 ? get_userdata( $owner_id ) : null;
+			$options = ( new Booking_Attendee_Resolver() )->get_options( $this->settings_repository->get_settings(), $owner instanceof WP_User ? $owner : null, $is_proxy );
+			if ( $this->has_available_attendee_option( $options['items'] ?? array(), $owner instanceof WP_User ? $owner : null, $owner_id, $start_at, $end_at ) ) {
+				$message = __( 'This person already has a booking at this time. Choose another person or change the date and time.', 'vk-booking-manager' );
+			}
+		} elseif ( 'manual' === $this->last_user_conflict_reason ) {
+			$owner         = $owner_id > 0 ? get_userdata( $owner_id ) : null;
+			$options       = ( new Booking_Attendee_Resolver() )->get_options( $this->settings_repository->get_settings(), $owner instanceof WP_User ? $owner : null, $is_proxy );
+			$has_available = $this->has_available_attendee_option( $options['items'] ?? array(), $owner instanceof WP_User ? $owner : null, $owner_id, $start_at, $end_at );
+			if ( ! empty( $options['can_save'] ) ) {
+				$message = $has_available
+					? __( 'Save this person so you can select them next time, or choose a person already saved, or change the date and time.', 'vk-booking-manager' )
+					: __( 'Enter and save another person, or change the date and time.', 'vk-booking-manager' );
+			} elseif ( $has_available ) {
+				$message = __( 'Choose a person already saved or change the date and time.', 'vk-booking-manager' );
+			}
+		} elseif ( 'unknown' === $this->last_user_conflict_reason ) {
+			$message = __( 'The person in an existing booking cannot be identified. Change the date and time or contact the store.', 'vk-booking-manager' );
+		} elseif ( 'multiple' === $this->last_user_conflict_reason ) {
+			$message = __( 'Book one person at a time or change the date and time.', 'vk-booking-manager' );
+		} elseif ( 'existing' === $this->last_user_conflict_reason ) {
+			$message = __( 'A booking for multiple people or a stay already exists at this time. Change the date and time.', 'vk-booking-manager' );
+		}
 		return new WP_Error(
 			'booking_time_conflict',
 			$is_guest
 				? __( 'You already have a reservation at the same date and time with this email address. Please change the date and time.', 'vk-booking-manager' )
-				: __( 'A reservation for the same date and time already exists. Please change the date and time.', 'vk-booking-manager' ),
+				: $message,
 			array( 'status' => 409 )
 		);
 	}
 
 	/**
+	 * 指定時間に選べる登録済みの方がいるかを調べる。
+	 *
+	 * @param array<string,mixed>[] $items 名簿の選択肢。
+	 * @param WP_User|null          $owner 名簿の持ち主。
+	 * @param int                   $owner_id 名簿の持ち主の ID。
+	 * @param string                $start_at 開始日時。
+	 * @param string                $end_at 終了日時。
+	 * @return bool 選べる方がいる場合は true。
+	 */
+	private function has_available_attendee_option( array $items, ?WP_User $owner, int $owner_id, string $start_at, string $end_at ): bool {
+		$start = Booking_Datetime::parse( $start_at, wp_timezone() );
+		$end   = Booking_Datetime::parse( $end_at, wp_timezone() );
+		if ( $owner && $start && $end && $start < $end && Same_Time_Attendee_Policy::is_enabled( $this->settings_repository->get_settings() ) ) {
+			$items = $this->mark_unavailable_attendee_items( $items, $owner_id, $start->format( 'Y-m-d H:i:s' ), $end->format( 'Y-m-d H:i:s' ) );
+		}
+		foreach ( $items as $item ) {
+			if ( empty( $item['unavailable'] ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Determine if the user already has a booking overlapping the slot.
 	 *
-	 * @param int    $user_id  User ID.
-	 * @param string $start_at Slot start (ISO8601).
-	 * @param string $end_at   Slot end (ISO8601).
+	 * @param int                 $user_id  User ID.
+	 * @param string              $start_at Slot start (ISO8601).
+	 * @param string              $end_at   Slot end (ISO8601).
+	 * @param array<string,mixed> $attendee 新しい予約の利用者。
+	 * @param int                 $guests 新しい予約の人数。
+	 * @param array<string,mixed> $settings 設定値。
+	 * @param bool                $is_lodging 宿泊予約か。
 	 * @return bool
 	 */
-	private function has_user_conflict( int $user_id, string $start_at, string $end_at ): bool {
+	private function has_user_conflict( int $user_id, string $start_at, string $end_at, array $attendee = array(), int $guests = 1, array $settings = array(), bool $is_lodging = false ): bool {
+		$this->last_user_conflict_reason = '';
 		if ( $user_id <= 0 ) {
 			return false;
 		}
@@ -1283,47 +1439,43 @@ class Booking_Confirmation_Controller {
 			$end_for_storage = $start_for_storage;
 		}
 
-		$query = new WP_Query(
-			array(
-				'post_type'              => Booking_Post_Type::POST_TYPE,
-				'post_status'            => array( 'publish' ),
-				'author'                 => $user_id,
-				'posts_per_page'         => 1,
-				'no_found_rows'          => true,
-				'fields'                 => 'ids',
-				// 別リクエストが保存した予約をロック取得後の再確認で見落とさないよう、検索結果をキャッシュさせない（#692）。
-				// このプロセスのキャッシュの更新日時は別プロセスの保存では変わらず、0件の結果が残り続けるため。
-				'cache_results'          => false,
-				'update_post_meta_cache' => false,
-				'update_post_term_cache' => false,
-				'meta_query'             => array(
-					'relation' => 'AND',
-					array(
-						'key'     => Booking_Overlap::META_START,
-						'value'   => $end_for_storage,
-						'compare' => '<',
-						'type'    => 'DATETIME',
-					),
-					array(
-						'relation' => 'OR',
-						array(
-							'key'     => Booking_Overlap::META_TOTAL_END,
-							'value'   => $start_for_storage,
-							'compare' => '>',
-							'type'    => 'DATETIME',
-						),
-						array(
-							'key'     => Booking_Overlap::META_END,
-							'value'   => $start_for_storage,
-							'compare' => '>',
-							'type'    => 'DATETIME',
-						),
-					),
-				),
-			)
-		);
+		$booking_ids = Same_Time_Attendee_Policy::overlapping_booking_ids( $user_id, $start_for_storage, $end_for_storage );
 
-		return $query->have_posts();
+		// ロック後にも現在の名簿を読み、削除済みの人を有効な利用者と誤認しない。
+		$use_attendees = Same_Time_Attendee_Policy::is_enabled( $settings );
+		wp_cache_delete( $user_id, 'user_meta' );
+		$valid_ids = $use_attendees ? Same_Time_Attendee_Policy::valid_ids( $user_id ) : array();
+		$reasons   = array();
+		foreach ( $booking_ids as $booking_id ) {
+			wp_cache_delete( (int) $booking_id, 'post_meta' );
+			$status = (string) get_post_meta( (int) $booking_id, Booking_Overlap::META_STATUS, true );
+			if ( in_array( $status, array( Booking_Overlap::STATUS_CANCELLED, Booking_Overlap::STATUS_NO_SHOW ), true ) ) {
+				continue;
+			}
+			$existing_id = (string) get_post_meta( (int) $booking_id, Booking_Attendee_Resolver::META_ID, true );
+			if ( ! $use_attendees ) {
+				return true;
+			}
+			$reason = Same_Time_Attendee_Policy::conflict_reason(
+				(string) ( $attendee['id'] ?? '' ),
+				$guests,
+				$existing_id,
+				max( 1, (int) get_post_meta( (int) $booking_id, '_vkbm_booking_guests', true ) ),
+				$valid_ids,
+				$is_lodging,
+				Lodging_Booking::is_stay_booking( (int) $booking_id )
+			);
+			if ( '' !== $reason ) {
+				$reasons[] = $reason;
+			}
+		}
+		foreach ( array( 'lodging', 'multiple', 'existing', 'unknown', 'manual', 'same' ) as $priority ) {
+			if ( in_array( $priority, $reasons, true ) ) {
+				$this->last_user_conflict_reason = $priority;
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -2284,6 +2436,8 @@ class Booking_Confirmation_Controller {
 				'timezone'         => $timezone,
 				// #431: リソースタグ絞り込み（ターム ID配列・AND条件）を空き枠の再検証にも反映する。
 				'resource_tag_ids' => $tag_ids,
+				// 利用者はこの後で確定する。枠だけ再確認し、利用者の重複理由は確定判定で返す。
+				'skip_user_filter' => Same_Time_Attendee_Policy::is_enabled( $this->settings_repository->get_settings() ),
 			)
 		);
 

@@ -215,11 +215,12 @@ test.describe( 'カレンダーのサイト年上限（#995）', () => {
 		test( '月末チェックインの同月・翌月境界と429からの再取得', async ( {
 			page,
 		} ) => {
-			// サイト時刻の今日が月末日だと、月末の前日はもう過去の日付になり選べない。
-			// その日は翌月を対象月にして、翌月末をチェックイン・受付上限にする。
+			// このテストは月末の前日が選べることを確かめる。サイト時刻の今日が月末日だと月末の前日は過去の日付、
+			// 今日が月末の前日だと受付締切（初期値では当日 12:00）を過ぎると、選べない。
+			// そのため今日が月末日かその前日なら翌月を対象月にして、翌月末をチェックイン・受付上限にする。
 			const today = Number( getTokyoDateParts( new Date() ).day );
 			const useNextMonth =
-				today >= new Date( siteYear, siteMonth, 0 ).getDate();
+				today >= new Date( siteYear, siteMonth, 0 ).getDate() - 1;
 			const targetDate = new Date(
 				siteYear,
 				useNextMonth ? siteMonth : siteMonth - 1,
@@ -235,6 +236,13 @@ test.describe( 'カレンダーのサイト年上限（#995）', () => {
 			const pad = ( value: number ) => String( value ).padStart( 2, '0' );
 			const month = `${ targetYear }-${ pad( targetMonth ) }`;
 			const last = new Date( targetYear, targetMonth, 0 ).getDate();
+			// チェックアウトの上限日は月末チェックインの 30 泊後（Night_Strategy::MAX_NIGHTS と同じ値）。
+			// 通常は翌月だが、対象月が 1 月だと 2 月を越えて 3 月になる。
+			const checkoutLimit = new Date(
+				targetYear,
+				targetMonth - 1,
+				last + 30
+			);
 			let limited = false;
 			await page.route( /lodging-calendar-meta[?]/, async ( route ) => {
 				if ( limited ) {
@@ -249,7 +257,7 @@ test.describe( 'カレンダーのサイト年上限（#995）', () => {
 				const checkout = new URL(
 					route.request().url()
 				).searchParams.has( 'check_in_date' );
-				// @step 受付上限を対象月（通常は今月、月末日は翌月）の末日にし、月末からの候補はサーバーの実応答を使う
+				// @step 受付上限を対象月（通常は今月、今日が月末日かその前日なら翌月）の末日にし、月末からの候補はサーバーの実応答を使う
 				if ( ! checkout ) {
 					body.booking_range = {
 						first_date: `${ siteYear }-${ pad( siteMonth ) }-01`,
@@ -262,7 +270,7 @@ test.describe( 'カレンダーのサイト年上限（#995）', () => {
 			await page.goto( `/booking/?menu_id=${ menuId }` );
 			const calendar = page.locator( '.vkbm-stay-calendar' );
 			if ( useNextMonth ) {
-				// 月末日は対象月（翌月）へ 1 か月進めておく。
+				// 対象月が翌月のときは、1 か月進めておく。
 				await expect( calendar ).toBeVisible();
 				await page.waitForLoadState( 'networkidle' );
 				await calendar.locator( '.vkbm-calendar__nav' ).last().click();
@@ -295,6 +303,11 @@ test.describe( 'カレンダーのサイト年上限（#995）', () => {
 				page.locator( '.vkbm-availability-notice' )
 			).toHaveCount( 0 );
 			await expect( day( last - 1 ) ).toBeEnabled();
+			// チェックアウト上限が 2 か月先のときは 1 か月進め、次の操作で上限月へ着くようにする。
+			if ( checkoutLimit.getMonth() !== targetMonth % 12 ) {
+				await calendar.locator( '.vkbm-calendar__nav' ).last().click();
+				await page.waitForLoadState( 'networkidle' );
+			}
 			// @step 429になってもチェックインを保持し、手動取得で復旧する
 			limited = true;
 			await calendar.locator( '.vkbm-calendar__nav' ).last().click();
@@ -339,10 +352,13 @@ test.describe( 'カレンダーのサイト年上限（#995）', () => {
 			).toBeDisabled();
 			// @check チェックアウト上限月ではキーボード操作でも先へ進めない
 			const heading = await readHeading( page );
-			const selectable = calendar
-				.locator( '.vkbm-calendar__day:not(:disabled)' )
+			// 月初の前の余白（span）を拾わないよう、日付のボタンに絞る。上限月が 3 月のときは
+			// 押せる日（aria-disabled でない日）が無いため、押せない日も対象にする（フォーカスとキー操作は受け付ける）。
+			const dayButton = calendar
+				.locator( 'button.vkbm-calendar__day:not(:disabled)' )
 				.first();
-			await selectable.focus();
+			await dayButton.focus();
+			await expect( dayButton ).toBeFocused();
 			await page.keyboard.press( 'PageDown' );
 			expect( await readHeading( page ) ).toEqual( heading );
 			await page.waitForLoadState( 'networkidle' );

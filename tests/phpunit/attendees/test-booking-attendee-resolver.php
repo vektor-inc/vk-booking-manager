@@ -409,6 +409,55 @@ class Test_Booking_Attendee_Resolver extends WP_UnitTestCase {
 	}
 
 	/**
+	 * 予約画面からの追加では、最新の本人名と同時追加された人を残す。
+	 *
+	 * @return void
+	 */
+	public function test_resolve_save_preserves_current_self_and_concurrent_person(): void {
+		$stored = $this->roster->get( $this->owner_id );
+		$stored[0]['name'] = '古い名前';
+		$this->assertTrue( $this->roster->save( $this->owner_id, $stored ) );
+		$concurrent = array( 'id' => wp_generate_uuid4(), 'name' => '同時追加', 'kana' => '', 'number' => '' );
+		$owner_id   = $this->owner_id;
+		$roster     = new class( $owner_id, $concurrent ) extends Attendee_Roster {
+			private $owner_id;
+			private $concurrent;
+			private $injected = false;
+			public function __construct( int $owner_id, array $concurrent ) {
+				$this->owner_id = $owner_id;
+				$this->concurrent = $concurrent;
+			}
+			public function get( int $user_id ): array {
+				$rows = parent::get( $user_id );
+				if ( $user_id === $this->owner_id && ! $this->injected ) {
+					$this->injected = true;
+					global $wpdb;
+					$wpdb->update( $wpdb->usermeta, array( 'meta_value' => maybe_serialize( array_merge( $rows, array( $this->concurrent ) ) ) ), array( 'user_id' => $user_id, 'meta_key' => self::get_roster_meta_key() ) );
+				}
+				return $rows;
+			}
+		};
+		$new_id = wp_generate_uuid4();
+		$result = ( new Booking_Attendee_Resolver( $roster ) )->resolve( $this->settings(), $owner_id, array( 'attendee_id' => 'manual', 'attendee_name' => '予約から追加', 'attendee_save_to_roster' => true, 'attendee_new_id' => $new_id ), false );
+		$this->assertSame( $new_id, $result['id'] );
+		$rows = $this->roster->get( $owner_id );
+		$this->assertSame( array( 'self', self::FAMILY_ID, $concurrent['id'], $new_id ), array_column( $rows, 'id' ) );
+		$this->assertSame( '一郎 山田', $rows[0]['name'] );
+	}
+
+	/**
+	 * 初回保存でも本人が先頭になる。
+	 *
+	 * @return void
+	 */
+	public function test_resolve_save_first_person_keeps_self_first(): void {
+		delete_user_meta( $this->owner_id, Attendee_Roster::get_roster_meta_key() );
+		$new_id = wp_generate_uuid4();
+		( new Booking_Attendee_Resolver( $this->roster ) )->resolve( $this->settings(), $this->owner_id, array( 'attendee_id' => 'manual', 'attendee_name' => '初めての家族', 'attendee_save_to_roster' => true, 'attendee_new_id' => $new_id ), false );
+		$this->assertSame( array( 'self', $new_id ), array_column( $this->roster->get( $this->owner_id ), 'id' ) );
+	}
+
+	/**
 	 * 代理予約では、一致した会員の名簿と照合し、権限がある場合だけ会員の名簿へ保存できることを確認する。
 	 *
 	 * @return void

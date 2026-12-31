@@ -241,6 +241,7 @@ class Booking_Attendee_Resolver {
 			$new_id = wp_generate_uuid4();
 		}
 
+		$base = $this->roster->get( $owner->ID );
 		$rows = $this->roster->get_with_self( $owner );
 		if ( ! in_array( $new_id, array_column( $rows, 'id' ), true ) ) {
 			$rows[] = array(
@@ -249,9 +250,9 @@ class Booking_Attendee_Resolver {
 				'kana'   => ! empty( $settings['attendee_roster_kana_enabled'] ) ? mb_substr( sanitize_text_field( (string) ( $input['attendee_kana'] ?? '' ) ), 0, 100 ) : '',
 				'number' => $number,
 			);
-			$saved  = $this->roster->save( $owner->ID, $rows );
+			$saved  = $this->roster->save( $owner->ID, $rows, $base );
 			if ( is_wp_error( $saved ) ) {
-				$saved->add_data( array( 'status' => 'vkbm_attendee_roster_conflict' === $saved->get_error_code() ? 409 : 400 ) );
+				$saved->add_data( array( 'status' => in_array( $saved->get_error_code(), array( 'vkbm_attendee_roster_conflict', 'vkbm_attendee_roster_busy' ), true ) ? 409 : 400 ) );
 				return $saved;
 			}
 		}

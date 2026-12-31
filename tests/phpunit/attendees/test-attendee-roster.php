@@ -191,6 +191,54 @@ class Test_Attendee_Roster extends WP_UnitTestCase {
 	}
 
 	/**
+	 * キャッシュを読んだ後の別保存を、基準省略の追加で消さない。
+	 *
+	 * @return void
+	 */
+	public function test_save_without_base_preserves_concurrent_addition(): void {
+		global $wpdb;
+		$user_id = self::factory()->user->create();
+		$self    = array(
+			'id'     => 'self',
+			'name'   => '本人',
+			'kana'   => '',
+			'number' => '',
+		);
+		$this->assertTrue( $this->roster->save( $user_id, array( $self ) ) );
+		foreach ( array( false, true ) as $same_time_enabled ) {
+			$settings                               = ( new \VKBookingManager\ProviderSettings\Settings_Repository() )->get_settings();
+			$settings['attendee_roster_enabled']    = true;
+			$settings['attendee_same_time_enabled'] = $same_time_enabled;
+			update_option( 'vkbm_provider_settings', $settings );
+			$base   = $this->roster->get( $user_id );
+			$other  = array(
+				'id'     => wp_generate_uuid4(),
+				'name'   => '別の人',
+				'kana'   => '',
+				'number' => '',
+			);
+			$mine   = array(
+				'id'     => wp_generate_uuid4(),
+				'name'   => '追加した人',
+				'kana'   => '',
+				'number' => '',
+			);
+			$latest = array_merge( $base, array( $other ) );
+			$wpdb->update(
+				$wpdb->usermeta,
+				array( 'meta_value' => maybe_serialize( $latest ) ),
+				array(
+					'user_id'  => $user_id,
+					'meta_key' => Attendee_Roster::get_roster_meta_key(),
+				)
+			);
+			$this->assertTrue( $this->roster->save( $user_id, array_merge( $base, array( $mine ) ) ) );
+			$this->assertContains( $other['id'], array_column( $this->roster->get( $user_id ), 'id' ), '別保存の人を残す' );
+			$this->assertContains( $mine['id'], array_column( $this->roster->get( $user_id ), 'id' ), '今回追加した人を残す' );
+		}
+	}
+
+	/**
 	 * 保存前 meta が無く、描画側だけに本人行がある場合も初回保存できることを確認する。
 	 *
 	 * @return void

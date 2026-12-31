@@ -365,7 +365,12 @@ class Availability_Controller {
 			return $this->mask_error_for_public_visitors( $data );
 		}
 
-		return new WP_REST_Response( $data );
+		$response = new WP_REST_Response( $data );
+		// 会員本人の予約名を含む場合は、共有キャッシュに保存させない。
+		if ( is_user_logged_in() ) {
+			$response->header( 'Cache-Control', 'private, no-store, no-cache, must-revalidate' );
+		}
+		return $response;
 	}
 
 	/**

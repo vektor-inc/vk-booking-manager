@@ -1178,6 +1178,24 @@ class Ticket_Booking_Test extends WP_UnitTestCase {
 		$this->assertSame( 2, Ticket_Grants::balance( $grant, $this->day )['remaining'] );
 	}
 
+	/** 同じ会員の兄弟に1回ずつ使い、片方のキャンセルで1回だけ返す。 */
+	public function test_siblings_share_member_ticket_balance(): void {
+		$this->grant( 2 );
+		$first = $this->book();
+		update_post_meta( $first, '_vkbm_booking_attendee_id', '11111111-1111-4111-8111-111111111111' );
+		$this->assertSame( 1, Ticket_Grants::balance( ( new Ticket_Grants() )->for_users( array( $this->member ) )[0], $this->day )['remaining'] );
+		$second = $this->book();
+		update_post_meta( $second, '_vkbm_booking_attendee_id', '22222222-2222-4222-8222-222222222222' );
+		$this->assertSame( 0, Ticket_Grants::balance( ( new Ticket_Grants() )->for_users( array( $this->member ) )[0], $this->day )['remaining'] );
+		$this->assertSame( 'ticket_empty', $this->book()->get_error_code() );
+		$result = Ticket_Booking::update( $this->member, $first, static function () use ( $first ) {
+			update_post_meta( $first, '_vkbm_booking_status', 'cancelled' );
+			return $first;
+		} );
+		$this->assertSame( $first, $result );
+		$this->assertSame( 1, Ticket_Grants::balance( ( new Ticket_Grants() )->for_users( array( $this->member ) )[0], $this->day )['remaining'] );
+	}
+
 	/** 消費した月の別の日へは残数ゼロでも変更できる。 */
 	public function test_guard_allows_ticket_date_range(): void {
 		$this->grant( 1 );

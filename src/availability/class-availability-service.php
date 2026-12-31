@@ -22,6 +22,7 @@ use VKBookingManager\PostTypes\Shift_Post_Type;
 use VKBookingManager\PostTypes\Service_Menu_Post_Type;
 use VKBookingManager\Bookings\Lodging_Booking;
 use VKBookingManager\Capabilities\Capabilities;
+use VKBookingManager\Attendees\Same_Time_Attendee_Policy;
 use VKBookingManager\Common\Booking_Datetime;
 use VKBookingManager\Common\Lodging_Price;
 use VKBookingManager\Common\Lodging_Price_Display;
@@ -500,7 +501,7 @@ class Availability_Service {
 		$is_staff_preferred = ! Staff_Editor::is_enabled() || $preferred_staff_id > 0;
 
 		$current_user_id   = get_current_user_id();
-		$apply_user_filter = $current_user_id > 0 && ! current_user_can( Capabilities::MANAGE_RESERVATIONS );
+		$apply_user_filter = $current_user_id > 0 && ! current_user_can( Capabilities::MANAGE_RESERVATIONS ) && empty( $args['skip_user_filter'] );
 		if ( ! $apply_user_filter ) {
 			$cache_key = $this->build_cache_key(
 				'daily',
@@ -528,18 +529,38 @@ class Availability_Service {
 		if ( $apply_user_filter && ! empty( $slots ) ) {
 			$user_bookings = $this->get_bookings_for_user_date( $current_user_id, $date->format( 'Y-m-d' ), $timezone );
 			if ( ! empty( $user_bookings ) ) {
-				$slots = array_values(
+				$same_time_enabled = Same_Time_Attendee_Policy::is_enabled( $this->settings_repository->get_settings() );
+				$valid_ids         = $same_time_enabled ? Same_Time_Attendee_Policy::valid_ids( $current_user_id ) : array();
+				$slots             = array_values(
 					array_filter(
-						$slots,
-						function ( array $slot ) use ( $user_bookings ): bool {
-							try {
-								$start = new DateTimeImmutable( (string) ( $slot['start_at'] ?? '' ) );
-								$end   = new DateTimeImmutable( (string) ( $slot['end_at'] ?? '' ) );
-							} catch ( Exception $e ) {
-								return true;
-							}
-
-							return ! $this->has_booking_conflict( $start, $end, $user_bookings );
+						array_map(
+							function ( array $slot ) use ( $user_bookings, $same_time_enabled, $valid_ids ): array {
+								try {
+									$start = new DateTimeImmutable( (string) ( $slot['start_at'] ?? '' ) );
+									$end   = new DateTimeImmutable( (string) ( $slot['end_at'] ?? '' ) );
+								} catch ( Exception $e ) {
+									return $slot;
+								}
+								$names = array();
+								foreach ( $user_bookings as $booking ) {
+									if ( ! $this->has_booking_conflict( $start, $end, array( $booking ) ) ) {
+										continue;
+									}
+									if ( ! $same_time_enabled || ! Same_Time_Attendee_Policy::is_identified_single( $booking['attendee_id'], $booking['guests'], $valid_ids, $booking['is_lodging'] ) ) {
+										$slot['user_conflict'] = true;
+										return $slot;
+									}
+									$names[] = $booking['attendee_name'];
+								}
+								if ( $names ) {
+									$slot['booked_attendee_names'] = array_values( array_unique( $names ) );
+								}
+								return $slot;
+							},
+							$slots
+						),
+						static function ( array $slot ): bool {
+							return empty( $slot['user_conflict'] );
 						}
 					)
 				);
@@ -2285,8 +2306,12 @@ class Availability_Service {
 			}
 
 			$bookings[] = array(
-				'start' => $start_dt,
-				'end'   => $end_dt,
+				'start'         => $start_dt,
+				'end'           => $end_dt,
+				'attendee_id'   => (string) get_post_meta( (int) $post_id, '_vkbm_booking_attendee_id', true ),
+				'attendee_name' => (string) get_post_meta( (int) $post_id, '_vkbm_booking_attendee_name', true ),
+				'guests'        => max( 1, (int) get_post_meta( (int) $post_id, self::BOOKING_META_GUESTS, true ) ),
+				'is_lodging'    => Lodging_Booking::is_stay_booking( (int) $post_id ),
 			);
 		}
 

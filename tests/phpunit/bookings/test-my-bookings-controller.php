@@ -47,15 +47,25 @@ class My_Bookings_Controller_Test extends WP_UnitTestCase {
 				'mode'                => 'disabled',
 				'expected'            => '',
 			),
+			array(
+				'test_condition_name' => '同時予約が有効 => 名前欄が無効でも利用者名を返す',
+				'mode'                => 'disabled',
+				'same_time'           => true,
+				'expected'            => class_exists( 'Free_Version_Deactivator' ) && \Free_Version_Deactivator::is_pro_edition( VKBM_PLUGIN_FILE ) ? '利用者花子' : '',
+			),
 		);
 		foreach ( $test_cases as $case ) {
 			$settings['booking_attendee_name_mode'] = $case['mode'];
+			$settings['attendee_roster_enabled']    = ! empty( $case['same_time'] );
+			$settings['attendee_same_time_enabled'] = ! empty( $case['same_time'] );
 			update_option( Settings_Repository::OPTION_KEY, $settings );
 			$request = new WP_REST_Request( 'GET', '/vkbm/v1/my-bookings' );
 			$items   = ( new My_Bookings_Controller( $repository ) )->get_bookings( $request )->get_data();
 			$by_id   = array_column( $items, null, 'id' );
 			$this->assertSame( $case['expected'], $by_id[ $with_name ]['attendee_name'], $case['test_condition_name'] );
 			$this->assertSame( '', $by_id[ $without_name ]['attendee_name'], $case['test_condition_name'] );
+			$is_pro = class_exists( 'Free_Version_Deactivator' ) && \Free_Version_Deactivator::is_pro_edition( VKBM_PLUGIN_FILE );
+			$this->assertSame( ! empty( $case['same_time'] ) && $is_pro, $by_id[ $with_name ]['same_time_enabled'], $case['test_condition_name'] );
 		}
 	}
 

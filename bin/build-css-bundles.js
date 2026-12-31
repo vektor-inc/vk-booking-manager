@@ -24,6 +24,8 @@ const BUNDLES = {
 	// 管理画面用の vkbm-admin は VKBM の画面だけで読み込む（issue #659）。
 	'vkbm-admin-notice.min.css': [ 'admin-notice.scss' ],
 	'vkbm-frontend.min.css': [ 'common.scss' ],
+	// ブロックパターンで挿入した本文のブロック用。表ブロックを使うページだけで読み込む。
+	'vkbm-block-patterns.min.css': [ 'block-patterns.scss' ],
 	// ブロック（予約・メニュー一覧・メニューカード・予約ボタン）と認証ショートコードで
 	// 共有する部品。各ブロックの style-index.css に同じ内容をコピーさせず、ここ1本に
 	// 集約する（issue #660）。各 block.json の style と vkbm-auth の $deps で参照する。

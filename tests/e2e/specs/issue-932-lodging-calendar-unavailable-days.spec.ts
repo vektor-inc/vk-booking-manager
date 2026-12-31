@@ -45,6 +45,16 @@ function getLaterCheckInOffset(): number {
 	return isLimitEndOfMonth ? offset + 1 : offset;
 }
 
+/**
+ * 受付上限の最終日にするチェックイン日を、今日からの日数（1 か 4）で返す。
+ *
+ * チェックイン前のカレンダーは受付上限の日がある月までしか進めない。翌日が上限の日だと、月末の前日に
+ * 実行したときだけ翌々日が翌月になって表示できないため、同じ月に収まる空室の 4・5 日後を使う。
+ */
+function getAdvanceLimitOffset(): number {
+	return dateAfter( 1 ).month === dateAfter( 2 ).month ? 1 : 4;
+}
+
 function insertAndGetId( php: string, label: string ): string {
 	const result = wpEvalPhp( php ).trim();
 	if ( ! /^\d+$/.test( result ) || Number( result ) <= 0 ) {
@@ -321,11 +331,16 @@ test.describe.serial( 'issue #932: 宿泊カレンダーの予約不可日', () 
 	test( '受付上限外の × の日もチェックイン後はチェックアウトに選べ、○ に変わる', async ( {
 		page,
 	} ) => {
+		const checkInOffset = getAdvanceLimitOffset();
+		const checkoutOffset = checkInOffset + 1;
 		try {
-			// 翌日までをチェックイン可能にし、翌々日を受付上限外の × にする。
+			// チェックイン日までを受付可能にし、その翌日を受付上限外の × にする。
+			// 通常は 1 日後と 2 日後、月末の前日に実行したときだけ 4 日後と 5 日後を使う。
 			// @step 管理画面でプランの予約受付期限を「1 日先まで」にしておく
 			wpEvalPhp( `
-				update_post_meta( ${ Number( menuId ) }, '_vkbm_max_advance_booking_days', 1 );
+				update_post_meta( ${ Number(
+					menuId
+				) }, '_vkbm_max_advance_booking_days', ${ checkInOffset } );
 			` );
 			wpCliArgs( [ 'transient', 'delete', '--all' ] );
 
@@ -333,7 +348,7 @@ test.describe.serial( 'issue #932: 宿泊カレンダーの予約不可日', () 
 			await page.goto( `/booking/?menu_id=${ menuId }` );
 			await expect( page.locator( '.vkbm-stay-calendar' ) ).toBeVisible();
 			// @check 2 日後は受付期限外として × が付き、押せない状態になっている
-			const checkout = await dayButton( page, 2 );
+			const checkout = await dayButton( page, checkoutOffset );
 			await expect(
 				checkout.locator( '.vkbm-calendar__day-unavailable-mark' )
 			).toHaveText( '×' );
@@ -346,10 +361,10 @@ test.describe.serial( 'issue #932: 宿泊カレンダーの予約不可日', () 
 					response.url().includes( 'check_in_date=' ) &&
 					response.ok()
 			);
-			await ( await dayButton( page, 1 ) ).click();
+			await ( await dayButton( page, checkInOffset ) ).click();
 			await checkoutMetaResponse;
 			// @check 2 日後は × が ○ に変わり、「チェックアウト日に選べます」と読み上げられる押せる状態になる
-			const selectableCheckout = await dayButton( page, 2 );
+			const selectableCheckout = await dayButton( page, checkoutOffset );
 			await expect( selectableCheckout ).toHaveAttribute(
 				'aria-disabled',
 				'false'
@@ -371,10 +386,9 @@ test.describe.serial( 'issue #932: 宿泊カレンダーの予約不可日', () 
 			// @step 2 日後をチェックアウト日に選ぶ
 			await selectableCheckout.click();
 			// @check 2 日後が選択中になる
-			await expect( await dayButton( page, 2 ) ).toHaveAttribute(
-				'aria-pressed',
-				'true'
-			);
+			await expect(
+				await dayButton( page, checkoutOffset )
+			).toHaveAttribute( 'aria-pressed', 'true' );
 		} finally {
 			wpEvalPhp( `
 				delete_post_meta( ${ Number( menuId ) }, '_vkbm_max_advance_booking_days' );

@@ -21,6 +21,7 @@ import {
 	loginAsAdmin,
 	setAdminBlockEditorPreferences,
 	EDITOR_WARNING_NOTICE_SELECTOR,
+	saveAndWaitForServiceMenuNotice,
 } from '../utils/helpers';
 import { configureProviderSettings } from '../utils/setup';
 import { selectAvailableCalendarDay } from '../utils/calendar-helpers';
@@ -325,7 +326,7 @@ test.describe
 		);
 
 		// @step 保存する
-		await page.locator( '.editor-post-publish-button' ).click();
+		await saveAndWaitForServiceMenuNotice( page, '料金区分を削除しました' );
 
 		// @check 料金の単位が保存され、料金区分は削除されている（貸し切り予約の保存値は書き換わらない）
 		await expect

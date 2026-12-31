@@ -50,6 +50,342 @@ class Booking_Confirmation_Controller_Test extends WP_UnitTestCase {
 	private const TRANSIENT_PREFIX = 'vkbm_draft_';
 	private const OWNER_COOKIE     = 'vkbm_draft_owner';
 
+	/**
+	 * キャンセルと無断キャンセルの枠を再び予約できることを確かめる。
+	 *
+	 * @return void
+	 */
+	public function test_has_user_conflict_ignores_cancelled_bookings(): void {
+		$user_id  = $this->factory()->user->create();
+		$staff_id = $this->create_staff();
+		$method   = new ReflectionMethod( Booking_Confirmation_Controller::class, 'has_user_conflict' );
+		$start    = '2027-04-01T10:00:00+09:00';
+		$end      = '2027-04-01T11:00:00+09:00';
+		$controller = $this->build_controller( $staff_id, $start, $end );
+
+		foreach ( array( 'cancelled', 'no_show' ) as $status ) {
+			$booking_id = $this->create_booking_post( $user_id, $staff_id, $start, $end );
+			update_post_meta( $booking_id, '_vkbm_booking_status', $status );
+			$this->assertFalse( $method->invoke( $controller, $user_id, $start, $end ), $status . ' の枠は取り直せる' );
+			wp_delete_post( $booking_id, true );
+		}
+	}
+
+	/**
+	 * Pro 版の利用者別の重複を確定処理でも判定する。
+	 *
+	 * @return void
+	 */
+	public function test_has_user_conflict_same_time_attendees(): void {
+		$this->enable_attendee_roster( array( 'attendee_same_time_enabled' => true ) );
+		$user_id = $this->factory()->user->create();
+		$staff_id = $this->create_staff();
+		$brother = '11111111-1111-4111-8111-111111111111';
+		$sister = '22222222-2222-4222-8222-222222222222';
+		$roster = new Attendee_Roster();
+		$roster->save( $user_id, array(
+			array( 'id' => 'self', 'name' => '本人', 'kana' => '', 'number' => '' ),
+			array( 'id' => $brother, 'name' => '兄', 'kana' => '', 'number' => '' ),
+			array( 'id' => $sister, 'name' => '弟', 'kana' => '', 'number' => '' ),
+		) );
+		$start = '2027-04-01T10:00:00+09:00';
+		$end = '2027-04-01T10:30:00+09:00';
+		$booking_id = $this->create_booking_post( $user_id, $staff_id, $start, $end );
+		update_post_meta( $booking_id, '_vkbm_booking_attendee_id', $brother );
+		update_post_meta( $booking_id, '_vkbm_booking_guests', 1 );
+		$method = new ReflectionMethod( Booking_Confirmation_Controller::class, 'has_user_conflict' );
+		$error_method = new ReflectionMethod( Booking_Confirmation_Controller::class, 'create_user_conflict_error' );
+		$controller = $this->build_controller( $staff_id, $start, $end );
+		$settings = ( new Settings_Repository() )->get_settings();
+		$cases = array(
+			array( '兄弟は予約可', $sister, 1, false ),
+			array( '同じ兄は重複', $brother, 1, true ),
+			array( '手入力は重複', 'manual', 1, true ),
+			array( '2名の予約は重複', $sister, 2, true ),
+		);
+		foreach ( $cases as $case ) {
+			$is_pro = class_exists( 'Free_Version_Deactivator' ) && \Free_Version_Deactivator::is_pro_edition( VKBM_PLUGIN_FILE );
+			$expected = $is_pro ? $case[3] : true;
+			$this->assertSame( $expected, $method->invoke( $controller, $user_id, $start, $end, array( 'id' => $case[1] ), $case[2], $settings ), $case[0] );
+			if ( $is_pro && $expected ) {
+				$messages = array(
+					$brother => __( 'This person already has a booking at this time. Choose another person or change the date and time.', 'vk-booking-manager' ),
+					'manual' => __( 'Save this person so you can select them next time, or choose a person already saved, or change the date and time.', 'vk-booking-manager' ),
+				);
+				$this->assertSame( 2 === $case[2] ? __( 'Book one person at a time or change the date and time.', 'vk-booking-manager' ) : $messages[ $case[1] ], $error_method->invoke( $controller, false, $user_id )->get_error_message(), $case[0] );
+			}
+		}
+		$settings['attendee_roster_enabled'] = false;
+		$this->assertTrue( $method->invoke( $controller, $user_id, $start, $end, array( 'id' => $sister ), 1, $settings ), '名簿がオフなら会員単位で止める' );
+	}
+
+	/**
+	 * 手入力の重複案内は保存上限に応じて変わる。
+	 *
+	 * @return void
+	 */
+	public function test_manual_conflict_message_respects_can_save(): void {
+		$owner_id = $this->factory()->user->create();
+		wp_set_current_user( $owner_id );
+		$this->enable_attendee_roster();
+		$controller = $this->build_controller( $this->create_staff(), '2027-04-01T10:00:00+09:00', '2027-04-01T11:00:00+09:00' );
+		$reason = new \ReflectionProperty( Booking_Confirmation_Controller::class, 'last_user_conflict_reason' );
+		$reason->setValue( $controller, 'manual' );
+		$method = new ReflectionMethod( Booking_Confirmation_Controller::class, 'create_user_conflict_error' );
+		$available = $method->invoke( $controller, false, $owner_id, false );
+		$this->assertSame( __( 'Save this person so you can select them next time, or choose a person already saved, or change the date and time.', 'vk-booking-manager' ), $available->get_error_message() );
+		$proxy_without_permission = $method->invoke( $controller, false, $owner_id, true );
+		$this->assertNotSame( $available->get_error_message(), $proxy_without_permission->get_error_message() );
+		$rows = array( array( 'id' => 'self', 'name' => '本人', 'kana' => '', 'number' => '' ) );
+		for ( $i = 0; $i < Attendee_Roster::MAX_ATTENDEES; $i++ ) {
+			$rows[] = array( 'id' => wp_generate_uuid4(), 'name' => '家族' . $i, 'kana' => '', 'number' => '' );
+		}
+		$this->assertTrue( ( new Attendee_Roster() )->save( $owner_id, $rows ) );
+		$full = $method->invoke( $controller, false, $owner_id, false );
+		$this->assertSame( __( 'Choose a person already saved or change the date and time.', 'vk-booking-manager' ), $full->get_error_message() );
+	}
+
+	/**
+	 * 保存できない手入力の案内は、その時間に選べる登録済みの方の有無で決める。
+	 *
+	 * @return void
+	 */
+	public function test_manual_conflict_message_requires_available_person(): void {
+		if ( Pro_Upsell::is_free_edition() ) {
+			$this->markTestSkipped( '利用者別の同時予約は Pro 版だけで使う。' );
+		}
+		$this->enable_attendee_roster( array( 'attendee_same_time_enabled' => true ) );
+		$owner_id = $this->factory()->user->create();
+		$staff_id = $this->create_staff();
+		$start    = '2027-04-01T10:00:00+09:00';
+		$end      = '2027-04-01T10:30:00+09:00';
+		$rows     = array( array( 'id' => 'self', 'name' => '本人', 'kana' => '', 'number' => '' ) );
+		for ( $i = 0; $i < Attendee_Roster::MAX_ATTENDEES; ++$i ) {
+			$rows[] = array( 'id' => wp_generate_uuid4(), 'name' => '家族' . $i, 'kana' => '', 'number' => '' );
+		}
+		$this->assertTrue( ( new Attendee_Roster() )->save( $owner_id, $rows ) );
+		$controller = $this->build_controller( $staff_id, $start, $end );
+		$reason     = new \ReflectionProperty( Booking_Confirmation_Controller::class, 'last_user_conflict_reason' );
+		$reason->setValue( $controller, 'manual' );
+		$method = new ReflectionMethod( Booking_Confirmation_Controller::class, 'create_user_conflict_error' );
+		wp_set_current_user( $owner_id );
+		$bookings = array();
+		foreach ( $rows as $row ) {
+			$booking_id = $this->create_booking_post( $owner_id, $staff_id, $start, $end );
+			update_post_meta( $booking_id, '_vkbm_booking_attendee_id', $row['id'] );
+			update_post_meta( $booking_id, '_vkbm_booking_guests', 1 );
+			$bookings[] = $booking_id;
+		}
+		$generic = __( 'A reservation for the same date and time already exists. Please change the date and time.', 'vk-booking-manager' );
+		$this->assertSame( $generic, $method->invoke( $controller, false, $owner_id, false, $start, $end )->get_error_message(), '上限かつ全員予約済み' );
+		wp_delete_post( array_pop( $bookings ), true );
+		$this->assertSame( __( 'Choose a person already saved or change the date and time.', 'vk-booking-manager' ), $method->invoke( $controller, false, $owner_id, false, $start, $end )->get_error_message(), '上限かつ1人は選べる' );
+		$proxy_id = $this->factory()->user->create( array( 'role' => 'subscriber' ) );
+		wp_set_current_user( $proxy_id );
+		wp_get_current_user()->add_cap( Capabilities::MANAGE_RESERVATIONS );
+		$this->assertSame( $generic, $method->invoke( $controller, false, $owner_id, true, $start, $end )->get_error_message(), '名簿を読めない代理予約' );
+		wp_set_current_user( $owner_id );
+		foreach ( $bookings as $booking_id ) {
+			wp_delete_post( $booking_id, true );
+		}
+		( new Attendee_Roster() )->save( $owner_id, array_slice( $rows, 0, 2 ) );
+		$this->assertSame( __( 'Save this person so you can select them next time, or choose a person already saved, or change the date and time.', 'vk-booking-manager' ), $method->invoke( $controller, false, $owner_id, false, $start, $end )->get_error_message(), 'まだ保存できる' );
+	}
+
+	/**
+	 * 同じ方の競合案内は選べる別の方がいる場合にだけ選択を促す。
+	 *
+	 * @return void
+	 */
+	public function test_same_conflict_message_requires_available_person(): void {
+		if ( Pro_Upsell::is_free_edition() ) {
+			$this->markTestSkipped( '利用者別の同時予約は Pro 版だけで使う。' );
+		}
+		$this->enable_attendee_roster( array( 'attendee_same_time_enabled' => true ) );
+		$owner_id = $this->factory()->user->create();
+		$staff_id = $this->create_staff();
+		$start    = '2027-04-01T10:00:00+09:00';
+		$end      = '2027-04-01T10:30:00+09:00';
+		$family_id = wp_generate_uuid4();
+		( new Attendee_Roster() )->save( $owner_id, array(
+			array( 'id' => 'self', 'name' => '本人', 'kana' => '', 'number' => '' ),
+			array( 'id' => $family_id, 'name' => '家族', 'kana' => '', 'number' => '' ),
+		) );
+		$controller = $this->build_controller( $staff_id, $start, $end );
+		$reason = new \ReflectionProperty( Booking_Confirmation_Controller::class, 'last_user_conflict_reason' );
+		$reason->setValue( $controller, 'same' );
+		$method = new ReflectionMethod( Booking_Confirmation_Controller::class, 'create_user_conflict_error' );
+		$generic = __( 'A reservation for the same date and time already exists. Please change the date and time.', 'vk-booking-manager' );
+		$specific = __( 'This person already has a booking at this time. Choose another person or change the date and time.', 'vk-booking-manager' );
+		wp_set_current_user( $owner_id );
+
+		// 名簿を読めない代理予約では選択肢が空になる。
+		$this->assertSame( $generic, $method->invoke( $controller, false, $owner_id, true, $start, $end )->get_error_message(), '空の選択肢' );
+		$self_booking = $this->create_booking_post( $owner_id, $staff_id, $start, $end );
+		update_post_meta( $self_booking, '_vkbm_booking_attendee_id', 'self' );
+		update_post_meta( $self_booking, '_vkbm_booking_guests', 1 );
+		$this->assertSame( $specific, $method->invoke( $controller, false, $owner_id, false, $start, $end )->get_error_message(), '家族を選べる' );
+		$family_booking = $this->create_booking_post( $owner_id, $staff_id, $start, $end );
+		update_post_meta( $family_booking, '_vkbm_booking_attendee_id', $family_id );
+		update_post_meta( $family_booking, '_vkbm_booking_guests', 1 );
+		$this->assertSame( $generic, $method->invoke( $controller, false, $owner_id, false, $start, $end )->get_error_message(), '全員が選べない' );
+	}
+
+	/**
+	 * 手入力の重複案内は、保存できても選べる人がいなければ選択を促さない。
+	 *
+	 * @return void
+	 */
+	public function test_manual_conflict_message_with_save_and_no_available_person(): void {
+		if ( Pro_Upsell::is_free_edition() ) {
+			$this->markTestSkipped( '利用者別の同時予約は Pro 版だけで使う。' );
+		}
+		$this->enable_attendee_roster( array( 'attendee_same_time_enabled' => true ) );
+		$owner_id = $this->factory()->user->create();
+		$staff_id = $this->create_staff();
+		$start    = '2027-04-01T10:00:00+09:00';
+		$end      = '2027-04-01T10:30:00+09:00';
+		$family_id = wp_generate_uuid4();
+		( new Attendee_Roster() )->save( $owner_id, array(
+			array( 'id' => 'self', 'name' => '本人', 'kana' => '', 'number' => '' ),
+			array( 'id' => $family_id, 'name' => '家族', 'kana' => '', 'number' => '' ),
+		) );
+		$controller = $this->build_controller( $staff_id, $start, $end );
+		$reason = new \ReflectionProperty( Booking_Confirmation_Controller::class, 'last_user_conflict_reason' );
+		$reason->setValue( $controller, 'manual' );
+		$method = new ReflectionMethod( Booking_Confirmation_Controller::class, 'create_user_conflict_error' );
+		wp_set_current_user( $owner_id );
+		$choose_or_save = __( 'Save this person so you can select them next time, or choose a person already saved, or change the date and time.', 'vk-booking-manager' );
+		$save_only = __( 'Enter and save another person, or change the date and time.', 'vk-booking-manager' );
+		$this->assertSame( $choose_or_save, $method->invoke( $controller, false, $owner_id, false, $start, $end )->get_error_message(), '選べる人あり' );
+		foreach ( array( 'self', $family_id ) as $attendee_id ) {
+			$booking_id = $this->create_booking_post( $owner_id, $staff_id, $start, $end );
+			update_post_meta( $booking_id, '_vkbm_booking_attendee_id', $attendee_id );
+			update_post_meta( $booking_id, '_vkbm_booking_guests', 1 );
+		}
+		$this->assertSame( $save_only, $method->invoke( $controller, false, $owner_id, false, $start, $end )->get_error_message(), '全員が選べない' );
+		$available_method = new ReflectionMethod( Booking_Confirmation_Controller::class, 'has_available_attendee_option' );
+		$this->assertFalse( $available_method->invoke( $controller, array(), get_userdata( $owner_id ), $owner_id, $start, $end ), '空の選択肢' );
+	}
+
+	/**
+	 * ロック待ちの間に名簿から消えた人は予約へ保存しない。
+	 *
+	 * @return void
+	 */
+	public function test_create_booking_rechecks_attendee_after_member_lock(): void {
+		if ( Pro_Upsell::is_free_edition() ) {
+			$this->markTestSkipped( '利用者別の同時予約は Pro 版だけで使う。' );
+		}
+		$this->enable_attendee_roster( array( 'attendee_same_time_enabled' => true ) );
+		$menu_id  = $this->create_menu();
+		$staff_id = $this->create_staff();
+		$user_id  = $this->factory()->user->create();
+		$person   = '11111111-1111-4111-8111-111111111111';
+		$self     = array(
+			'id'     => 'self',
+			'name'   => '本人',
+			'kana'   => '',
+			'number' => '',
+		);
+		( new Attendee_Roster() )->save(
+			$user_id,
+			array(
+				$self,
+				array(
+					'id'     => $person,
+					'name'   => '兄',
+					'kana'   => '',
+					'number' => '',
+				),
+			)
+		);
+		$injected       = false;
+		$inject_removal = static function ( $sql ) use ( &$injected, $user_id, $self ) {
+			if ( ! $injected && false !== strpos( (string) $sql, 'INSERT IGNORE INTO' ) && false !== strpos( (string) $sql, 'vkbm_booking_mutex_user_' . $user_id ) ) {
+				$injected = true;
+				global $wpdb;
+				$wpdb->update(
+					$wpdb->usermeta,
+					array( 'meta_value' => maybe_serialize( array( $self ) ) ),
+					array(
+						'user_id'  => $user_id,
+						'meta_key' => Attendee_Roster::get_roster_meta_key(),
+					)
+				);
+			}
+			return $sql;
+		};
+		add_filter( 'query', $inject_removal );
+		try {
+			$response = $this->create_booking_with_params( $user_id, $menu_id, $staff_id, '2027-05-10', array( 'attendee_id' => $person ) );
+		} finally {
+			remove_filter( 'query', $inject_removal );
+		}
+		$this->assertTrue( $injected );
+		$this->assertWPError( $response );
+		$this->assertSame( 'attendee_not_found', $response->get_error_code() );
+		$this->assertSame( 400, $response->get_error_data()['status'] );
+	}
+
+	/**
+	 * 既存の宿泊予約は利用者が違っても共存できない。
+	 *
+	 * @return void
+	 */
+	public function test_has_user_conflict_existing_lodging_booking(): void {
+		$this->enable_attendee_roster( array( 'attendee_same_time_enabled' => true ) );
+		$user_id  = $this->factory()->user->create();
+		$staff_id = $this->create_staff();
+		$brother  = '11111111-1111-4111-8111-111111111111';
+		$sister   = '22222222-2222-4222-8222-222222222222';
+		( new Attendee_Roster() )->save( $user_id, array(
+			array( 'id' => 'self', 'name' => '本人', 'kana' => '', 'number' => '' ),
+			array( 'id' => $brother, 'name' => '兄', 'kana' => '', 'number' => '' ),
+			array( 'id' => $sister, 'name' => '弟', 'kana' => '', 'number' => '' ),
+		) );
+		$start      = '2027-04-01T10:00:00+09:00';
+		$end        = '2027-04-01T10:30:00+09:00';
+		$booking_id = $this->create_booking_post( $user_id, $staff_id, $start, $end );
+		update_post_meta( $booking_id, '_vkbm_booking_attendee_id', $brother );
+		update_post_meta( $booking_id, '_vkbm_booking_guests', 1 );
+		update_post_meta( $booking_id, \VKBookingManager\Bookings\Lodging_Booking::META_NIGHTS, 1 );
+		$controller = $this->build_controller( $staff_id, $start, $end );
+		$method     = new ReflectionMethod( Booking_Confirmation_Controller::class, 'has_user_conflict' );
+		$this->assertTrue( $method->invoke( $controller, $user_id, $start, $end, array( 'id' => $sister ), 1, ( new Settings_Repository() )->get_settings() ) );
+		$error_method = new ReflectionMethod( Booking_Confirmation_Controller::class, 'create_user_conflict_error' );
+		$expected_existing_message = Pro_Upsell::is_free_edition()
+			? __( 'A reservation for the same date and time already exists. Please change the date and time.', 'vk-booking-manager' )
+			: __( 'A booking for multiple people or a stay already exists at this time. Change the date and time.', 'vk-booking-manager' );
+		$this->assertSame( $expected_existing_message, $error_method->invoke( $controller )->get_error_message() );
+		update_post_meta( $booking_id, \VKBookingManager\Bookings\Lodging_Booking::META_NIGHTS, 0 );
+		update_post_meta( $booking_id, '_vkbm_booking_guests', 2 );
+		$this->assertTrue( $method->invoke( $controller, $user_id, $start, $end, array( 'id' => $sister ), 1, ( new Settings_Repository() )->get_settings() ) );
+		$this->assertSame( $expected_existing_message, $error_method->invoke( $controller )->get_error_message() );
+		$this->assertTrue( $method->invoke( $controller, $user_id, $start, $end, array( 'id' => $sister ), 1, ( new Settings_Repository() )->get_settings(), true ) );
+		$this->assertSame( __( 'A reservation for the same date and time already exists. Please change the date and time.', 'vk-booking-manager' ), $error_method->invoke( $controller )->get_error_message() );
+	}
+
+	/**
+	 * 会員が見つからない代理予約は空のゲスト名ロックを取得しない。
+	 *
+	 * @return void
+	 */
+	public function test_unmatched_proxy_does_not_take_guest_mutex(): void {
+		$this->enable_attendee_roster( array( 'attendee_same_time_enabled' => true ) );
+		$menu_id  = $this->create_menu();
+		$staff_id = $this->create_staff();
+		$admin_id = $this->create_admin_user();
+		$lock_key = '_transient_vkbm_booking_mutex_guest_' . md5( '' );
+		add_option( $lock_key, 'another-request|' . time(), '', false );
+		try {
+			$result = $this->create_booking_with_params( $admin_id, $menu_id, $staff_id, '2027-05-10', array( 'customer_name' => '代理のお客様', 'customer_phone' => '', 'attendee_id' => 'manual', 'attendee_name' => '飛び込みの子' ) );
+			$this->assertInstanceOf( WP_REST_Response::class, $result, is_wp_error( $result ) ? $result->get_error_code() : '' );
+		} finally {
+			delete_option( $lock_key );
+		}
+	}
+
 	/** @var array<int, string> */
 	private array $tokens = [];
 
@@ -1791,6 +2127,76 @@ class Booking_Confirmation_Controller_Test extends WP_UnitTestCase {
 		wp_set_current_user( $member_id );
 		$data = $controller->get_booking_attendee_options( new WP_REST_Request( 'GET', '/vkbm/v1/booking-attendees' ) )->get_data();
 		$this->assertSame( [ 'enabled' => false ], $data, '名簿機能が無効 => enabled が false' );
+	}
+
+	/**
+	 * 選択肢は重なる予約だけを見て、権限のない代理スタッフに名簿を返さない。
+	 *
+	 * @return void
+	 */
+	public function test_get_booking_attendee_options_same_time_conflicts(): void {
+		if ( Pro_Upsell::is_free_edition() ) {
+			$this->markTestSkipped( '利用者別の重複表示は Pro 版だけで使う。' );
+		}
+		$this->enable_attendee_roster( array( 'attendee_same_time_enabled' => true ) );
+		$staff_id  = $this->create_staff();
+		$user_id   = $this->factory()->user->create();
+		$brother   = '11111111-1111-4111-8111-111111111111';
+		$sister    = '22222222-2222-4222-8222-222222222222';
+		$phone     = '09012345678';
+		update_user_meta( $user_id, 'phone_number', $phone );
+		( new Attendee_Roster() )->save( $user_id, array(
+			array( 'id' => 'self', 'name' => '本人', 'kana' => '', 'number' => '' ),
+			array( 'id' => $brother, 'name' => '兄', 'kana' => '', 'number' => '' ),
+			array( 'id' => $sister, 'name' => '弟', 'kana' => '', 'number' => '' ),
+		) );
+		$start      = '2027-04-01T10:00:00+09:00';
+		$end        = '2027-04-01T10:30:00+09:00';
+		$booking_id = $this->create_booking_post( $user_id, $staff_id, $start, $end );
+		update_post_meta( $booking_id, '_vkbm_booking_attendee_id', $brother );
+		update_post_meta( $booking_id, '_vkbm_booking_guests', 1 );
+		$controller = $this->build_controller( $staff_id, $start, $end );
+		$request    = new WP_REST_Request( 'GET', '/vkbm/v1/booking-attendees' );
+		$request->set_param( 'start_at', $start );
+		$request->set_param( 'end_at', $end );
+		$request->set_param( 'guests', 1 );
+		wp_set_current_user( $user_id );
+		$items = $controller->get_booking_attendee_options( $request )->get_data()['items'];
+		$this->assertSame( array( $brother ), array_column( array_filter( $items, static fn( array $item ): bool => ! empty( $item['unavailable'] ) ), 'id' ) );
+		$this->assertSame( 'same', array_column( $items, 'unavailable_reason', 'id' )[ $brother ] );
+		$this->assertArrayNotHasKey( 'unavailable_reason', array_column( $items, null, 'id' )[ $sister ] );
+
+		// 遠い時刻の予約は選択肢に影響しない。
+		$request->set_param( 'start_at', '2027-04-02T10:00:00+09:00' );
+		$request->set_param( 'end_at', '2027-04-02T10:30:00+09:00' );
+		$items = $controller->get_booking_attendee_options( $request )->get_data()['items'];
+		$this->assertSame( array(), array_column( array_filter( $items, static fn( array $item ): bool => ! empty( $item['unavailable'] ) ), 'id' ) );
+
+		// 新規・既存のどちらが宿泊でも、全員を選択不可にする。
+		$request->set_param( 'start_at', $start );
+		$request->set_param( 'end_at', $end );
+		$request->set_param( 'is_lodging', true );
+		$items = $controller->get_booking_attendee_options( $request )->get_data()['items'];
+		$this->assertCount( 3, array_filter( $items, static fn( array $item ): bool => ! empty( $item['unavailable'] ) ) );
+		$this->assertSame( array( 'lodging' ), array_values( array_unique( array_column( $items, 'unavailable_reason' ) ) ) );
+		$request->set_param( 'is_lodging', false );
+		update_post_meta( $booking_id, \VKBookingManager\Bookings\Lodging_Booking::META_NIGHTS, 1 );
+		$items = $controller->get_booking_attendee_options( $request )->get_data()['items'];
+		$this->assertCount( 3, array_filter( $items, static fn( array $item ): bool => ! empty( $item['unavailable'] ) ) );
+		$this->assertSame( array( 'existing' ), array_values( array_unique( array_column( $items, 'unavailable_reason' ) ) ) );
+		update_post_meta( $booking_id, \VKBookingManager\Bookings\Lodging_Booking::META_NIGHTS, 0 );
+		update_post_meta( $booking_id, '_vkbm_booking_attendee_id', 'manual' );
+		$items = $controller->get_booking_attendee_options( $request )->get_data()['items'];
+		$this->assertSame( array( 'unknown' ), array_values( array_unique( array_column( $items, 'unavailable_reason' ) ) ) );
+
+		// 予約管理だけができるスタッフは会員情報を取得できない。
+		$proxy_id = $this->factory()->user->create( array( 'role' => 'subscriber' ) );
+		wp_set_current_user( $proxy_id );
+		wp_get_current_user()->add_cap( Capabilities::MANAGE_RESERVATIONS );
+		$request->set_param( 'customer_phone', $phone );
+		$data = $controller->get_booking_attendee_options( $request )->get_data();
+		$this->assertEmpty( $data['items'] );
+		$this->assertArrayNotHasKey( 'same_time_enabled', $data );
 	}
 
 	/**

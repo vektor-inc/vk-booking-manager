@@ -1174,6 +1174,15 @@ $vkbm-plan-summary-control-height: 44px;
 	cursor: pointer;
 	font-size: var(--vkbm--font-size--sm, 0.75rem);
 	font-weight: 400;
+	min-width: 0;
+
+	.vkbm-slot-list__attendee {
+		margin-top: var(--vkbm--spacing--xs);
+		font-size: var(--vkbm--font-size--sm, 0.75rem);
+		line-height: 1.5;
+		color: var(--vkbm--color--text-secondary, #666);
+		overflow-wrap: anywhere;
+	}
 
 	&.is-selected {
 		border-color: var(--vkbm--color--accent);
@@ -1938,25 +1947,104 @@ section.vkbm-ticket-status {
 	.vkbm-confirm__auth {
 		border-radius: var(--vkbm--radius--md, 8px);
 		padding: 2rem;
-		background-color: var(--vkbm--color--bg-secondary);
+		background-color: var(--vkbm--color--bg-primary, #fff);
 		color: var(--vkbm--color--surface-text, #333);
 		border: 1px solid var(--vkbm--color--border, #e0e0e0);
 		text-align: center;
 	}
 
-	.vkbm-confirm__auth-label {
-		margin: 0 0 0.5rem;
+	// 認証フォームの枠はこの箱に集約し、共通カードは確認画面内だけ平らにする。
+	.vkbm-confirm__auth .vkbm-auth-card {
+		max-width: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		border-radius: 0;
+		background: transparent;
+		box-shadow: none;
+	}
+
+	// 案内文は狭い幅で折り返すため、下のボタンとの間隔を字面の行間より広くして、同じ文の続きに見せない。
+	.vkbm-confirm__auth .vkbm-confirm__auth-label {
+		margin: 0 0 1rem;
+		line-height: 1.6;
 	}
 
 	.vkbm-confirm__auth .vkbm-buttons {
-		margin-bottom: 0.75rem;
+		margin-bottom: 0;
 		justify-content: center;
+	}
+
+	// テーマが段落に text-box（字面の上下の空きを削る指定）を付けていると、段落が文字の高さまで縮み、
+	// 高さ 44px のリンクが上の切り替えボタンに重なる。flex にすると text-box が効かず、44px の場所が確保される。
+	.vkbm-confirm__auth .vkbm-confirm__guest-back {
+		display: flex;
+		justify-content: center;
+		margin-bottom: 0;
+	}
+
+	// ログイン・新規登録の切り替えと、選んだフォームは別のまとまりのため、区切り線と広い余白で分ける。
+	// 線の上下の余白は、外枠の内側の余白を超えない値にする。
+	.vkbm-confirm__auth .vkbm-confirm__auth-panel {
+		margin-top: 1.75rem;
+		padding-top: 1.75rem;
+		border-top: 1px solid var(--vkbm--color--border, #e0e0e0);
+	}
+
+	// 戻るリンクは押せる範囲（高さ 44px）の分だけ字面の下に約 15px の空きがあるため、線までの余白から差し引く。
+	.vkbm-confirm__auth .vkbm-confirm__guest-back + .vkbm-confirm__auth-panel {
+		margin-top: calc(1.75rem - 15px);
+	}
+
+	.vkbm-confirm__auth .vkbm-confirm__auth-form {
+		margin-top: 0;
+	}
+
+	.vkbm-confirm__auth .vkbm-auth-card__title {
+		margin-bottom: 1rem;
+	}
+
+	.vkbm-confirm__auth .vkbm-auth-form__field {
+		max-width: none;
+		margin-bottom: 1rem;
 	}
 
 	@include vkbm-bp-down($vkbm-bp-front-sm) {
 
+		.vkbm-confirm__auth {
+			padding: 1.5rem;
+		}
+
+		// 確認画面の項目間だけを詰め、ラベルと対応する入力欄の近さを保つ。
+		.vkbm-confirm__auth .vkbm-auth-form__field {
+			margin-bottom: 0.5rem;
+		}
+
+		// 姓名を縦積みにする幅では、グリッドの gap と子項目の余白が重ならないようにする。
+		.vkbm-confirm__auth .vkbm-auth-form__field-group:where(:not(.vkbm-auth-form__field-group--inline)) {
+			gap: 0.5rem;
+			margin-bottom: 0.5rem;
+		}
+
+		.vkbm-confirm__auth .vkbm-auth-form__field-group:where(:not(.vkbm-auth-form__field-group--inline)) > .vkbm-auth-form__field {
+			margin-bottom: 0;
+		}
+
 		.vkbm-confirm__auth .vkbm-buttons {
 			gap: 0.75rem;
+		}
+
+		.vkbm-confirm__auth .vkbm-confirm__auth-panel {
+			margin-top: 1.5rem;
+			padding-top: 1.5rem;
+		}
+
+		.vkbm-confirm__auth .vkbm-confirm__guest-back + .vkbm-confirm__auth-panel {
+			margin-top: calc(1.5rem - 15px);
+		}
+
+		.vkbm-confirm__auth .vkbm-auth-card__title {
+			margin-bottom: 0.75rem;
 		}
 	}
 
@@ -2421,12 +2509,18 @@ section.vkbm-ticket-status {
 		color: var(--vkbm--color--text-secondary, #666);
 	}
 
+	.vkbm-confirm__attendee-unavailable-help {
+		font-size: 0.8125rem;
+		line-height: 1.5;
+		color: var(--vkbm--color--surface-text, #333);
+	}
+
 	// コントロールとラベルの間隔（0.4em）＜ 選択肢どうしの間隔 ＜ 選択肢群と隣のまとまりの間隔、の順に広げる。
 	.vkbm-confirm__attendee-options {
 		display: flex;
 		flex-direction: column;
 
-		// 各行は min-height で字面の下に約 8px の空きができるため、見える間隔は gap + 約 13.6px になる。
+		// 理由のない1行の選択肢は min-height で字面の下に空きができ、見える間隔は約19pxになる。
 		gap: 0.25rem;
 	}
 
@@ -2448,14 +2542,29 @@ section.vkbm-ticket-status {
 		display: flex;
 		flex-direction: column;
 		gap: 0.15rem;
+		// 理由が次の人に近づかないよう、選択肢の末尾へ空きを置く。
+		padding-bottom: 0.375rem;
 		min-width: 0;
 		line-height: 1.4;
+		overflow-wrap: anywhere;
+	}
+
+	.vkbm-confirm__attendee-unavailable-reason {
+		display: block;
+		font-size: 0.8125rem;
+		line-height: 1.5;
+		color: var(--vkbm--color--surface-text, #333);
 		overflow-wrap: anywhere;
 	}
 
 	.vkbm-confirm__attendee-number {
 		font-size: 0.8125rem;
 		color: var(--vkbm--color--text-secondary, #666);
+	}
+
+	.vkbm-confirm__attendee-number + .vkbm-confirm__attendee-unavailable-reason {
+		// 番号と理由が近づきすぎないよう、番号のある選択肢だけ離す。
+		margin-top: 0.25rem;
 	}
 
 	.vkbm-confirm__attendee-manual {

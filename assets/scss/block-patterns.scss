@@ -1,0 +1,70 @@
+/* ==========================================================================
+   ブロックパターン
+   ========================================================================== */
+
+/* 表の項目名
+   ========================================================================== */
+
+// nowrap にすると英語などの長い項目名が折り返せず、表が横にあふれるため keep-all にする。
+.wp-block-table.vkbm-pattern-overview-table th,
+.wp-block-table.vkbm-pattern-table th {
+	word-break: keep-all;
+}
+
+/* 表の内容の改行位置
+   ========================================================================== */
+
+// 狭い幅で「ラウ／ンジ」のように語の途中で折り返さないようにする。
+.wp-block-table.vkbm-pattern-table td {
+	line-break: strict;
+	word-break: auto-phrase;
+	text-wrap: pretty;
+}
+
+/* 列の多い表の横スクロール
+   ========================================================================== */
+
+// 狭い幅で文字を詰めて折り返さず、表の枠（コアが overflow-x: auto にしている figure）の中で横スクロールさせる。
+.wp-block-table.vkbm-pattern-wide-table table {
+	min-width: 30em;
+}
+
+/* 説明の段落・見出し・ボタン・項目の改行位置
+   ========================================================================== */
+
+// 狭い幅で、語の途中や末尾の 1 文字だけが次の行に落ちないようにする。翻訳する文言なので <br> は使えない。
+// text-box: normal は、common.scss が予約ブロックの中の vkbm- クラスの段落・見出しに当てる
+// text-box: trim-both を打ち消すために必要（外すと詳細表示で上下の余白が詰まる）。
+p.vkbm-pattern-phrase,
+h2.vkbm-pattern-phrase,
+ul.vkbm-pattern-phrase,
+.wp-block-button.vkbm-pattern-phrase {
+	line-break: strict;
+	word-break: auto-phrase;
+	text-wrap: pretty;
+	text-box: normal;
+}
+
+// 短い文言は pretty だと末尾の 1 文字が残る幅があるため、balance で行の長さを揃える。
+// 上の指定と同じ詳細度のため、ソース順の後勝ちで上書きする（この位置より上へ移動しないこと）。
+h2.vkbm-pattern-phrase,
+ul.vkbm-pattern-phrase,
+.wp-block-button.vkbm-pattern-phrase {
+	text-wrap: balance;
+}
+
+// ボタンの文字の a には word-break が外枠から継承されないため、直接指定する。
+.wp-block-button.vkbm-pattern-phrase .wp-block-button__link {
+	word-break: auto-phrase;
+}
+
+/* 写真と文を交互に並べる段の左右の入れ替え
+   ========================================================================== */
+
+// 781px 以下はコアが段を縦積みにするため、そこでは入れ替えず本文の順（写真、文）で表示する。
+@media (min-width: 782px) {
+
+	.wp-block-columns.vkbm-pattern-columns-reverse {
+		flex-direction: row-reverse;
+	}
+}

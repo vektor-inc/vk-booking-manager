@@ -15,6 +15,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 use WP_Error;
 use WP_User;
+use VKBookingManager\Bookings\Booking_Confirmation_Controller;
+use VKBookingManager\Notifications\Booking_Notification_Service;
+use VKBookingManager\ProviderSettings\Settings_Repository;
 
 /**
  * 名簿の取得、検証、比較書き込み、番号検索用メタの同期を担う。
@@ -159,42 +162,72 @@ class Attendee_Roster {
 		if ( is_wp_error( $sanitized ) ) {
 			return $sanitized;
 		}
-
-		$key = self::get_roster_meta_key();
-		for ( $attempt = 0; $attempt < self::MAX_UPDATE_ATTEMPTS; $attempt++ ) {
-			if ( 0 < $attempt ) {
-				wp_cache_delete( $user_id, 'user_meta' );
-			}
-			$previous = get_user_meta( $user_id, $key, true );
-			$previous = is_array( $previous ) ? $previous : array();
-			if ( null === $base ) {
-				$base = $previous;
-			}
-			if ( $previous !== $base ) {
-				// ほかの画面が変更した行を残し、この保存で変更された行だけを最新値へ重ねる。
-				$sanitized = $this->merge_changed_rows( $base, $sanitized, $previous );
-				$sanitized = $this->sanitize_rows( $sanitized );
-				if ( is_wp_error( $sanitized ) ) {
-					return $sanitized;
-				}
-				$base = $previous;
-			}
-
-			// 値が同じ場合も成功として番号検索用メタを整合させる。
-			$saved = $previous === $sanitized;
-			if ( ! $saved && array() === $previous ) {
-				$saved = add_user_meta( $user_id, $key, $sanitized, true );
-			} elseif ( ! $saved ) {
-				$saved = (bool) update_user_meta( $user_id, $key, $sanitized, $previous );
-			}
-			if ( $saved ) {
-				wp_cache_delete( $user_id, 'user_meta' );
-				$this->rebuild_number_meta( $user_id, $this->get( $user_id ) );
-				return true;
+		// 編集元をロック取得とキャッシュ更新の前に確定し、同時追加を削除扱いにしない。
+		if ( null === $base ) {
+			$base = $this->get( $user_id );
+		}
+		$settings          = new Settings_Repository();
+		$same_time_enabled = Same_Time_Attendee_Policy::is_enabled( $settings->get_settings() );
+		$controller        = null;
+		$locks             = array();
+		if ( $same_time_enabled ) {
+			$controller = new Booking_Confirmation_Controller( new Booking_Notification_Service( $settings ), $settings );
+			$locks      = $controller->acquire_mutex_locks( array( 'vkbm_booking_mutex_user_' . $user_id ) );
+			if ( is_wp_error( $locks ) ) {
+				return new WP_Error( 'vkbm_attendee_roster_busy', __( 'The list is being updated. Please try again.', 'vk-booking-manager' ), array( 'status' => 409 ) );
 			}
 		}
 
-		return new WP_Error( 'vkbm_attendee_roster_conflict', __( 'The list was updated elsewhere. Please reload the page and try again.', 'vk-booking-manager' ) );
+		try {
+			$key = self::get_roster_meta_key();
+			wp_cache_delete( $user_id, 'user_meta' );
+			for ( $attempt = 0; $attempt < self::MAX_UPDATE_ATTEMPTS; $attempt++ ) {
+				if ( 0 < $attempt ) {
+					wp_cache_delete( $user_id, 'user_meta' );
+				}
+				$previous = get_user_meta( $user_id, $key, true );
+				$previous = is_array( $previous ) ? $previous : array();
+				if ( $previous !== $base ) {
+					// ほかの画面が変更した行を残し、この保存で変更された行だけを最新値へ重ねる。
+					$sanitized = $this->merge_changed_rows( $base, $sanitized, $previous );
+					$sanitized = $this->sanitize_rows( $sanitized );
+					if ( is_wp_error( $sanitized ) ) {
+						return $sanitized;
+					}
+					$base = $previous;
+				}
+
+				// 予約が残る利用者を名簿から外すと、別の人と見分けられなくなるため保存を拒否する。
+				if ( $same_time_enabled ) {
+					$next_ids = array_column( $sanitized, 'id' );
+					foreach ( $previous as $row ) {
+						$id = is_array( $row ) ? (string) ( $row['id'] ?? '' ) : '';
+						if ( '' !== $id && ! in_array( $id, $next_ids, true ) && Same_Time_Attendee_Policy::has_future_booking( $user_id, $id ) ) {
+							return new WP_Error( 'vkbm_attendee_has_booking', __( 'This person has an upcoming booking. Cancel the booking before removing them.', 'vk-booking-manager' ) );
+						}
+					}
+				}
+
+				// 値が同じ場合も成功として番号検索用メタを整合させる。
+				$saved = $previous === $sanitized;
+				if ( ! $saved && array() === $previous ) {
+					$saved = add_user_meta( $user_id, $key, $sanitized, true );
+				} elseif ( ! $saved ) {
+					$saved = (bool) update_user_meta( $user_id, $key, $sanitized, $previous );
+				}
+				if ( $saved ) {
+					wp_cache_delete( $user_id, 'user_meta' );
+					$this->rebuild_number_meta( $user_id, $this->get( $user_id ) );
+					return true;
+				}
+			}
+
+			return new WP_Error( 'vkbm_attendee_roster_conflict', __( 'The list was updated elsewhere. Please reload the page and try again.', 'vk-booking-manager' ) );
+		} finally {
+			if ( $controller ) {
+				$controller->release_slot_mutexes( $locks );
+			}
+		}
 	}
 
 	/**

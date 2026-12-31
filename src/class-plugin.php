@@ -454,6 +454,7 @@ class Plugin {
 		$this->staff_editor->register();
 		$this->service_menu_editor->register();
 		$this->service_menu_post_type->register();
+		( new \VKBookingManager\Patterns\Block_Patterns() )->register();
 		( new \VKBookingManager\Tickets\Ticket_Types() )->register();
 		( new \VKBookingManager\Tickets\Ticket_Store() )->register();
 		( new \VKBookingManager\Tickets\Ticket_Status_Controller() )->register();

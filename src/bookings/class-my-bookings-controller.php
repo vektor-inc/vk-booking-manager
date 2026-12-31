@@ -280,6 +280,7 @@ class My_Bookings_Controller {
 				// 過去／今後セクションの振り分けに使う。
 				'is_past'                 => ( $start_timestamp < $now ),
 				'can_cancel'              => $can_cancel && ! ( 'no_show' === $status && \VKBookingManager\Tickets\Ticket_Booking::usage( $booking_id ) ),
+				'same_time_enabled'       => \VKBookingManager\Attendees\Same_Time_Attendee_Policy::is_enabled( $settings ),
 				'ticket_return_message'   => \VKBookingManager\Tickets\Ticket_Booking::return_message( $booking_id ),
 				'is_staff_preferred'      => $is_staff_preferred,
 				'other_conditions'        => $other_conditions,
@@ -287,7 +288,7 @@ class My_Bookings_Controller {
 				'menu_name'               => $menu_name,
 				'resource_id'             => $resource_id,
 				'resource_name'           => $resource_name,
-				'attendee_name'           => 'disabled' !== \VKBookingManager\Common\Attendee_Name::get_mode( $settings ) ? \VKBookingManager\Common\Attendee_Name::sanitize( get_post_meta( $booking_id, \VKBookingManager\Common\Attendee_Name::META_KEY, true ) ) : '',
+				'attendee_name'           => ( 'disabled' !== \VKBookingManager\Common\Attendee_Name::get_mode( $settings ) || \VKBookingManager\Attendees\Same_Time_Attendee_Policy::is_enabled( $settings ) ) ? \VKBookingManager\Common\Attendee_Name::sanitize( get_post_meta( $booking_id, \VKBookingManager\Common\Attendee_Name::META_KEY, true ) ) : '',
 				'attendee_name_label'     => \VKBookingManager\Common\Attendee_Name::get_label( $settings ),
 				'base_price'              => $price_hidden ? 0 : $base_price,
 				'price_hidden'            => $price_hidden,

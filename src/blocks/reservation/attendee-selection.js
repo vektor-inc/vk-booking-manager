@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from '@wordpress/element';
 import apiFetch from '@wordpress/api-fetch';
 import { addQueryArgs } from '@wordpress/url';
+import { __ } from '@wordpress/i18n';
 
 // 名簿に無い人を手入力する選択肢の値。サーバー側の ID_MANUAL と同じ値にそろえる。
 export const MANUAL_ID = 'manual';
@@ -55,7 +56,7 @@ export const resolveDefaultSelection = ( options ) => {
 	if ( items.length === 0 ) {
 		return MANUAL_ID;
 	}
-	return items.length === 1 ? items[ 0 ].id : '';
+	return items.length === 1 && ! items[ 0 ].unavailable ? items[ 0 ].id : '';
 };
 
 /**
@@ -160,19 +161,39 @@ export const isAttendeeOptionsLoading = ( { enabled, loadedKey, lookupKey } ) =>
  * @param {boolean} args.enabled       取得してよいか（ログイン済みか）。
  * @param {boolean} args.isProxy       代理予約か。
  * @param {string}  args.customerPhone 代理予約で入力された電話番号。
- * @return {{options: Object|null, loading: boolean, stale: boolean, refetch: () => void}} 選択肢（取得前・取得失敗時は null）、最初の取得中か（表示用）、選択肢が古いか（最初の取得中と、照合電話番号が変わってから取り直しが終わるまでの間は true。確定を止める用）、取り直す関数。
+ * @param {string}  args.startAt       選択した枠の開始。
+ * @param {string}  args.endAt         選択した枠の終了。
+ * @param {number}  args.guests        予約人数。
+ * @param {boolean} args.isLodging     宿泊予約か。
+ * @return {{options: Object|null, selectionOptions: Object|null, lookupKey: string, loading: boolean, stale: boolean, refetch: () => void}} 画面用の選択肢、初期化・復元に使える選択肢、照合キー、取得状態、取り直す関数。
  */
-export const useAttendeeOptions = ( { enabled, isProxy, customerPhone } ) => {
+export const useAttendeeOptions = ( {
+	enabled,
+	isProxy,
+	customerPhone,
+	startAt,
+	endAt,
+	guests,
+	isLodging,
+} ) => {
 	const [ options, setOptions ] = useState( null );
 	// 取得が終わった照合キー。null は未取得。
 	const [ loadedKey, setLoadedKey ] = useState( null );
 	const [ reloadKey, setReloadKey ] = useState( 0 );
-	const refetch = useCallback( () => setReloadKey( ( key ) => key + 1 ), [] );
+	const [ refreshing, setRefreshing ] = useState( false );
+	const refetch = useCallback( () => {
+		setRefreshing( true );
+		setReloadKey( ( key ) => key + 1 );
+	}, [] );
 	const phoneRef = useRef( customerPhone );
 	phoneRef.current = customerPhone;
 	const digitsKey = toPhoneKey( customerPhone );
 	const lookupKey =
 		isProxy && digitsKey.length >= MIN_PHONE_DIGITS ? digitsKey : '';
+	const slotKey = `${ startAt || '' }|${ endAt || '' }|${
+		guests || 1
+	}|${ Boolean( isLodging ) }`;
+	const requestKey = `${ lookupKey }|${ slotKey }`;
 
 	useEffect( () => {
 		if ( ! enabled ) {
@@ -189,19 +210,25 @@ export const useAttendeeOptions = ( { enabled, isProxy, customerPhone } ) => {
 						customer_phone: lookupKey
 							? phoneRef.current
 							: undefined,
+						start_at: startAt || undefined,
+						end_at: endAt || undefined,
+						guests: guests || 1,
+						is_lodging: Boolean( isLodging ),
 					} ),
 				} )
 					.then( ( response ) => {
 						if ( ! cancelled ) {
 							setOptions( response );
-							setLoadedKey( lookupKey );
+							setLoadedKey( requestKey );
+							setRefreshing( false );
 						}
 					} )
 					.catch( () => {
 						// 取得できない場合は名簿を使わず、従来の入力欄にする。
 						if ( ! cancelled ) {
 							setOptions( null );
-							setLoadedKey( lookupKey );
+							setLoadedKey( requestKey );
+							setRefreshing( false );
 						}
 					} );
 			},
@@ -212,14 +239,34 @@ export const useAttendeeOptions = ( { enabled, isProxy, customerPhone } ) => {
 			cancelled = true;
 			window.clearTimeout( timer );
 		};
-	}, [ enabled, isProxy, lookupKey, reloadKey ] );
+	}, [
+		enabled,
+		isProxy,
+		lookupKey,
+		requestKey,
+		startAt,
+		endAt,
+		guests,
+		isLodging,
+		reloadKey,
+	] );
+
+	const stale = isAttendeeOptionsLoading( {
+		enabled,
+		loadedKey,
+		lookupKey: requestKey,
+	} );
 
 	return {
 		options,
+		// 古い会員・枠の選択肢では初期化や下書き復元をしない。
+		selectionOptions: stale ? null : options,
+		lookupKey,
 		// 画面上部の読み込み表示用。最初の取得中だけ true。
 		loading: enabled && loadedKey === null,
-		// 確定を止める用。電話番号が変わってから取り直しが終わるまでも true（前の会員の選択肢を使わせない）。
-		stale: isAttendeeOptionsLoading( { enabled, loadedKey, lookupKey } ),
+		// 電話番号が変わってから取り直しが終わるまでは、前の名簿を表示しても確定を止める。
+		stale,
+		refreshing,
 		refetch,
 	};
 };
@@ -231,11 +278,13 @@ export const useAttendeeOptions = ( { enabled, isProxy, customerPhone } ) => {
  * @param {Object|null} args.options  サーバーが返した選択肢。
  * @param {boolean}     args.isProxy  代理予約か。
  * @param {Object|null} args.restored 保存済みの選択内容。
+ * @param {string}      args.scope    代理予約で照合する会員のキー。
  * @return {Object} 選択状態と操作。
  */
 export const useAttendeeSelection = ( {
 	options,
 	isProxy,
+	scope = '',
 	restored = null,
 } ) => {
 	const [ selection, setSelection ] = useState( '' );
@@ -251,26 +300,92 @@ export const useAttendeeSelection = ( {
 	const [ newId ] = useState( generateUuid );
 	const [ problem, setProblem ] = useState( '' );
 	const [ focusRequest, setFocusRequest ] = useState( 0 );
+	// 見つからない利用者の再取得結果が空なら、手入力欄のエラーへ切り替える。
+	const notFoundRef = useRef( false );
+	// サーバーエラーによる再取得だけ、描画後にフォーカス先を確認する。
+	const serverRefreshPendingRef = useRef( false );
 	// 名簿へ保存する送信が失敗したあと、取り直した選択肢で選択済みにする ID。
 	const pendingSelectionRef = useRef( null );
+	const initializedRef = useRef( false );
+	const previousScopeRef = useRef( scope );
 	const fieldsetRef = useRef( null );
 	const nameRef = useRef( null );
 
-	// 選択肢が変わったとき（代理予約で会員が変わったとき）は、選び直しにする。
+	// 代理予約で会員が変わったときだけ選び直し、同じ会員の取り直しでは入力を保つ。
 	useEffect( () => {
+		if ( previousScopeRef.current !== scope ) {
+			previousScopeRef.current = scope;
+			initializedRef.current = false;
+			// 下書きと電話番号が同時に復元された場合は、新しい名簿で復元する。
+			restoredAppliedRef.current =
+				! restored || restoredAppliedRef.current;
+			pendingSelectionRef.current = null;
+			notFoundRef.current = false;
+			serverRefreshPendingRef.current = false;
+			setProblem( '' );
+		}
+		if ( ! options ) {
+			serverRefreshPendingRef.current = false;
+			return;
+		}
+		if ( serverRefreshPendingRef.current ) {
+			serverRefreshPendingRef.current = false;
+			const active = document.activeElement;
+			// 先のラジオが消えた・無効になった場合だけ再要求し、別の入力中は奪わない。
+			if (
+				active === document.body ||
+				! active?.isConnected ||
+				active?.matches?.( ':disabled' )
+			) {
+				setFocusRequest( ( request ) => request + 1 );
+			}
+		}
 		const pending = pendingSelectionRef.current;
 		pendingSelectionRef.current = null;
 		const items = Array.isArray( options?.items ) ? options.items : [];
-		if ( pending !== null ) {
-			// 名簿に入っていれば選択済みにし、入っていなければ今の選択をそのまま残す。
-			if ( items.some( ( item ) => item.id === pending ) ) {
-				setSelection( pending );
-			}
+		if ( items.length === 0 && notFoundRef.current ) {
+			notFoundRef.current = false;
+			setProblem( 'name' );
+		} else if (
+			notFoundRef.current &&
+			items.every( ( item ) => item.unavailable )
+		) {
+			notFoundRef.current = false;
+			setProblem(
+				__(
+					'A reservation for the same date and time already exists. Please change the date and time.',
+					'vk-booking-manager'
+				)
+			);
+		}
+		if ( ! initializedRef.current ) {
+			initializedRef.current = true;
+			setSelection( resolveDefaultSelection( options ) );
 			return;
 		}
-		setSelection( resolveDefaultSelection( options ) );
-		setProblem( '' );
-	}, [ options ] );
+		if ( pending !== null ) {
+			// 保存済みの人が名簿に入っていれば選択する。
+			if (
+				items.some(
+					( item ) => item.id === pending && ! item.unavailable
+				)
+			) {
+				setSelection( pending );
+				return;
+			}
+		}
+		// 名簿が空なら手入力に戻す。削除された ID の再送を防ぎ、予約済みの人は残す。
+		setSelection( ( current ) => {
+			if ( items.length === 0 ) {
+				return MANUAL_ID;
+			}
+			return current === MANUAL_ID ||
+				! current ||
+				items.some( ( item ) => item.id === current )
+				? current
+				: '';
+		} );
+	}, [ options, scope ] );
 
 	// 選択肢の既定値を入れたあとに上書きするため、上の effect より後に置く。
 	useEffect( () => {
@@ -282,7 +397,9 @@ export const useAttendeeSelection = ( {
 		const restoredId = restored.selection;
 		if (
 			restoredId === MANUAL_ID ||
-			items.some( ( item ) => item.id === restoredId )
+			items.some(
+				( item ) => item.id === restoredId && ! item.unavailable
+			)
 		) {
 			setSelection( restoredId );
 		}
@@ -306,26 +423,51 @@ export const useAttendeeSelection = ( {
 	}, [ isProxy ] );
 
 	const selectOption = useCallback( ( id ) => {
+		notFoundRef.current = false;
+		serverRefreshPendingRef.current = false;
 		setSelection( id );
 		setProblem( '' );
 	}, [] );
 
 	const changeManual = useCallback( ( key, value ) => {
+		notFoundRef.current = false;
+		serverRefreshPendingRef.current = false;
 		setManual( ( current ) => ( { ...current, [ key ]: value } ) );
 		setProblem( '' );
 	}, [] );
 
 	const validate = () => {
-		const found = findSelectionProblem( {
-			selection,
-			name: manual.name,
-			isProxy,
-		} );
-		setProblem( found );
+		const unavailable = itemsForValidation();
+		const found = unavailable
+			? 'select'
+			: findSelectionProblem( {
+					selection,
+					name: manual.name,
+					isProxy,
+			  } );
+		setProblem( ( current ) =>
+			current && current !== 'select' && current !== 'name'
+				? current
+				: found
+		);
 		if ( found ) {
 			setFocusRequest( ( request ) => request + 1 );
 		}
 		return found === '';
+	};
+
+	// 取得後に予約済みへ変わった選択肢も確定させない。
+	const itemsForValidation = () =>
+		Boolean( selection && selection !== MANUAL_ID && options ) &&
+		! ( options.items || [] ).some(
+			( item ) => item.id === selection && ! item.unavailable
+		);
+	const showServerConflict = ( message, notFound = false ) => {
+		pendingSelectionRef.current ??= selection;
+		notFoundRef.current = notFound;
+		serverRefreshPendingRef.current = true;
+		setProblem( message );
+		setFocusRequest( ( request ) => request + 1 );
 	};
 
 	const buildPayload = () =>
@@ -351,6 +493,7 @@ export const useAttendeeSelection = ( {
 		nameRef,
 		selectAfterRefresh,
 		validate,
+		showServerConflict,
 		buildPayload,
 	};
 };

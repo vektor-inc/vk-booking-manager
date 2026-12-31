@@ -70,6 +70,14 @@
 }
 
 .vkbm-provider-settings {
+	// 説明文の直後でも、名簿の設定と次の項目を別のまとまりとして見せる。
+	// common.scss の text-box（vkbm- クラスの p の上下を文字の高さに揃える指定）は、中の入力欄の分まで高さを縮め、
+	// 直下の補足文と重なるため打ち消す。
+	.form-table td p.vkbm-provider-attendee-roster__group,
+	.form-table td p.vkbm-provider-attendee-same-time {
+		margin-top: var(--vkbm--spacing--sm);
+		text-box: normal;
+	}
 
 	/* ゲスト予約のメール確認の選択肢
 	   ========================================================================== */

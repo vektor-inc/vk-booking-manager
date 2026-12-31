@@ -298,6 +298,7 @@ class Settings_Sanitizer {
 		$data[ Email_Guidance::KEY ]                       = Email_Guidance::sanitize( $input[ Email_Guidance::KEY ] ?? $data[ Email_Guidance::KEY ] ?? array() );
 		unset( $data[ Email_Guidance::SUBMITTED_KEY ], $data[ Email_Guidance::TRANSLATIONS_KEY ] );
 		$data['attendee_roster_enabled']      = ! empty( $input['attendee_roster_enabled'] );
+		$data['attendee_same_time_enabled']   = ! empty( $input['attendee_same_time_enabled'] );
 		$data['attendee_roster_label']        = sanitize_text_field( (string) ( $input['attendee_roster_label'] ?? '' ) );
 		$data['attendee_roster_show_self']    = ! empty( $input['attendee_roster_show_self'] );
 		$data['attendee_roster_kana_enabled'] = ! empty( $input['attendee_roster_kana_enabled'] );

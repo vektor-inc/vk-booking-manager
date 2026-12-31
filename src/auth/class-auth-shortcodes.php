@@ -1233,7 +1233,15 @@ else :
 				<?php
 				if ( 'self' !== $row['id'] ) :
 					?>
-					<div class="vkbm-attendee-roster__actions"><button class="vkbm-button vkbm-button__md vkbm-button__primary" aria-label="<?php echo esc_attr( sprintf( __( 'Save %s', 'vk-booking-manager' ), $row['name'] ) ); ?>" name="attendee_action" value="save" type="submit"><?php esc_html_e( 'Save', 'vk-booking-manager' ); ?></button><button class="vkbm-button vkbm-button__sm vkbm-button__link" aria-label="<?php echo esc_attr( sprintf( __( 'Delete %s', 'vk-booking-manager' ), $row['name'] ) ); ?>" name="attendee_action" value="delete" type="submit" onclick="return confirm('<?php echo esc_js( sprintf( __( 'Delete “%s” from the list? Past reservation records will remain unchanged.', 'vk-booking-manager' ), $row['name'] ) ); ?>');"><?php esc_html_e( 'Delete', 'vk-booking-manager' ); ?></button></div>
+					<div class="vkbm-attendee-roster__actions"><button class="vkbm-button vkbm-button__md vkbm-button__primary" aria-label="<?php echo esc_attr( sprintf( __( 'Save %s', 'vk-booking-manager' ), $row['name'] ) ); ?>" name="attendee_action" value="save" type="submit"><?php esc_html_e( 'Save', 'vk-booking-manager' ); ?></button>
+					<?php
+					if ( \VKBookingManager\Attendees\Same_Time_Attendee_Policy::is_enabled( $settings ) && \VKBookingManager\Attendees\Same_Time_Attendee_Policy::has_future_booking( $user->ID, (string) $row['id'] ) ) :
+						?>
+						<span class="vkbm-attendee-roster__delete-note"><?php esc_html_e( 'This person has an upcoming booking. Cancel the booking before removing them.', 'vk-booking-manager' ); ?></span>
+						<?php
+else :
+	?>
+						<button class="vkbm-button vkbm-button__sm vkbm-button__link" aria-label="<?php echo esc_attr( sprintf( __( 'Delete %s', 'vk-booking-manager' ), $row['name'] ) ); ?>" name="attendee_action" value="delete" type="submit" onclick="return confirm('<?php echo esc_js( sprintf( __( 'Delete “%s” from the list? Past reservation records will remain unchanged.', 'vk-booking-manager' ), $row['name'] ) ); ?>');"><?php esc_html_e( 'Delete', 'vk-booking-manager' ); ?></button><?php endif; ?></div>
 					<?php
 					else :
 						?>
@@ -1271,6 +1279,7 @@ else :
 		}
 		$messages = array(
 			'vkbm_attendee_name_required' => __( 'Please enter a name for every person.', 'vk-booking-manager' ),
+			'vkbm_attendee_has_booking'   => __( 'This person has an upcoming booking. Cancel the booking before removing them.', 'vk-booking-manager' ),
 			/* translators: %d: Maximum number of other people that can be registered. */
 			'vkbm_attendee_limit'         => sprintf( __( 'You can register up to %d other people.', 'vk-booking-manager' ), Attendee_Roster::MAX_ATTENDEES ),
 			'default'                     => __( 'The list could not be saved. Please wait a moment and try again.', 'vk-booking-manager' ),
@@ -1291,9 +1300,10 @@ else :
 		if ( empty( $settings['attendee_roster_enabled'] ) ) {
 			return;
 		}
-		$user   = wp_get_current_user();
-		$roster = new Attendee_Roster();
-		$rows   = $roster->get( $user->ID );
+		$user          = wp_get_current_user();
+		$roster        = new Attendee_Roster();
+		$rows          = $roster->get( $user->ID );
+		$original_rows = $rows;
 		if ( ! array_filter(
 			$rows,
 			static function ( array $row ): bool {
@@ -1336,7 +1346,7 @@ else :
 				}
 			}
 		}
-		$result      = $roster->save( $user->ID, array_values( $rows ) );
+		$result      = $roster->save( $user->ID, array_values( $rows ), $original_rows );
 		$redirect_to = $this->normalize_redirect( sanitize_url( wp_unslash( $_POST['redirect_to'] ?? $this->get_current_url() ) ) );
 		if ( ! is_wp_error( $result ) ) {
 			$this->set_notice_cookie( 'vkbm_attendee_roster_notice', __( 'The list has been updated.', 'vk-booking-manager' ) );

@@ -1809,16 +1809,59 @@ export const ReservationApp = ( {
 				return;
 			}
 
+			const booking = bookings.find(
+				( entry ) => Number( entry.id ) === id
+			);
+			const datetime = booking
+				? formatBookingDateTimeParts( booking.start_at, booking.end_at )
+				: null;
+			const checkIn =
+				booking && isStayBooking( booking )
+					? formatBookingDateTimeParts( booking.start_at, null )
+					: null;
+			const checkOut = checkIn
+				? formatBookingDateTimeParts( booking.end_at, null )
+				: null;
+			const stayDatetime =
+				checkIn && checkOut
+					? sprintf(
+							'%1$s %2$s %3$s %4$s %5$s %6$s',
+							__( 'Check-in', 'vk-booking-manager' ),
+							checkIn.date,
+							checkIn.time,
+							__( 'Check-out', 'vk-booking-manager' ),
+							checkOut.date,
+							checkOut.time
+					  )
+					: null;
 			const confirmation = [
 				__(
 					'Do you want to cancel this reservation?',
 					'vk-booking-manager'
 				),
-				bookings.find( ( booking ) => Number( booking.id ) === id )
-					?.ticket_return_message,
+				booking?.same_time_enabled &&
+					booking?.attendee_name &&
+					sprintf(
+						__( 'Person: %s', 'vk-booking-manager' ),
+						booking.attendee_name
+					),
+				booking?.same_time_enabled &&
+					datetime &&
+					sprintf(
+						__( 'Date and time: %s', 'vk-booking-manager' ),
+						stayDatetime ||
+							`${ datetime.date } ${ datetime.time }`.trim()
+					),
+				booking?.same_time_enabled &&
+					booking?.menu_name &&
+					sprintf(
+						__( 'Menu: %s', 'vk-booking-manager' ),
+						booking.menu_name
+					),
+				booking?.ticket_return_message,
 			]
 				.filter( Boolean )
-				.join( ' ' );
+				.join( '\n' );
 			if (
 				typeof window !== 'undefined' &&
 				! window.confirm( confirmation )

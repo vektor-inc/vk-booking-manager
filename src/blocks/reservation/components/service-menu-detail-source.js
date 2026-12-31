@@ -61,6 +61,22 @@ export const readDetailSource = ( root ) => {
 };
 
 /**
+ * サーバーが埋め込んだ詳細表示の要素を、予約ブロックの外（body の末尾）へ退避する。
+ *
+ * WordPress の Interactivity API（アコーディオン等の動作）は、DOMContentLoaded の時点で
+ * 文書の中にある要素だけを初期化する。予約ブロックの描画はそれより先に中身を置き換えるため、
+ * 退避しないと本文のブロックが初期化されずに残る。
+ *
+ * @param {Element} root 予約ブロックの wrapper 要素。描画より前に呼ぶ。
+ */
+export const keepDetailSourceInDocument = ( root ) => {
+	const source = root?.querySelector?.( DETAIL_SOURCE_SELECTOR );
+	if ( source ) {
+		root.ownerDocument.body.appendChild( source );
+	}
+};
+
+/**
  * 詳細表示から予約画面へ切り替えるときの URL を組み立てる。
  *
  * 詳細表示用の `vkbm_view` を外し、選んだメニューの `menu_id` を付ける。

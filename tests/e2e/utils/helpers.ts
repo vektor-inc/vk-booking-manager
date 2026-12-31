@@ -866,3 +866,32 @@ export const extractElementTextById = ( html: string, id: string ): string => {
  */
 export const EDITOR_WARNING_NOTICE_SELECTOR =
 	'.editor-notices__dismissible .is-warning';
+
+/**
+ * ブロックエディタの保存ボタンを押し、指定した文言を含むサービスメニューのお知らせが画面へ返るまで待つ。
+ *
+ * お知らせが出るまでには「投稿の保存」「メタボックスの送信」「お知らせの取得」の 3 回の通信があり、
+ * 高負荷時は合計で数十秒かかる。クリックからの固定の時間枠で画面を待つと時間切れになるため、
+ * お知らせの応答そのものを待つ（上限はテスト全体の制限時間）。
+ * この応答が返った時点で、メタボックスの保存は終わっている。
+ *
+ * @param page     Playwright の Page。
+ * @param expected お知らせに含まれる文言。
+ */
+export const saveAndWaitForServiceMenuNotice = async (
+	page: Page,
+	expected: string
+): Promise< void > => {
+	const noticeResponse = page.waitForResponse(
+		async ( response ) => {
+			if ( ! response.url().includes( 'service-menu-notice' ) ) {
+				return false;
+			}
+			const body = await response.json().catch( () => null );
+			return !! body?.message?.includes( expected );
+		},
+		{ timeout: 0 }
+	);
+	await page.locator( '.editor-post-publish-button' ).click();
+	await noticeResponse;
+};

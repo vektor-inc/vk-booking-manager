@@ -83,6 +83,7 @@ class Provider_Settings_Page {
 		'booking_attendee_name_mode',
 		'booking_attendee_name_label',
 		'attendee_roster_enabled',
+		'attendee_same_time_enabled',
 		'attendee_roster_label',
 		'attendee_roster_show_self',
 		'attendee_roster_kana_enabled',
@@ -2505,18 +2506,24 @@ class Provider_Settings_Page {
 								<th scope="row"><?php esc_html_e( 'Saved list', 'vk-booking-manager' ); ?></th>
 								<td>
 									<input type="hidden" name="vkbm_provider_settings[attendee_roster_enabled]" value="0"><label><input type="checkbox" name="vkbm_provider_settings[attendee_roster_enabled]" value="1" <?php checked( ! empty( $settings['attendee_roster_enabled'] ) ); ?>> <?php esc_html_e( 'Allow members and staff to manage a saved list', 'vk-booking-manager' ); ?></label>
-									<?php
-									if ( 'disabled' === $booking_attendee_name_mode && ! empty( $settings['attendee_roster_enabled'] ) ) :
-										?>
-										<p class="notice notice-warning inline"><?php echo wp_kses_post( __( 'The name field is not shown on the booking screen, so the saved list cannot be selected. Change <a href="#vkbm-booking-attendee-name-mode">Name field</a> to “Use (optional)” or “Use (required)”.', 'vk-booking-manager' ) ); ?></p><?php endif; ?>
+									<p class="description"><?php esc_html_e( 'Saved lists and the settings below are retained while this feature is off.', 'vk-booking-manager' ); ?></p>
+									<?php if ( $is_pro_edition ) : ?>
+									<p class="vkbm-provider-attendee-same-time"><input type="hidden" id="vkbm-attendee-same-time-value" name="vkbm_provider_settings[attendee_same_time_enabled]" value="<?php echo esc_attr( ! empty( $settings['attendee_same_time_enabled'] ) ? '1' : '0' ); ?>"><label><input type="checkbox" name="vkbm_provider_settings[attendee_same_time_enabled]" value="1" <?php checked( ! empty( $settings['attendee_same_time_enabled'] ) ); ?> <?php disabled( empty( $settings['attendee_roster_enabled'] ) ); ?>> <?php esc_html_e( 'Accept bookings at the same time for different people receiving the service', 'vk-booking-manager' ); ?></label></p>
+									<p class="description" id="vkbm-attendee-same-time-requires-roster" <?php echo ! empty( $settings['attendee_roster_enabled'] ) ? 'hidden' : ''; ?>><?php esc_html_e( 'Turn on the saved list to use this setting.', 'vk-booking-manager' ); ?></p>
+									<p class="description"><?php esc_html_e( 'Book one person at a time when capacity and staff are available.', 'vk-booking-manager' ); ?></p>
+									<p class="description"><?php esc_html_e( 'Reservations for the same member are counted together.', 'vk-booking-manager' ); ?> <a href="<?php echo esc_url( add_query_arg( 'tab', 'system', $base_url ) . '#vkbm-provider-customer-booking-limit' ); ?>"><?php esc_html_e( 'Change the reservation limit if needed.', 'vk-booking-manager' ); ?></a></p>
+										<?php
+										if ( (int) ( wp_count_posts( 'vkbm_ticket_type' )->publish ?? 0 ) > 0 ) :
+											?>
+											<p class="description"><?php esc_html_e( 'Each booking uses one ticket from the same member account.', 'vk-booking-manager' ); ?> <?php esc_html_e( 'Bookings using tickets do not count toward the reservation limit.', 'vk-booking-manager' ); ?></p><?php endif; ?>
+									<?php endif; ?>
 									<fieldset>
-									<p><label for="vkbm-attendee-roster-label"><?php esc_html_e( 'Name of the list', 'vk-booking-manager' ); ?></label><br><input type="text" class="regular-text" id="vkbm-attendee-roster-label" name="vkbm_provider_settings[attendee_roster_label]" value="<?php echo esc_attr( $attendee_roster_label ); ?>" placeholder="<?php esc_attr_e( 'People receiving the service', 'vk-booking-manager' ); ?>"></p>
+									<p class="vkbm-provider-attendee-roster__group"><label for="vkbm-attendee-roster-label"><?php esc_html_e( 'Name of the list', 'vk-booking-manager' ); ?></label><br><input type="text" class="regular-text" id="vkbm-attendee-roster-label" name="vkbm_provider_settings[attendee_roster_label]" value="<?php echo esc_attr( $attendee_roster_label ); ?>" placeholder="<?php esc_attr_e( 'People receiving the service', 'vk-booking-manager' ); ?>"></p>
 									<p class="description"><?php esc_html_e( 'Used for the My Page heading and booking screen choices.', 'vk-booking-manager' ); ?></p>
-									<input type="hidden" name="vkbm_provider_settings[attendee_roster_show_self]" value="0"><label><input type="checkbox" name="vkbm_provider_settings[attendee_roster_show_self]" value="1" <?php checked( ! empty( $settings['attendee_roster_show_self'] ) ); ?>> <?php esc_html_e( 'Show “Yourself” as a choice on the booking screen', 'vk-booking-manager' ); ?></label>
+									<p class="vkbm-provider-attendee-roster__group"><input type="hidden" name="vkbm_provider_settings[attendee_roster_show_self]" value="0"><label><input type="checkbox" name="vkbm_provider_settings[attendee_roster_show_self]" value="1" <?php checked( ! empty( $settings['attendee_roster_show_self'] ) ); ?>> <?php esc_html_e( 'Show “Yourself” as a choice on the booking screen', 'vk-booking-manager' ); ?></label></p>
 									<p><input type="hidden" name="vkbm_provider_settings[attendee_roster_kana_enabled]" value="0"><label><input type="checkbox" name="vkbm_provider_settings[attendee_roster_kana_enabled]" value="1" <?php checked( ! empty( $settings['attendee_roster_kana_enabled'] ) ); ?>> <?php esc_html_e( 'Use a furigana field', 'vk-booking-manager' ); ?></label></p>
 									<p><label for="vkbm-attendee-roster-kana-label"><?php esc_html_e( 'Furigana field heading', 'vk-booking-manager' ); ?></label><br><input type="text" class="regular-text" id="vkbm-attendee-roster-kana-label" name="vkbm_provider_settings[attendee_roster_kana_label]" value="<?php echo esc_attr( $attendee_roster_kana_label ); ?>" placeholder="<?php esc_attr_e( 'Furigana', 'vk-booking-manager' ); ?>"></p>
 									</fieldset>
-									<p class="description"><?php esc_html_e( 'Saved lists and the settings below are retained while this feature is off.', 'vk-booking-manager' ); ?></p>
 								</td>
 							</tr>
 

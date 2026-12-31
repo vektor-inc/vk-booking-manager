@@ -3,7 +3,7 @@
  * Plugin Name: VK Booking Manager
  * Plugin URI:  https://vk-booking-manager.com/
  * Description: This is a booking plugin that supports complex service formats such as beauty, chiropractic, and private lessons. It can be used not only on websites but also as a standalone booking system.
- * Version:     3.28.0
+ * Version:     3.29.0
  * Requires at least: 7.0
  * Requires PHP: 8.3
  * Author:      Vektor,Inc.
@@ -138,6 +138,7 @@ require_once __DIR__ . '/src/resources/class-service-menu-delete-guard.php';
 require_once __DIR__ . '/src/auth/class-email-verification.php';
 require_once __DIR__ . '/src/auth/class-auth-shortcodes.php';
 require_once __DIR__ . '/src/attendees/class-attendee-roster.php';
+require_once __DIR__ . '/src/attendees/class-same-time-attendee-policy.php';
 require_once __DIR__ . '/src/attendees/class-attendee-roster-user-profile.php';
 require_once __DIR__ . '/src/post-order/class-post-order-manager.php';
 require_once __DIR__ . '/src/admin/class-owner-admin-menu-filter.php';
@@ -156,6 +157,7 @@ require_once __DIR__ . '/src/multilingual/class-service-menu-multilingual-meta-b
 require_once __DIR__ . '/src/multilingual/class-resource-texts.php';
 require_once __DIR__ . '/src/multilingual/class-resource-multilingual-meta-box.php';
 require_once __DIR__ . '/src/resources/resource-labels.php';
+require_once __DIR__ . '/src/patterns/class-block-patterns.php';
 require_once __DIR__ . '/src/provider-settings/class-industry-presets.php';
 require_once __DIR__ . '/src/provider-settings/class-provider-display-name.php';
 require_once __DIR__ . '/src/provider-settings/class-settings-repository.php';

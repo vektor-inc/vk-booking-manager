@@ -8,6 +8,7 @@ import {
 	loginAsAdmin,
 	setAdminBlockEditorPreferences,
 	EDITOR_WARNING_NOTICE_SELECTOR,
+	saveAndWaitForServiceMenuNotice,
 } from '../utils/helpers';
 import { configureProviderSettings } from '../utils/setup';
 import { snapshotProviderSettings } from '../utils/provider-settings-snapshot';
@@ -251,7 +252,10 @@ test.describe( '追加料金の編集画面（#934）', () => {
 					.fill( '9' );
 
 				// @step 保存する
-				await page.locator( '.editor-post-publish-button' ).click();
+				await saveAndWaitForServiceMenuNotice(
+					page,
+					`${ MAX_GUESTS }人に変更しました`
+				);
 
 				// @check 追加料金のチェックが保存され、基本料金に含まれる人数は最大人数（6 名）に丸められ、料金区分も残っている
 				await expect
@@ -357,7 +361,10 @@ test.describe( '追加料金の編集画面（#934）', () => {
 				} );
 
 				// @step 保存する
-				await page.locator( '.editor-post-publish-button' ).click();
+				await saveAndWaitForServiceMenuNotice(
+					page,
+					'料金区分が入力されていないため、追加料金は加算されません'
+				);
 
 				// @check 保存後、手動で再読み込みしなくても、料金区分が無いため追加料金が加算されない旨の警告がエディタの通知に出る
 				await expect(
@@ -370,26 +377,16 @@ test.describe( '追加料金の編集画面（#934）', () => {
 				);
 
 				// @step タイトルを少し変えて、同じ警告が出る保存をもう一度行う
-				const secondNoticeResponse = page.waitForResponse(
-					async ( response ) => {
-						if (
-							! response.url().includes( 'service-menu-notice' )
-						) {
-							return false;
-						}
-						const body = await response.json().catch( () => null );
-						return !! ( body && body.message );
-					},
-					{ timeout: 30000 }
-				);
 				await page.evaluate( ( title ) => {
 					// eslint-disable-next-line @typescript-eslint/no-explicit-any
 					( window as any ).wp.data
 						.dispatch( 'core/editor' )
 						.editPost( { title } );
 				}, `${ PREFIX } NoTier Plan 2` );
-				await page.locator( '.editor-post-publish-button' ).click();
-				await secondNoticeResponse;
+				await saveAndWaitForServiceMenuNotice(
+					page,
+					'料金区分が入力されていないため、追加料金は加算されません'
+				);
 
 				// @check 同じ警告が2回続けて出ても、通知は積み重ならず1つだけになる
 				await expect(

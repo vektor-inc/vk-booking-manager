@@ -170,7 +170,7 @@ class Lodging_Availability_Test extends WP_UnitTestCase {
 	 * @return array<int, string> 年月（Y-m）。
 	 */
 	private function get_shift_months(): array {
-		$today = new DateTimeImmutable( 'now', wp_timezone() );
+		$today = new DateTimeImmutable( 'first day of this month', wp_timezone() );
 
 		return array(
 			$today->modify( '-1 month' )->format( 'Y-m' ),

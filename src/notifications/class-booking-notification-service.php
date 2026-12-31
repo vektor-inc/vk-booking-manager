@@ -1371,7 +1371,7 @@ class Booking_Notification_Service {
 			'estimated_check_in_time'      => Lodging_Booking::get_booking_estimated_check_in_time( $booking_id ),
 			'reservation_datetime'         => $nights > 0 ? $this->format_stay_datetime_range( $start, $end ) : $this->format_reservation_datetime_range( $start, $end ),
 			'attendee_name'                => \VKBookingManager\Common\Attendee_Name::sanitize( get_post_meta( $booking_id, \VKBookingManager\Common\Attendee_Name::META_KEY, true ) ),
-			'attendee_name_mode'           => \VKBookingManager\Common\Attendee_Name::get_mode( $settings ),
+			'attendee_name_mode'           => \VKBookingManager\Attendees\Same_Time_Attendee_Policy::is_enabled( $settings ) ? 'optional' : \VKBookingManager\Common\Attendee_Name::get_mode( $settings ),
 			'attendee_name_label'          => \VKBookingManager\Common\Attendee_Name::get_label( $settings ),
 			'duration_label'               => $duration,
 			'guests'                       => $guests,

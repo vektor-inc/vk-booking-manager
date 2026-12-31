@@ -107,8 +107,31 @@ class Booking_User_Conflict_Recheck_Test extends WP_UnitTestCase {
 				'expected_status'    => 200,
 			),
 		);
+		if ( class_exists( 'Free_Version_Deactivator' ) && \Free_Version_Deactivator::is_pro_edition( VKBM_PLUGIN_FILE ) ) {
+			$test_cases[] = array(
+				'test_condition_name' => '同時予約オン・上限0でも会員ロックで同じ人を止める',
+				'as_manager' => false,
+				'inject_booking' => true,
+				'same_time' => true,
+				'expected_error' => 'booking_time_conflict',
+				'expected_status' => 409,
+			);
+			$test_cases[] = array(
+				'test_condition_name' => '同時予約オン・代理予約でも操作スタッフでなく会員をロックする',
+				'as_manager' => true,
+				'inject_booking' => true,
+				'same_time' => true,
+				'expected_error' => 'booking_time_conflict',
+				'expected_status' => 409,
+			);
+		}
 
 		foreach ( $test_cases as $case ) {
+			$settings = ( new Settings_Repository() )->get_settings();
+			$settings['attendee_roster_enabled'] = ! empty( $case['same_time'] );
+			$settings['attendee_same_time_enabled'] = ! empty( $case['same_time'] );
+			$settings['provider_customer_booking_limit'] = ! empty( $case['same_time'] ) ? 0 : 3;
+			update_option( Settings_Repository::OPTION_KEY, $settings );
 			$menu_id  = $this->create_post( Service_Menu_Post_Type::POST_TYPE );
 			$staff_id = $this->create_post( Resource_Post_Type::POST_TYPE );
 			update_post_meta( $menu_id, '_vkbm_max_capacity', 2 );
@@ -133,8 +156,9 @@ class Booking_User_Conflict_Recheck_Test extends WP_UnitTestCase {
 			// ロック取得の SQL が走る瞬間に、別リクエストが同じ利用者の予約を確定した状況を作る。
 			$injected = false;
 			if ( $case['inject_booking'] ) {
-				$this->query_filter = function ( $sql ) use ( &$injected, $customer_id, $start, $end ) {
-					if ( ! $injected && false !== strpos( (string) $sql, 'INSERT IGNORE INTO' ) && false !== strpos( (string) $sql, self::MUTEX_OPTION ) ) {
+				$this->query_filter = function ( $sql ) use ( &$injected, $customer_id, $start, $end, $case ) {
+					$member_lock = empty( $case['same_time'] ) || false !== strpos( (string) $sql, 'vkbm_booking_mutex_user_' . $customer_id );
+					if ( ! $injected && $member_lock && false !== strpos( (string) $sql, 'INSERT IGNORE INTO' ) && false !== strpos( (string) $sql, self::MUTEX_OPTION ) ) {
 						$injected = true;
 						$this->create_booking_post( $customer_id, $start, $end );
 					}

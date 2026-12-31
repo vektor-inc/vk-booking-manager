@@ -25,6 +25,25 @@ use WP_UnitTestCase;
  */
 class Booking_Notification_Guests_Line_Test extends WP_UnitTestCase {
 	/**
+	 * 名前欄が無効でも、同時予約が有効なら通知に利用者名を入れる。
+	 */
+	public function test_attendee_name_in_notification_when_same_time_enabled(): void {
+		$repository = new Settings_Repository();
+		$settings = $repository->get_settings();
+		$settings['booking_attendee_name_mode'] = 'disabled';
+		$settings['attendee_roster_enabled'] = true;
+		$settings['attendee_same_time_enabled'] = true;
+		update_option( Settings_Repository::OPTION_KEY, $settings );
+		$booking_id = $this->create_booking( $this->create_menu( '通知テスト', false ), 1, array() );
+		update_post_meta( $booking_id, '_vkbm_booking_attendee_name', '弟' );
+		$service = new Booking_Notification_Service( $repository );
+		$build = new ReflectionMethod( Booking_Notification_Service::class, 'build_booking_payload' );
+		$lines = new ReflectionMethod( Booking_Notification_Service::class, 'get_reservation_information_lines' );
+		$body = implode( "\n", $lines->invoke( $service, $build->invoke( $service, $booking_id ) ) );
+		$this->assertSame( ! Pro_Upsell::is_free_edition(), false !== strpos( $body, '弟' ) );
+	}
+
+	/**
 	 * 保存済み予約の通知は予約メタを使い、メタが無い予約は共通設定に従う。
 	 */
 	public function test_booking_unit_snapshot_in_notification(): void {

@@ -152,7 +152,7 @@ function remainingLabel( remaining ) {
  */
 function Detail( { label, children } ) {
 	return (
-		<div>
+		<div className="vkbm-my-tickets__detail">
 			<dt>{ label }</dt>
 			<dd>{ children }</dd>
 		</div>

@@ -518,7 +518,7 @@ class Booking_Total_Calculation_Test extends WP_UnitTestCase {
 			update_post_meta( $room_id, Staff_Editor::META_NOMINATION_FEE, $surcharge );
 		}
 		// 前後のひと月ぶん、毎日営業のシフトを作る。
-		$today = new DateTimeImmutable( 'now', wp_timezone() );
+		$today = new DateTimeImmutable( 'first day of this month', wp_timezone() );
 		foreach ( array( '-1 month', 'now', '+1 month', '+2 month' ) as $offset ) {
 			$month = $today->modify( $offset );
 			$days  = array();

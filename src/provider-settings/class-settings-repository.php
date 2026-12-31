@@ -179,6 +179,7 @@ class Settings_Repository {
 			'booking_custom_fields'                      => array(),
 			'email_guidance_items'                       => array(),
 			'attendee_roster_enabled'                    => false,
+			'attendee_same_time_enabled'                 => false,
 			'attendee_roster_label'                      => '',
 			'attendee_roster_show_self'                  => true,
 			'attendee_roster_kana_enabled'               => false,

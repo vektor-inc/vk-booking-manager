@@ -366,6 +366,30 @@ class Booking_Admin_Reserver_Test extends WP_UnitTestCase {
 		}
 	}
 
+	/** Pro 版で名前だけを直したら、設定がオフでも利用者 ID を手入力扱いにする。 */
+	public function test_save_post_attendee_id_on_name_change(): void {
+		$owner_id = $this->factory()->user->create( array( 'role' => 'subscriber' ) );
+		$booking_id = $this->factory()->post->create( array( 'post_type' => Booking_Post_Type::POST_TYPE, 'post_status' => 'publish', 'post_author' => $owner_id ) );
+		update_post_meta( $booking_id, '_vkbm_booking_attendee_name', '兄' );
+		update_post_meta( $booking_id, '_vkbm_booking_attendee_id', '11111111-1111-4111-8111-111111111111' );
+		$admin_id = $this->switch_to_role( 'administrator' );
+		get_user_by( 'id', $admin_id )->add_cap( Capabilities::MANAGE_RESERVATIONS );
+		$_POST = array(
+			'_vkbm_booking_meta_nonce' => wp_create_nonce( 'vkbm_booking_meta' ),
+			'vkbm_booking' => array(
+				'date' => '2026-10-10',
+				'start_time' => '15:00',
+				'end_time' => '16:00',
+				'status' => 'cancelled',
+				'author_id' => $owner_id,
+				'attendee_name' => '弟',
+			),
+		);
+		( new Booking_Admin() )->save_post( $booking_id, get_post( $booking_id ) );
+		$is_pro = class_exists( 'Free_Version_Deactivator' ) && \Free_Version_Deactivator::is_pro_edition( VKBM_PLUGIN_FILE );
+		$this->assertSame( $is_pro ? 'manual' : '11111111-1111-4111-8111-111111111111', get_post_meta( $booking_id, '_vkbm_booking_attendee_id', true ) );
+	}
+
 	/**
 	 * 初期表示は現在の予約者だけを出し、全ユーザーを並べるプルダウンを出さない。
 	 */

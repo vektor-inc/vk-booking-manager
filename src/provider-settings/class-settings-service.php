@@ -155,7 +155,7 @@ class Settings_Service {
 			$raw_settings[ Email_Guidance::KEY ] = Email_Guidance::merge_translations( $raw_settings[ Email_Guidance::KEY ] ?? array(), $raw_settings[ Email_Guidance::TRANSLATIONS_KEY ] );
 		}
 		// 別タブの保存で名簿・番号設定が初期値へ戻らないよう、未送信項目は現在値を維持する。
-		foreach ( array( 'attendee_roster_enabled', 'attendee_roster_label', 'attendee_roster_show_self', 'attendee_roster_kana_enabled', 'attendee_roster_kana_label', 'attendee_number_enabled', 'attendee_number_label' ) as $attendee_key ) {
+		foreach ( array( 'attendee_roster_enabled', 'attendee_same_time_enabled', 'attendee_roster_label', 'attendee_roster_show_self', 'attendee_roster_kana_enabled', 'attendee_roster_kana_label', 'attendee_number_enabled', 'attendee_number_label' ) as $attendee_key ) {
 			if ( ! array_key_exists( $attendee_key, $raw_settings ) && array_key_exists( $attendee_key, $current ) ) {
 				$raw_settings[ $attendee_key ] = $current[ $attendee_key ];
 			}

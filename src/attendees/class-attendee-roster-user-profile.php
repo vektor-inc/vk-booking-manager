@@ -136,8 +136,12 @@ class Attendee_Roster_User_Profile {
 						?>
 						<?php esc_html_e( 'Yourself', 'vk-booking-manager' ); ?>
 						<?php
-else :
-	?>
+					elseif ( Same_Time_Attendee_Policy::is_enabled( $settings ) && Same_Time_Attendee_Policy::has_future_booking( $user->ID, (string) $row['id'] ) ) :
+						?>
+						<?php esc_html_e( 'This person has an upcoming booking. Cancel the booking before removing them.', 'vk-booking-manager' ); ?>
+						<?php
+					else :
+						?>
 						<label><input type="checkbox" aria-label="<?php echo esc_attr( sprintf( __( 'Delete %s', 'vk-booking-manager' ), $row['name'] ) ); ?>" name="vkbm_attendees[<?php echo esc_attr( (string) $index ); ?>][delete]" value="1"> <?php esc_html_e( 'Delete', 'vk-booking-manager' ); ?></label><?php endif; ?></td>
 				</tr>
 			<?php endforeach; ?>

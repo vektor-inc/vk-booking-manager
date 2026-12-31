@@ -3889,6 +3889,58 @@ class Auth_Shortcodes_Test extends WP_UnitTestCase {
 	}
 
 	/**
+	 * マイページからの保存で、本人を先頭に置き、並行追加を残す。
+	 *
+	 * @return void
+	 */
+	public function test_process_attendee_roster_request_keeps_self_first_and_concurrent_person(): void {
+		$user_id = $this->factory()->user->create( array( 'display_name' => '申込者' ) );
+		wp_set_current_user( $user_id );
+		$repository = new Settings_Repository();
+		$settings = $repository->get_settings();
+		$settings['attendee_roster_enabled'] = true;
+		$repository->update_settings( $settings );
+		$shortcodes = new Testable_Auth_Shortcodes( new Settings_Service( $repository, new Settings_Sanitizer() ) );
+		$roster = new Attendee_Roster();
+		$previous_post = $_POST;
+		$previous_server = $_SERVER;
+		try {
+			$_SERVER['REQUEST_METHOD'] = 'POST';
+			$_POST = array( 'vkbm_attendee_roster_form' => '1', 'vkbm_attendee_roster_nonce' => wp_create_nonce( 'vkbm_attendee_roster' ), 'attendee_action' => 'add', 'attendee_name' => '初めての家族', 'redirect_to' => home_url( '/mypage/' ) );
+			$shortcodes->handle_form_submission();
+			$first = $roster->get( $user_id );
+			$this->assertSame( 'self', $first[0]['id'], '初回保存は本人が先頭' );
+			$this->assertSame( '初めての家族', $first[1]['name'] );
+			$concurrent = array( 'id' => wp_generate_uuid4(), 'name' => '同時追加', 'kana' => '', 'number' => '' );
+			$injected = false;
+			$inject = static function ( $value, $metadata_user_id, $meta_key ) use ( $user_id, $roster, $concurrent, &$injected ) {
+				if ( $metadata_user_id !== $user_id || Attendee_Roster::get_roster_meta_key() !== $meta_key || $injected ) {
+					return $value;
+				}
+				$injected = true;
+				$rows = $roster->get( $user_id );
+				global $wpdb;
+				$wpdb->update( $wpdb->usermeta, array( 'meta_value' => maybe_serialize( array_merge( $rows, array( $concurrent ) ) ) ), array( 'user_id' => $user_id, 'meta_key' => $meta_key ) );
+				return array( $rows );
+			};
+			$_POST['attendee_name'] = '次の家族';
+			add_filter( 'get_user_metadata', $inject, 10, 3 );
+			try {
+				$shortcodes->handle_form_submission();
+			} finally {
+				remove_filter( 'get_user_metadata', $inject, 10 );
+			}
+			$this->assertTrue( $injected );
+			$names = array_column( $roster->get( $user_id ), 'name' );
+			$this->assertContains( '同時追加', $names );
+			$this->assertContains( '次の家族', $names );
+		} finally {
+			$_POST = $previous_post;
+			$_SERVER = $previous_server;
+		}
+	}
+
+	/**
 	 * issue #512: process_login_request() が確定させたログイン失敗コードを
 	 * get_current_login_error_code() 経由で取得できること（Cookie を使わず
 	 * render_block フィルタへ橋渡しするための入口）。

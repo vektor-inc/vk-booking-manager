@@ -326,6 +326,54 @@ test.describe.serial( 'サービス詳細の遷移と日付', () => {
 		} );
 	} );
 
+	// @title 詳細表示の本文に置いた用語と説明のリストは、文字の上下の余白を保つ
+	test( '詳細表示の本文に置いた用語と説明のリストは、文字の上下の余白を保つ', async ( {
+		page,
+	} ) => {
+		// 本文の dt / dd に予約ブロックの text-box が当たると、VK Blocks の FAQ の
+		// 「Q」「A」の印（位置を固定した疑似要素）に対して文字だけが上へずれる。
+		// VK Blocks が無い環境でも確かめられるよう、素の dl で本文を作る。
+		// @step 用語と説明のリスト（よくある質問など）を本文に入れたサービスメニューを用意する
+		const menuId = insertAndGetId(
+			`
+			$id = wp_insert_post( array(
+				'post_type'    => 'vkbm_service_menu',
+				'post_status'  => 'publish',
+				'post_title'   => '${ PREFIX } Body List Menu',
+				'post_content' => '<!-- wp:html --><dl class="e2e-body-list"><dt>Question</dt><dd>Answer</dd></dl><div class="vkbm-menu-loop e2e-body-loop"><dl class="vkbm-menu-loop__card-meta"><div class="vkbm-menu-loop__card-meta-item"><dt>Time</dt><dd>60</dd></div></dl></div><!-- /wp:html -->',
+			) );
+			if ( is_wp_error( $id ) || ! $id ) { echo 'Error'; return; }
+			update_post_meta( $id, '_vkbm_base_price', 5000 );
+			update_post_meta( $id, '_vkbm_duration_minutes', 60 );
+			update_post_meta( $id, '_vkbm_use_detail_page', '1' );
+			echo $id;
+		`,
+			'body list menu'
+		);
+
+		// @step そのサービスメニューの詳細表示を開く
+		await page.goto( `/booking/?menu_id=${ menuId }&vkbm_view=detail` );
+		const content = page.locator( '.vkbm-reservation-detail__content' );
+		await expect( content.locator( '.e2e-body-list dt' ) ).toBeVisible();
+
+		const textBoxTrim = ( selector: string ) =>
+			content
+				.locator( selector )
+				.evaluate( ( element ) =>
+					window
+						.getComputedStyle( element )
+						.getPropertyValue( 'text-box-trim' )
+				);
+
+		// @check 本文のリストの用語と説明は、文字の上下の余白が削られず、行の高さのまま表示される
+		expect( await textBoxTrim( '.e2e-body-list dt' ) ).toBe( 'none' );
+		expect( await textBoxTrim( '.e2e-body-list dd' ) ).toBe( 'none' );
+
+		// @check 本文に置いたメニュー一覧の中の項目名と値は、これまでどおり文字の上下の余白が削られる
+		expect( await textBoxTrim( '.e2e-body-loop dt' ) ).toBe( 'trim-both' );
+		expect( await textBoxTrim( '.e2e-body-loop dd' ) ).toBe( 'trim-both' );
+	} );
+
 	// @title #767 受付不可日と過去日を解除して案内する
 	test( '#767 受付不可日と過去日を解除して案内する', async ( { page } ) => {
 		await test.step( '#767 予約できない日付は未選択に戻り、カレンダーの直上に案内が出て、日付を選び直すと消える', async () => {
@@ -785,5 +833,61 @@ test.describe.serial( 'サービス詳細の遷移と日付', () => {
 				page.locator( '.vkbm-calendar__day--selected' )
 			).toHaveCount( 1 );
 		} );
+	} );
+
+	// @title 詳細表示の本文に置いた開閉式の質問が開閉できる
+	test( '詳細表示の本文のアコーディオンが開閉できる（予約画面から戻ったあとも）', async ( {
+		page,
+	} ) => {
+		// 直前のテストが表示方法を「個別投稿」に変えたまま終わるため、このテストの前提を設定し直す。
+		// @step 共通設定でサービスメニュー詳細の表示方法を「予約ブロック内で表示」にする
+		await configureProviderSettings( {
+			service_menu_detail_display_mode: 'block',
+			reservation_page_url: bookingUrl,
+		} );
+
+		// @step 本文にアコーディオンを置いた、詳細ページ ON のサービスメニューを作っておく
+		const menuId = insertAndGetId(
+			`
+			$id = wp_insert_post( array(
+				'post_type'    => 'vkbm_service_menu',
+				'post_status'  => 'publish',
+				'post_title'   => '${ PREFIX } Accordion Menu',
+				'post_content' => '<!-- wp:accordion --><div role="group" class="wp-block-accordion"><!-- wp:accordion-item --><div class="wp-block-accordion-item"><!-- wp:accordion-heading --><h3 class="wp-block-accordion-heading"><button type="button" class="wp-block-accordion-heading__toggle"><span class="wp-block-accordion-heading__toggle-title">Question</span><span class="wp-block-accordion-heading__toggle-icon" aria-hidden="true">+</span></button></h3><!-- /wp:accordion-heading --><!-- wp:accordion-panel --><div role="region" class="wp-block-accordion-panel"><!-- wp:paragraph --><p>Answer</p><!-- /wp:paragraph --></div><!-- /wp:accordion-panel --></div><!-- /wp:accordion-item --></div><!-- /wp:accordion -->',
+			) );
+			if ( is_wp_error( $id ) || ! $id ) { echo 'Error'; return; }
+			update_post_meta( $id, '_vkbm_base_price', 5000 );
+			update_post_meta( $id, '_vkbm_duration_minutes', 60 );
+			update_post_meta( $id, '_vkbm_use_detail_page', '1' );
+			update_post_meta( $id, '_vkbm_staff_all', '1' );
+			echo $id;
+		`,
+			'accordion menu'
+		);
+		const detail = page.locator( '.vkbm-reservation-detail__content' );
+		const toggle = detail.locator( '.wp-block-accordion-heading__toggle' );
+		const answer = detail.getByText( 'Answer' );
+		const expectOpenAndClose = async () => {
+			// @check 最初は閉じていて、クリックで開き、もう一度のクリックで閉じる
+			await expect( toggle ).toHaveAttribute( 'aria-expanded', 'false' );
+			await expect( answer ).toBeHidden();
+			await toggle.click();
+			await expect( toggle ).toHaveAttribute( 'aria-expanded', 'true' );
+			await expect( answer ).toBeVisible();
+			await toggle.click();
+			await expect( toggle ).toHaveAttribute( 'aria-expanded', 'false' );
+			await expect( answer ).toBeHidden();
+		};
+
+		// @step メニューの詳細表示を開く
+		await page.goto( `/booking/?menu_id=${ menuId }&vkbm_view=detail` );
+		await expectOpenAndClose();
+
+		// @step 「予約に進む」で予約画面へ切り替え、ブラウザの「戻る」で詳細表示へ戻る
+		await clickReserveInDetail( page );
+		await expectView( page, 'vkbm-view-booking' );
+		await page.goBack();
+		await expectView( page, 'vkbm-view-detail' );
+		await expectOpenAndClose();
 	} );
 } );

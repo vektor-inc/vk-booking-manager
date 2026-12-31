@@ -19,6 +19,7 @@ namespace VKBookingManager\Tests\Admin;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use VKBookingManager\Admin\Pro_Upsell;
 use VKBookingManager\Admin\Provider_Settings_Page;
 use VKBookingManager\ProviderSettings\Settings_Repository;
 use VKBookingManager\ProviderSettings\Settings_Sanitizer;
@@ -1100,6 +1101,35 @@ class Provider_Settings_Page_Tab_Form_Fields_Test extends WP_UnitTestCase {
 			);
 			$this->assertMatchesRegularExpression( '/\stype="text"/', $matches[0], $case['test_condition_name'] );
 		}
+	}
+
+	/**
+	 * 名簿の保持説明を有効化チェックの直後に置き、後続の設定を別のまとまりで表示する。
+	 *
+	 * @return void
+	 */
+	public function test_render_page_attendee_roster_groups_and_description_order(): void {
+		$html = $this->render_tab( $this->create_page(), 'attendees' );
+
+		$enabled_position      = strpos( $html, 'name="vkbm_provider_settings[attendee_roster_enabled]" value="1"' );
+		$retained_position     = strpos( $html, esc_html__( 'Saved lists and the settings below are retained while this feature is off.', 'vk-booking-manager' ) );
+		$same_time_position    = strpos( $html, 'id="vkbm-attendee-same-time-value"' );
+		$roster_label_position = strpos( $html, 'id="vkbm-attendee-roster-label"' );
+
+		$this->assertNotFalse( $enabled_position );
+		$this->assertNotFalse( $retained_position );
+		$this->assertNotFalse( $roster_label_position );
+		$this->assertLessThan( $retained_position, $enabled_position );
+		if ( Pro_Upsell::is_free_edition() ) {
+			$this->assertFalse( $same_time_position );
+			$this->assertLessThan( $roster_label_position, $retained_position );
+		} else {
+			$this->assertNotFalse( $same_time_position );
+			$this->assertLessThan( $same_time_position, $retained_position );
+			$this->assertLessThan( $roster_label_position, $same_time_position );
+		}
+		$this->assertMatchesRegularExpression( '/<p class="vkbm-provider-attendee-roster__group"><label for="vkbm-attendee-roster-label">/', $html );
+		$this->assertMatchesRegularExpression( '/<p class="vkbm-provider-attendee-roster__group"><input type="hidden" name="vkbm_provider_settings\[attendee_roster_show_self\]"/', $html );
 	}
 
 	/** 未保存では365日、保存済み0では無制限を表示する。 */

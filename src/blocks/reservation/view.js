@@ -6,7 +6,10 @@ import { GuestCancelScreen } from './guest-cancel-screen';
 import { registerRestFallbackMiddleware } from '../shared/rest-fallback';
 import { registerRestLocaleMiddleware } from '../shared/rest-locale';
 import { registerAccessDeniedLogger } from '../shared/rest-access-denied';
-import { readDetailSource } from './components/service-menu-detail-source';
+import {
+	keepDetailSourceInDocument,
+	readDetailSource,
+} from './components/service-menu-detail-source';
 
 const bootstrap = () => {
 	// パーマリンク設定はあるがサーバー側（.htaccess 等）に反映されていない環境向けの
@@ -55,6 +58,7 @@ const bootstrap = () => {
 		// #635: サーバーが埋め込んだサービスメニューの詳細表示（本文・カード）。
 		// render() で中身が置き換わる前に、ここで取り出しておく。
 		const initialDetail = readDetailSource( node );
+		keepDetailSourceInDocument( node );
 
 		const props = {
 			defaultMenuId: Number( defaultMenuId ) || 0,
